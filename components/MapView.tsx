@@ -6,9 +6,16 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useDictionary } from './I18nProvider';
 import { LeafletMap, escapeHtml, type LeafletMarker } from './LeafletMap';
 import type { MapTilesConfig } from '@/lib/mapTiles';
+import { resolveRenderer } from '@/lib/mapTiles';
+
+const GlobeMap = dynamic(() => import('./GlobeMap').then((m) => m.GlobeMap), {
+  ssr: false,
+  loading: () => <div className="map-container" />,
+});
 
 interface MapLocationPublic {
   city: string;
@@ -22,6 +29,7 @@ interface MapLocationPublic {
 
 export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
   const t = useDictionary();
+  const renderer = resolveRenderer(tileConfig);
   const [locations, setLocations] = useState<MapLocationPublic[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -158,15 +166,27 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
         </div>
       )}
       {locations ? (
-        <LeafletMap
-          markers={markers}
-          tileConfig={tileConfig}
-          onReady={() => setLoading(false)}
-          onError={() => {
-            setError(t.map.initFailed);
-            setLoading(false);
-          }}
-        />
+        renderer === 'globe' ? (
+          <GlobeMap
+            markers={markers}
+            tileConfig={tileConfig}
+            onReady={() => setLoading(false)}
+            onError={() => {
+              setError(t.map.initFailed);
+              setLoading(false);
+            }}
+          />
+        ) : (
+          <LeafletMap
+            markers={markers}
+            tileConfig={tileConfig}
+            onReady={() => setLoading(false)}
+            onError={() => {
+              setError(t.map.initFailed);
+              setLoading(false);
+            }}
+          />
+        )
       ) : (
         <div className="map-container" />
       )}

@@ -186,7 +186,8 @@ export function proxy(request: NextRequest) {
   // CDN mode (lib/cdn.ts) serves photos and videos from another origin. Media
   // has no directive of its own otherwise and falls back to default-src.
   const cdn = cdnOrigin();
-  const mapTileOrigin = getMapTileLayerOptions(getConfigOrNull()?.mapTiles).cspOrigin;
+  const mapTileOptions = getMapTileLayerOptions(getConfigOrNull()?.mapTiles);
+  const mapTileOrigin = mapTileOptions.cspOrigin;
 
   // Define CSP directives
   const cspDirectives = [
@@ -206,6 +207,12 @@ export function proxy(request: NextRequest) {
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
+    // The MapLibre globe (#945) fetches tiles via fetch()/XHR rather than
+    // <img> and loads its worker from a blob URL; the flat Leaflet renderer
+    // needs neither, so both stay out of the policy otherwise.
+    ...(mapTileOptions.renderer === 'globe'
+      ? [`connect-src 'self' ${mapTileOrigin}`, "worker-src 'self' blob:"]
+      : []),
   ].join('; ');
 
   const requestHeaders = new Headers(request.headers);

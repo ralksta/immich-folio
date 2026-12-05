@@ -4,6 +4,7 @@ import {
   MAP_TILE_PROVIDERS,
   MAP_TILE_PROVIDER_IDS,
   resolveMapTiles,
+  resolveRenderer,
 } from '../mapTiles';
 
 describe('runtime map tile providers (#853)', () => {
@@ -88,8 +89,35 @@ describe('runtime map tile providers (#853)', () => {
       'carto-voyager',
       'carto-positron',
       'carto-dark-matter',
+      'eox-s2cloudless',
     ]);
     expect(MAP_TILE_PROVIDERS.osm.attribution).toContain('OpenStreetMap');
     expect(MAP_TILE_PROVIDERS['carto-dark-matter'].attribution).toContain('CARTO');
+    expect(MAP_TILE_PROVIDERS['eox-s2cloudless'].attribution).toContain('EOX');
+  });
+});
+
+describe('map renderer resolution (#945)', () => {
+  it('omits the renderer unless globe is requested', () => {
+    expect(resolveMapTiles()).toEqual({ provider: 'osm' });
+    expect(resolveMapTiles({ provider: 'osm', renderer: '   ' })).toEqual({ provider: 'osm' });
+    expect(resolveMapTiles({ provider: 'osm', renderer: 'cesium' })).toEqual({
+      provider: 'osm',
+    });
+    expect(resolveRenderer(undefined)).toBe('leaflet');
+    expect(resolveRenderer({ provider: 'osm' })).toBe('leaflet');
+  });
+
+  it('keeps the globe renderer through the API-key fallbacks', () => {
+    // CARTO selected without a key falls back to OSM but keeps the renderer.
+    expect(resolveMapTiles({ provider: 'carto-voyager', renderer: 'globe' })).toEqual({
+      provider: 'osm',
+      renderer: 'globe',
+    });
+    expect(resolveMapTiles({ provider: 'osm', renderer: 'globe' })).toEqual({
+      provider: 'osm',
+      renderer: 'globe',
+    });
+    expect(resolveRenderer({ provider: 'osm', renderer: 'globe' })).toBe('globe');
   });
 });
