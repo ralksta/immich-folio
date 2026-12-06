@@ -54,7 +54,10 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
   const renderer = reducedMotion ? 'leaflet' : resolveRenderer(tileConfig);
   const [locations, setLocations] = useState<MapLocationPublic[] | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Where the failure came from: an API error persists (there is no refetch
+  // loop, so clearing it would leave an empty, unretryable map), while a
+  // renderer error clears when the engine swaps — see the effect below.
+  const [error, setError] = useState<{ source: 'api' | 'renderer'; message: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,7 +73,7 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
         }
         console.error('[Map] API error', res.status, detail);
         if (!cancelled) {
-          setError(t.map.loadFailed(res.status));
+          setError({ source: 'api', message: t.map.loadFailed(res.status) });
           setLoading(false);
         }
         return;
@@ -82,7 +85,7 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
     load().catch((err) => {
       console.error('[Map] Init error:', err);
       if (!cancelled) {
-        setError(t.map.initFailed);
+        setError({ source: 'api', message: t.map.initFailed });
         setLoading(false);
       }
     });
@@ -91,6 +94,17 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
       cancelled = true;
     };
   }, [t]);
+
+  // A renderer swap (the reduced-motion hook is reactive, so a mid-session
+  // OS preference flip changes it) must give the replacement engine a fresh
+  // init instead of staring at the previous engine's error. API errors are
+  // intentionally kept: nothing refetches /api/map, so clearing would trade
+  // the message for an empty, unretryable map. Only ever clears — it cannot
+  // cascade into a render loop.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the stale error is derived state being retired; see comment above
+    setError((e) => (e?.source === 'renderer' ? null : e));
+  }, [renderer]);
 
   const markers = useMemo<LeafletMarker[]>(
     () =>
@@ -138,7 +152,7 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
         className="map-container__loading"
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}
       >
-        <p>{error}</p>
+        <p>{error.message}</p>
       </div>
     );
   }
@@ -147,7 +161,7 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
   const handlers = {
     onReady: () => setLoading(false),
     onError: () => {
-      setError(t.map.initFailed);
+      setError({ source: 'renderer', message: t.map.initFailed });
       setLoading(false);
     },
   };

@@ -1,25 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { shouldUseTileProxy, tileRequestTransform } from '../globeTiles';
+import { shouldUseTileProxy, globeTileRequestTransform } from '../globeTiles';
 
 /**
- * The globe's transformRequest rewrite (#945): tiles go through the dev-only
+ * The globe's transformRequest (#945): tiles go through the dev-only
  * /api/tile-proxy when NEXT_PUBLIC_MAP_TILE_PROXY=1, everything else passes
- * through untouched. Extracted from GlobeMap.tsx so it stays testable without
+ * through with its URL untouched. Every result — rewrite or identity — carries
+ * the explicit referrerPolicy, matching LeafletMap's tile layer (#851): the
+ * library sets no default, so without it tile requests inherit the document
+ * policy, which a reverse proxy can replace with one that sends no Referer
+ * cross-origin. Extracted into lib/globeTiles.ts so it stays testable without
  * a map.
  */
-describe('tileRequestTransform (#945)', () => {
+describe('globeTileRequestTransform (#945)', () => {
   it('rewrites an EOX-style tile URL to the proxy with path=', () => {
     expect(
-      tileRequestTransform(
+      globeTileRequestTransform(
         'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/3/4/2.jpg',
       ),
     ).toEqual({
       url: '/api/tile-proxy?path=wmts%2F1.0.0%2Fs2cloudless-2020_3857%2Fdefault%2Fg%2F3%2F4%2F2.jpg',
+      referrerPolicy: 'strict-origin-when-cross-origin',
     });
   });
 
   it('forwards an upstream key as its own key parameter', () => {
-    const result = tileRequestTransform(
+    const result = globeTileRequestTransform(
       'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=abc%2Fdef',
     );
     // URLSearchParams percent-encodes the template braces on the way through;
@@ -27,17 +32,21 @@ describe('tileRequestTransform (#945)', () => {
     const params = new URLSearchParams(result.url.split('?')[1]);
     expect(params.get('path')).toBe('rastertiles/voyager/%7Bz%7D/%7Bx%7D/%7By%7D.png');
     expect(params.get('key')).toBe('abc/def');
+    expect(result.referrerPolicy).toBe('strict-origin-when-cross-origin');
   });
 
   it('leaves non-https URLs untouched (identity, as MapLibre requires a params object)', () => {
-    expect(tileRequestTransform('/api/tile-proxy?path=x')).toEqual({
+    expect(globeTileRequestTransform('/api/tile-proxy?path=x')).toEqual({
       url: '/api/tile-proxy?path=x',
+      referrerPolicy: 'strict-origin-when-cross-origin',
     });
-    expect(tileRequestTransform('blob:https://example.com/uuid')).toEqual({
+    expect(globeTileRequestTransform('blob:https://example.com/uuid')).toEqual({
       url: 'blob:https://example.com/uuid',
+      referrerPolicy: 'strict-origin-when-cross-origin',
     });
-    expect(tileRequestTransform('http://tiles.example.com/z/x/y.png')).toEqual({
+    expect(globeTileRequestTransform('http://tiles.example.com/z/x/y.png')).toEqual({
       url: 'http://tiles.example.com/z/x/y.png',
+      referrerPolicy: 'strict-origin-when-cross-origin',
     });
   });
 });
@@ -47,7 +56,8 @@ describe('tileRequestTransform (#945)', () => {
  * a production build on a machine with the flag set must still refuse the
  * proxy rewrite — the route does not exist there. The runtime NODE_ENV value
  * in a production bundle is always 'production', which makes it a usable
- * guard; these cases cover the matrix from the review thread.
+ * guard; these cases cover the matrix from the review thread. The guard only
+ * decides the URL rewrite — the referrerPolicy pin applies either way.
  */
 describe('shouldUseTileProxy (#945)', () => {
   it('enables the proxy in development when the flag is set', () => {

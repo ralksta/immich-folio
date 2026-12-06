@@ -19,7 +19,7 @@ import { useEffect, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useDictionary } from './I18nProvider';
 import { getMapTileLayerOptions, type MapTilesConfig } from '@/lib/mapTiles';
-import { tileRequestTransform, shouldUseTileProxy } from '@/lib/globeTiles';
+import { globeTileRequestTransform, shouldUseTileProxy } from '@/lib/globeTiles';
 import type { LeafletMarker } from './LeafletMap';
 
 interface GlobeMapProps {
@@ -88,9 +88,9 @@ export function GlobeMap({
        * Dev escape hatch (NEXT_PUBLIC_MAP_TILE_PROXY=1): some environments —
        * corporate proxies, sandboxes — block cross-origin fetch entirely,
        * which kills MapLibre's XHR tile loads (Leaflet <img> loads are
-       * unaffected). transformRequest rewrites every tile request through
-       * tileRequestTransform (lib/globeTiles.ts) to the same-origin proxy,
-       * which forwards provider, coordinates and key.
+       * unaffected). globeTileRequestTransform (lib/globeTiles.ts) rewrites
+       * every tile request through the same-origin proxy, which forwards
+       * provider, coordinates and key.
        *
        * Both env vars are inlined at build time, so the raw flag alone would
        * leak a proxy rewrite into production bundles built on a machine with
@@ -103,22 +103,30 @@ export function GlobeMap({
         process.env.NODE_ENV,
         process.env.NEXT_PUBLIC_MAP_TILE_PROXY,
       );
+      const transformRequest = (url: string) => ({
+        ...(useProxy ? globeTileRequestTransform(url) : { url }),
+        referrerPolicy: 'strict-origin-when-cross-origin' as const,
+      });
 
       /*
        * MapLibre's own button strings are English-only; the locale table
        * patches them, and GlobeControl re-reads its title from there on every
        * state change (the button flips classes/titles as the projection
        * toggles, so a one-off setAttribute would be overwritten). The zoom
-       * buttons below have no such update cycle and are titled directly, like
-       * LeafletMap does it.
+       * buttons are titled by NavigationControl only inside onAdd — i.e.
+       * during addControl below, after construction — from the same locale
+       * table, so their strings land here too and the private button fields
+       * stay untouched.
        */
       const labels = labelsRef.current;
       const map = new maplibregl.Map({
         locale: {
           'GlobeControl.Enable': labels.globeToggle,
           'GlobeControl.Disable': labels.globeToggle,
+          'NavigationControl.ZoomIn': labels.zoomIn,
+          'NavigationControl.ZoomOut': labels.zoomOut,
         },
-        ...(useProxy ? { transformRequest: tileRequestTransform } : {}),
+        transformRequest,
         container: containerRef.current,
         // Globe set in the style itself: the map starts as an Earth and
         // reprojects to Mercator on zoom-in (MapLibre >= 5).
@@ -170,11 +178,6 @@ export function GlobeMap({
       map.on('projectiontransition', globeButtonSync);
 
       const nav = new maplibregl.NavigationControl({ showCompass: false });
-      // MapLibre's button titles are English-only; localized like Leaflet's.
-      nav._zoomInButton?.setAttribute('title', labels.zoomIn);
-      nav._zoomInButton?.setAttribute('aria-label', labels.zoomIn);
-      nav._zoomOutButton?.setAttribute('title', labels.zoomOut);
-      nav._zoomOutButton?.setAttribute('aria-label', labels.zoomOut);
       map.addControl(nav, 'top-right');
 
       const current = markersRef.current;

@@ -82,13 +82,31 @@
   overflow: hidden;
 }
 
-/* The tip's per-anchor border sides are all painted the bubble colour; the
-   shadow keeps it visible over bright basemaps. */
-.maplibregl-popup-tip {
-  border-top-color: var(--bg-primary, #1a1a1a) !important;
+/* The tip is a 0x0 square whose four borders are transparent except the one
+   facing the anchor's opposite side, so only that side may be recoloured —
+   painting all four turns the triangle into a solid square. The shadow keeps
+   it visible over bright basemaps. */
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
   border-bottom-color: var(--bg-primary, #1a1a1a) !important;
-  border-left-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
   border-right-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-tip {
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
 }
 

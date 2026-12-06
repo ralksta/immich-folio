@@ -46,11 +46,14 @@ export async function GET(request: NextRequest) {
     },
   });
 
+  // Successful tiles cache for a day (browser-private). Upstream failures
+  // must not stick: a transient 4xx/5xx cached for a day would blank the map
+  // until the cache expired, so those are never stored.
   return new Response(upstream.body, {
     status: upstream.status,
     headers: {
       'content-type': upstream.headers.get('content-type') ?? 'image/png',
-      'cache-control': 'private, max-age=86400',
+      'cache-control': upstream.ok ? 'private, max-age=86400' : 'no-store',
     },
   });
 }

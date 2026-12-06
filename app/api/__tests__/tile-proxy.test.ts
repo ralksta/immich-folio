@@ -87,6 +87,32 @@ describe('GET /api/tile-proxy', () => {
     expect(seen).toEqual(['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless/g/3/4/2.jpg']);
   });
 
+  it('caches a successful tile for a day, browser-private', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response('tile', { status: 200, headers: { 'content-type': 'image/png' } }),
+      ),
+    );
+
+    const res = await GET(request('/api/tile-proxy?path=tile/3/4/2.png'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('cache-control')).toBe('private, max-age=86400');
+    await res.text();
+  });
+
+  it('never stores an upstream failure: a transient 503 is passed through as no-store', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('upstream exploded', { status: 503 })),
+    );
+
+    const res = await GET(request('/api/tile-proxy?path=tile/3/4/2.png'));
+    expect(res.status).toBe(503);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    await res.text();
+  });
+
   it('falls back to OpenStreetMap when the config cannot be read', async () => {
     mockConfig.mockReturnValue(null);
     const seen: string[] = [];

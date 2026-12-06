@@ -114,7 +114,10 @@ beforeEach(() => {
   popups.length = 0;
 });
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 describe('GlobeMap smoke contract', () => {
   it('renders the container, one named marker per prop, and points the worker at public/', async () => {
@@ -146,12 +149,16 @@ describe('GlobeMap smoke contract', () => {
     expect(popups).toHaveLength(3);
     expect(popups[0].html).toContain('map-popup__city');
 
-    // MapLibre's globe button is English-only; the locale table names it from
-    // the dictionary (GlobeControl re-reads it on every state change).
+    // MapLibre's own control strings are English-only; the locale table names
+    // them from the dictionary. GlobeControl re-reads its title on every state
+    // change; NavigationControl titles its buttons from this table inside
+    // onAdd (during addControl), so setting them earlier would be overwritten.
     const mapOptions = mapInstances[0].options;
-    expect(mapOptions.locale).toMatchObject({
+    expect(mapOptions.locale).toEqual({
       'GlobeControl.Enable': de.map.globeToggle,
       'GlobeControl.Disable': de.map.globeToggle,
+      'NavigationControl.ZoomIn': de.map.zoomIn,
+      'NavigationControl.ZoomOut': de.map.zoomOut,
     });
 
     unmount();
@@ -205,5 +212,53 @@ describe('GlobeMap smoke contract', () => {
 
     await waitFor(() => expect(onError).toHaveBeenCalled());
     maplibregl.Map = original;
+  });
+
+  /*
+   * transformRequest is installed unconditionally (#851): a reverse proxy can
+   * replace the page's Referrer-Policy so cross-origin tile requests omit the
+   * Referer that OSM's usage policy and domain-restricted CARTO keys rely on,
+   * and MapLibre sets no default of its own. Only the URL rewrite is gated by
+   * NEXT_PUBLIC_MAP_TILE_PROXY (the shouldUseTileProxy matrix lives in
+   * lib/__tests__/globeTiles.test.ts), the referrerPolicy pin never is.
+   */
+  it('gives every request the explicit referrer policy, with and without the proxy rewrite', async () => {
+    vi.stubEnv('NEXT_PUBLIC_MAP_TILE_PROXY', '1');
+    render(
+      <I18nProvider locale="de">
+        <GlobeMap markers={[]} />
+      </I18nProvider>,
+    );
+    await waitFor(() => expect(mapInstances.length).toBe(1));
+
+    const withProxy = (
+      mapInstances[0].options.transformRequest as (url: string) => {
+        url: string;
+        referrerPolicy: string;
+      }
+    )('https://tiles.maps.eox.at/wmts/1.0.0/a/b/c.jpg');
+    expect(withProxy).toEqual({
+      url: '/api/tile-proxy?path=wmts%2F1.0.0%2Fa%2Fb%2Fc.jpg',
+      referrerPolicy: 'strict-origin-when-cross-origin',
+    });
+
+    vi.stubEnv('NEXT_PUBLIC_MAP_TILE_PROXY', '');
+    render(
+      <I18nProvider locale="de">
+        <GlobeMap markers={[]} />
+      </I18nProvider>,
+    );
+    await waitFor(() => expect(mapInstances.length).toBe(2));
+
+    const withoutProxy = (
+      mapInstances[1].options.transformRequest as (url: string) => {
+        url: string;
+        referrerPolicy: string;
+      }
+    )('https://tiles.maps.eox.at/wmts/1.0.0/a/b/c.jpg');
+    expect(withoutProxy).toEqual({
+      url: 'https://tiles.maps.eox.at/wmts/1.0.0/a/b/c.jpg',
+      referrerPolicy: 'strict-origin-when-cross-origin',
+    });
   });
 });
