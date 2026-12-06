@@ -157,69 +157,78 @@ export default function PrivacyEditor() {
         onDismiss={draft.dismiss}
       />
 
-      <div className="privacy-editor__facts">
-        <h4>{t.factsTitle}</h4>
-        <p className="admin-field-hint">{t.factsHint}</p>
-        <ul>
-          {data.facts.map((f) => (
-            <li key={f.topic}>
-              <strong>{f.topic}</strong>
-              {f.thirdParty && <span className="privacy-editor__badge">{t.thirdParty}</span>}
-              <span>{f.detail}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="admin-field">
-        <label htmlFor="privacy-body">{t.body}</label>
-        <textarea
-          id="privacy-body"
-          value={body}
-          onChange={(e) => {
-            setBody(e.target.value);
-            setDirty(true);
-          }}
-          rows={18}
-          placeholder={t.bodyPlaceholder}
-        />
-        <p className="admin-field-hint">
-          {rich(t.syntaxHint, {
-            heading: <code>##</code>,
-            list: <code>-</code>,
-            bold: <code>**bold**</code>,
-            link: <code>[links](https://…)</code>,
-          })}
-        </p>
-      </div>
-
-      <div className="privacy-editor__actions">
-        <button type="button" className="admin-btn admin-btn-ghost" onClick={insertHeadings}>
-          <Icons.IconPlus size={14} /> {t.insertHeadings}
-        </button>
-        {body.trim() && data.enabled && (
-          <a
-            className="admin-btn admin-btn-ghost"
-            href="/privacy"
-            target="_blank"
-            rel="noopener noreferrer"
+      <div className="privacy-editor__grid">
+        <div className="privacy-editor__facts">
+          <h4>{t.factsTitle}</h4>
+          <p className="admin-field-hint">{t.factsHint}</p>
+          <ul>
+            {data.facts.map((f) => (
+              <li key={f.topic}>
+                <strong>{f.topic}</strong>
+                {f.thirdParty && <span className="privacy-editor__badge">{t.thirdParty}</span>}
+                <span>{f.detail}</span>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            className="admin-btn admin-btn-secondary admin-btn-sm privacy-editor__insert-btn"
+            onClick={insertHeadings}
           >
-            {t.view}
-          </a>
-        )}
-        <button
-          type="button"
-          className="admin-btn admin-btn-primary"
-          onClick={save}
-          disabled={!dirty || saving}
-        >
-          {saving ? dict.common.saving : t.save}
-        </button>
-        {status && (
-          <span className={`save-message ${status.kind}`} role="status">
-            {status.message}
-          </span>
-        )}
+            <Icons.IconPlus size={14} /> {t.insertHeadings}
+          </button>
+        </div>
+
+        <div className="privacy-editor__editor">
+          <div className="admin-field">
+            <div className="v3-label-row">
+              <label htmlFor="privacy-body">{t.body}</label>
+              <div className="privacy-editor__actions">
+                {body.trim() && data.enabled && (
+                  <a
+                    className="admin-btn admin-btn-ghost admin-btn-sm"
+                    href="/privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t.view}
+                  </a>
+                )}
+                <button
+                  type="button"
+                  className="admin-btn admin-btn-primary admin-btn-sm"
+                  onClick={save}
+                  disabled={!dirty || saving}
+                >
+                  {saving ? dict.common.saving : t.save}
+                </button>
+              </div>
+            </div>
+            <textarea
+              id="privacy-body"
+              value={body}
+              onChange={(e) => {
+                setBody(e.target.value);
+                setDirty(true);
+              }}
+              rows={14}
+              placeholder={t.bodyPlaceholder}
+            />
+            <p className="admin-field-hint">
+              {rich(t.syntaxHint, {
+                heading: <code>##</code>,
+                list: <code>-</code>,
+                bold: <code>**bold**</code>,
+                link: <code>[links](https://…)</code>,
+              })}
+            </p>
+            {status && (
+              <span className={`save-message ${status.kind}`} role="status">
+                {status.message}
+              </span>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -1,7 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
-import Link from 'next/link';
+import { createContext, useContext, useId, type ReactNode } from 'react';
 import * as Icons from '../Icons';
 // Direct import from the theme module, not from '@/lib/config': the config
 // index pulls in `fs` and cannot be bundled into a client component.
@@ -9,6 +8,13 @@ import { resolveTheme } from '@/lib/config/theme';
 import type { SettingsYaml } from '@/lib/config/schema';
 import type { Settings } from './types';
 import { useAdminDictionary } from '../AdminI18n';
+
+/** Live filter string from the SettingsEditor topbar; empty outside it (e.g. unit tests). */
+export const SettingsFilterContext = createContext('');
+
+export function useSettingsFilter() {
+  return useContext(SettingsFilterContext);
+}
 
 /**
  * The message under an input whose value the site would ignore (`fieldErrors`).
@@ -25,37 +31,125 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
 }
 
 /**
- * One labelled block of related switches.
- *
- * The features panel was a single flat grid of identical cards, so nothing said
- * which switches belonged together — and a switch that publishes private notes
- * looked exactly like one that controls a fade (#510).
+ * Editorial Split-Row section (#v3): a 240px left column holding the Leica
+ * mono index (`01 — IDENTITY`), title, and concise rationale, paired with a
+ * right column containing bounded cards and fields.
  */
-export function FeatureGroup({
-  icon,
+export function SplitSection({
+  num,
   title,
   description,
-  chip,
+  badge,
+  keywords = '',
   children,
+}: {
+  num: string;
+  title: ReactNode;
+  description?: ReactNode;
+  badge?: ReactNode;
+  keywords?: string;
+  children: ReactNode;
+}) {
+  const filter = useSettingsFilter().trim().toLowerCase();
+  if (filter) {
+    const haystack = `${num} ${typeof title === 'string' ? title : ''} ${
+      typeof description === 'string' ? description : ''
+    } ${keywords}`.toLowerCase();
+    if (!haystack.includes(filter)) return null;
+  }
+
+  return (
+    <section className="settings-split-row">
+      <div className="settings-split-left">
+        <span className="settings-split-num">{num}</span>
+        <div className="settings-split-title-row">
+          <h2 className="settings-split-title">{title}</h2>
+          {badge}
+        </div>
+        {description && <p className="settings-split-desc">{description}</p>}
+      </div>
+      <div className="settings-split-right">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * Native popover (`popover="auto"`) for verbose contextual notes that would
+ * otherwise clutter permanent form copy.
+ */
+export function InfoPopover({
+  label,
+  children,
+  id,
+}: {
+  label: string;
+  children: ReactNode;
+  id?: string;
+}) {
+  const generatedId = useId();
+  const popoverId = id ?? generatedId;
+  const v3 = useAdminDictionary().settings.editor.v3;
+  return (
+    <span className="settings-info-wrap">
+      <button
+        type="button"
+        className="settings-info-btn"
+        popoverTarget={popoverId}
+        aria-label={v3.moreInfo(label)}
+      >
+        ?
+      </button>
+      <div id={popoverId} popover="auto" className="settings-info-popover">
+        {children}
+      </div>
+    </span>
+  );
+}
+
+/**
+ * One bento module tile in Settings → General: a toggleable top button (so
+ * screen readers and tests query `role="button"` with `aria-pressed`) paired
+ * with a non-nested `.v3-bento-foot` slot for module-owned sub-settings.
+ */
+export function ModuleCard({
+  icon,
+  title,
+  routeTag,
+  description,
+  checked,
+  onToggle,
+  footer,
+  dimFooterWhenOff = false,
 }: {
   icon: ReactNode;
   title: string;
+  routeTag?: string;
   description: string;
-  /** Short marker for a group that needs its own weight, e.g. what visitors see. */
-  chip?: string;
-  children: ReactNode;
+  checked: boolean;
+  onToggle: () => void;
+  footer?: ReactNode;
+  dimFooterWhenOff?: boolean;
 }) {
   return (
-    <div className="settings-group">
-      <div className="settings-group-head">
-        <span className="settings-group-title">
-          {icon}
-          {title}
-          {chip && <span className="settings-group-chip">{chip}</span>}
+    <div className={`v3-bento-card${checked ? ' is-on' : ' is-off'}`}>
+      <button type="button" className="v3-bento-toggle" onClick={onToggle} aria-pressed={checked}>
+        <span className="v3-bento-head">
+          <span className="v3-bento-title-row">
+            <span className="v3-bento-icon">{icon}</span>
+            <span className="v3-bento-title">{title}</span>
+            {routeTag && <span className="v3-route-tag">{routeTag}</span>}
+          </span>
+          <span className="v3-bento-desc">{description}</span>
         </span>
-        <span className="settings-group-desc">{description}</span>
-      </div>
-      {children}
+        <span className={`switch-toggle switch-toggle--sm ${checked ? 'on' : ''}`}>
+          <span className="switch-slider" />
+        </span>
+      </button>
+      {footer && (
+        <div className={`v3-bento-foot${!checked && dimFooterWhenOff ? ' is-dimmed' : ''}`}>
+          {footer}
+        </div>
+      )}
     </div>
   );
 }
@@ -106,54 +200,6 @@ export function SettingRow({
         <span className="switch-slider" />
       </span>
     </button>
-  );
-}
-
-/**
- * One switch in a feature list: a single dense line instead of a card. Cards
- * gave every switch the same weight, so a fade and a whole page looked alike;
- * rows grouped by meaning let the group heading carry that weight instead.
- * The optional link sits beside the switch, not inside it — a link nested in
- * a button is invalid and swallows the click.
- */
-export function FeatureRow({
-  icon,
-  title,
-  description,
-  checked,
-  onToggle,
-  href,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  checked: boolean;
-  onToggle: () => void;
-  /** Where this feature is configured beyond on/off. */
-  href?: string;
-}) {
-  const t = useAdminDictionary().settings.fields;
-  return (
-    <div className="feature-row">
-      <button type="button" className="feature-row-main" onClick={onToggle} aria-pressed={checked}>
-        <span className="feature-row-icon">{icon}</span>
-        <span className="feature-row-info">
-          <span className="feature-row-title">{title}</span>
-          <span className="feature-row-desc">{description}</span>
-        </span>
-        <span className={`switch-toggle ${checked ? 'on' : ''}`}>
-          <span className="switch-slider" />
-        </span>
-      </button>
-      {/* Reserved even without a link, so every switch lines up in one column. */}
-      {href ? (
-        <Link href={href} className="feature-row-link">
-          {t.configure}
-        </Link>
-      ) : (
-        <span className="feature-row-link" aria-hidden="true" />
-      )}
-    </div>
   );
 }
 

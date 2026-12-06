@@ -10,6 +10,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import * as Icons from './Icons';
 import SaveBar, { type SaveStatus } from './SaveBar';
 import { useUnsavedGuard } from './useUnsavedGuard';
 import { useDraft } from './useDraft';
@@ -37,7 +38,7 @@ import LegalSection from './settings/LegalSection';
 import SeoSection from './settings/SeoSection';
 import SecuritySection from './settings/SecuritySection';
 import AboutSection, { useAboutEditor } from './settings/AboutSection';
-import PageHeader from './PageHeader';
+import { SettingsFilterContext } from './settings/fields';
 import { sameDraft } from './sameDraft';
 import { useAdminDictionary } from './AdminI18n';
 import { adminGet } from './useAdminFetch';
@@ -98,6 +99,8 @@ export default function SettingsEditor() {
   /** Set by any edit; `dirty` below also asks whether the edits changed anything. */
   const [edited, setDirty] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(null);
+  const [filterQuery, setFilterQuery] = useState('');
+  const filterInputRef = useRef<HTMLInputElement>(null);
 
   const about = useAboutEditor(activeSection === 'about');
 
@@ -153,6 +156,15 @@ export default function SettingsEditor() {
       if ((e.metaKey || e.ctrlKey) && e.key === 's') {
         e.preventDefault();
         handleSaveRef();
+        return;
+      }
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+        e.preventDefault();
+        filterInputRef.current?.focus();
+      } else if (e.key === 'Escape' && document.activeElement === filterInputRef.current) {
+        setFilterQuery('');
+        filterInputRef.current?.blur();
       }
     }
     window.addEventListener('keydown', handleKeyDown);
@@ -420,25 +432,50 @@ export default function SettingsEditor() {
         onDismiss={about.dismissDraft}
       />
 
-      <PageHeader kicker={t.kicker} title={t.title} description={t.description} />
-
-      <div className="settings-layout">
-        {/* Sidebar */}
-        <nav className="settings-nav">
+      <header className="settings-topbar">
+        <nav className="settings-tabs" aria-label={t.title}>
           {SETTINGS_SECTIONS.map((id) => (
             <Link
               key={id}
               href={`/admin/settings/${id}`}
-              className={`settings-nav-item ${activeSection === id ? 'active' : ''}`}
+              className={`settings-tab ${activeSection === id ? 'active' : ''}`}
               aria-current={activeSection === id ? 'page' : undefined}
+              onClick={() => setFilterQuery('')}
             >
               {t.sections[id]}
             </Link>
           ))}
         </nav>
+        <div className="settings-topbar-right">
+          <div className="settings-filter">
+            <Icons.IconSearch size={13} />
+            <input
+              ref={filterInputRef}
+              type="search"
+              value={filterQuery}
+              onChange={(e) => setFilterQuery(e.target.value)}
+              placeholder={t.v3.filterPlaceholder}
+              aria-label={t.v3.filterPlaceholder}
+            />
+            <kbd className="settings-filter-kbd">/</kbd>
+          </div>
+        </div>
+      </header>
 
-        {/* Content */}
-        <div className="settings-content">
+      <div className="settings-page-bar">
+        <div className="settings-page-bar-title">
+          <span className="settings-page-kicker">{t.kicker}</span>
+          <h1>{t.sections[activeSection as (typeof SETTINGS_SECTIONS)[number]]}</h1>
+        </div>
+        <span className="settings-live-sync" title={t.description}>
+          <span className="settings-live-sync-dot" aria-hidden="true" />
+          {t.v3.liveSync}
+        </span>
+      </div>
+
+      {/* Content */}
+      <SettingsFilterContext.Provider value={filterQuery}>
+        <div className="settings-content settings-sections-stage">
           {activeSection === 'general' && <GeneralSection {...props} siteTitleEnv={siteTitleEnv} />}
           {activeSection === 'theme' && <ThemeSection {...props} />}
           {activeSection === 'grid' && <GridSection {...props} />}
@@ -447,8 +484,9 @@ export default function SettingsEditor() {
           {activeSection === 'seo' && <SeoSection {...props} siteUrlInfo={siteUrlInfo} />}
           {activeSection === 'security' && <SecuritySection {...props} />}
           {activeSection === 'about' && <AboutSection about={about} />}
+          {filterQuery.trim() && <div className="settings-filter-empty">{t.v3.filterEmpty}</div>}
         </div>
-      </div>
+      </SettingsFilterContext.Provider>
     </div>
   );
 }
