@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tileRequestTransform } from '../globeTiles';
+import { shouldUseTileProxy, tileRequestTransform } from '../globeTiles';
 
 /**
  * The globe's transformRequest rewrite (#945): tiles go through the dev-only
@@ -39,5 +39,31 @@ describe('tileRequestTransform (#945)', () => {
     expect(tileRequestTransform('http://tiles.example.com/z/x/y.png')).toEqual({
       url: 'http://tiles.example.com/z/x/y.png',
     });
+  });
+});
+
+/*
+ * shouldUseTileProxy (#945): NEXT_PUBLIC_* vars are inlined at build time, so
+ * a production build on a machine with the flag set must still refuse the
+ * proxy rewrite — the route does not exist there. The runtime NODE_ENV value
+ * in a production bundle is always 'production', which makes it a usable
+ * guard; these cases cover the matrix from the review thread.
+ */
+describe('shouldUseTileProxy (#945)', () => {
+  it('enables the proxy in development when the flag is set', () => {
+    expect(shouldUseTileProxy('development', '1')).toBe(true);
+  });
+
+  it('enables the proxy in test when the flag is set', () => {
+    expect(shouldUseTileProxy('test', '1')).toBe(true);
+  });
+
+  it('never enables the proxy in production, even with the flag set', () => {
+    expect(shouldUseTileProxy('production', '1')).toBe(false);
+  });
+
+  it('stays off without the flag, regardless of environment', () => {
+    expect(shouldUseTileProxy('development', undefined)).toBe(false);
+    expect(shouldUseTileProxy('production', undefined)).toBe(false);
   });
 });

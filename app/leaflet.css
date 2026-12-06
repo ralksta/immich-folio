@@ -15,6 +15,18 @@
   filter: grayscale(0.85) contrast(0.95);
 }
 
+/* The MapLibre globe (#945) carries the same data-map-filter-tiles attribute
+   (components/GlobeMap.tsx), but has no .leaflet-tile-pane — its tiles render
+   on the canvas, so the filter applies there. Markers and popups are DOM
+   overlays outside the canvas and stay unfiltered. */
+[data-map-filter-tiles='true'] .maplibregl-canvas {
+  filter: invert(1) hue-rotate(180deg) grayscale(0.85) brightness(0.9) contrast(0.9);
+}
+
+[data-theme='light'] [data-map-filter-tiles='true'] .maplibregl-canvas {
+  filter: grayscale(0.85) contrast(0.95);
+}
+
 /* Leaflet paints #ddd behind the tiles, which shows as grey bands above and
    below the world at low zoom — bright bars on a dark preset. The page's own
    secondary surface takes its place. Doubled class to outrank Leaflet's

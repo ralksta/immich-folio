@@ -19,7 +19,7 @@ import { useEffect, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useDictionary } from './I18nProvider';
 import { getMapTileLayerOptions, type MapTilesConfig } from '@/lib/mapTiles';
-import { tileRequestTransform } from '@/lib/globeTiles';
+import { tileRequestTransform, shouldUseTileProxy } from '@/lib/globeTiles';
 import type { LeafletMarker } from './LeafletMap';
 
 interface GlobeMapProps {
@@ -90,10 +90,19 @@ export function GlobeMap({
        * which kills MapLibre's XHR tile loads (Leaflet <img> loads are
        * unaffected). transformRequest rewrites every tile request through
        * tileRequestTransform (lib/globeTiles.ts) to the same-origin proxy,
-       * which forwards provider, coordinates and key. Not active in
-       * production; provider CORS headers make it unnecessary.
+       * which forwards provider, coordinates and key.
+       *
+       * Both env vars are inlined at build time, so the raw flag alone would
+       * leak a proxy rewrite into production bundles built on a machine with
+       * the flag set — and /api/tile-proxy does not exist in production.
+       * shouldUseTileProxy gates on NODE_ENV, which is 'production' in every
+       * production build, so the guard holds even then (rationale in
+       * lib/globeTiles.ts).
        */
-      const useProxy = process.env.NEXT_PUBLIC_MAP_TILE_PROXY === '1';
+      const useProxy = shouldUseTileProxy(
+        process.env.NODE_ENV,
+        process.env.NEXT_PUBLIC_MAP_TILE_PROXY,
+      );
 
       /*
        * MapLibre's own button strings are English-only; the locale table

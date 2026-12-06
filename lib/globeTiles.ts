@@ -7,8 +7,23 @@
  * the origin.
  *
  * The proxy itself is app/api/tile-proxy/route.ts — dev-only (MAP_TILE_PROXY),
- * enabled client-side with NEXT_PUBLIC_MAP_TILE_PROXY in components/GlobeMap.tsx.
+ * enabled client-side with NEXT_PUBLIC_MAP_TILE_PROXY in components/GlobeMap.tsx,
+ * guarded by shouldUseTileProxy() below.
  */
+
+/**
+ * Whether the globe may route tiles through the same-origin proxy. NEXT_PUBLIC_*
+ * vars are inlined into the client bundle at build time, so a production build
+ * made with NEXT_PUBLIC_MAP_TILE_PROXY=1 would ship JavaScript pointing every
+ * tile at /api/tile-proxy — which 404s in production (the route is dev-only).
+ * Gating on NODE_ENV at runtime breaks that: in a production bundle NODE_ENV is
+ * 'production' regardless of how the machine was configured, so the inlined
+ * flag never activates the rewrite there. It stays available in development
+ * and tests, where the sandbox/corporate-proxy scenario it solves is real.
+ */
+export function shouldUseTileProxy(nodeEnv: string | undefined, flag: string | undefined): boolean {
+  return nodeEnv !== 'production' && flag === '1';
+}
 
 /**
  * Rewrite an https URL into a same-origin `/api/tile-proxy` request: the URL's

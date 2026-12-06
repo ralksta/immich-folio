@@ -24,6 +24,12 @@ eslint.config.mjs
 .prettierrc
 .prettierignore
 
+# Generated in-image: the deps/builder stages' npm ci runs the postinstall
+# script, which writes a fresh public/maplibre-gl-worker.mjs from the image's
+# own maplibre-gl. The host checkout has a copy of the same stable filename,
+# so COPY . . must not overwrite the fresh one with a stale host build.
+public/maplibre-gl-worker.mjs
+
 # Environment files
 .env*
 !.env.local.example
