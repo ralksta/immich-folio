@@ -35,6 +35,9 @@ const eslintConfig = defineConfig([
     'next-env.d.ts',
     // Claude Code worktrees: each is a full checkout, linted on its own.
     '.claude/**',
+    // Generated, minified: copied from node_modules by postinstall
+    // (scripts/copy-maplibre-worker.mjs), not source (#945).
+    'public/maplibre-gl-worker*.mjs',
   ]),
 ]);
 
