@@ -148,19 +148,26 @@ describe('MapView renderer error recovery (#945 review)', () => {
   });
 
   it('keeps an API error up even when the renderer preference flips', async () => {
+    // Render with the globe selected so the flip genuinely reruns the
+    // [renderer] effect — this test guards that the effect clears renderer
+    // errors ONLY, so it must actually fire with an API error on screen.
     fetchMock.mockRejectedValueOnce(new Error('network down'));
     render(
       <I18nProvider locale="de">
-        <MapView />
+        <MapView tileConfig={{ provider: 'osm', renderer: 'globe' }} />
       </I18nProvider>,
     );
 
+    // The API fails before any engine mounts: locations stays null, the
+    // error gate renders, and no engine testid ever appears.
     await screen.findByText(de.map.initFailed);
     flipReducedMotion();
-    // Still showing the error: there is no refetch loop, so clearing would
-    // leave an empty, unretryable map.
+    // The flip reran the [renderer] effect with an API error on screen and
+    // the gate still shows the message: the effect ran and cleared nothing
+    // (source: 'api'). locations is still null, so the swap renders the
+    // error gate rather than a mounted engine.
     expect(screen.getByText(de.map.initFailed)).toBeTruthy();
-    expect(screen.queryByTestId('leaflet-map')).toBeNull();
     expect(screen.queryByTestId('globe-map')).toBeNull();
+    expect(screen.queryByTestId('leaflet-map')).toBeNull();
   });
 });
