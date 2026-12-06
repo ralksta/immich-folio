@@ -2,10 +2,10 @@
 
 /**
  * MapView — fetches /api/map and renders its location-level markers with
- * themed popups through LeafletMap, which owns the Leaflet setup.
+ * themed popups through LeafletMap or GlobeMap, which own their engine setup.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useDictionary } from './I18nProvider';
 import { LeafletMap, escapeHtml, type LeafletMarker } from './LeafletMap';
@@ -16,6 +16,25 @@ const GlobeMap = dynamic(() => import('./GlobeMap').then((m) => m.GlobeMap), {
   ssr: false,
   loading: () => <div className="map-container" />,
 });
+
+// Same pattern as HeroCarousel: subscribe to the OS motion preference so a
+// change mid-session also lands, instead of reading it once on mount.
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+function subscribeReducedMotion(onChange: () => void) {
+  const mql = window.matchMedia(REDUCED_MOTION);
+  mql.addEventListener('change', onChange);
+  return () => mql.removeEventListener('change', onChange);
+}
+
+/** True when the visitor asked the OS for less motion. False during SSR. */
+function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION).matches,
+    () => false,
+  );
+}
 
 interface MapLocationPublic {
   city: string;
@@ -29,7 +48,10 @@ interface MapLocationPublic {
 
 export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
   const t = useDictionary();
-  const renderer = resolveRenderer(tileConfig);
+  // The globe's rotation and zoom animations are motion; a visitor who asked
+  // the OS for less gets the flat Leaflet map regardless of settings (#945).
+  const reducedMotion = usePrefersReducedMotion();
+  const renderer = reducedMotion ? 'leaflet' : resolveRenderer(tileConfig);
   const [locations, setLocations] = useState<MapLocationPublic[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -121,6 +143,15 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
     );
   }
 
+  // One set of load-state handlers for either engine (#945).
+  const handlers = {
+    onReady: () => setLoading(false),
+    onError: () => {
+      setError(t.map.initFailed);
+      setLoading(false);
+    },
+  };
+
   return (
     <div style={{ position: 'relative' }}>
       {loading && (
@@ -167,25 +198,9 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
       )}
       {locations ? (
         renderer === 'globe' ? (
-          <GlobeMap
-            markers={markers}
-            tileConfig={tileConfig}
-            onReady={() => setLoading(false)}
-            onError={() => {
-              setError(t.map.initFailed);
-              setLoading(false);
-            }}
-          />
+          <GlobeMap markers={markers} tileConfig={tileConfig} {...handlers} />
         ) : (
-          <LeafletMap
-            markers={markers}
-            tileConfig={tileConfig}
-            onReady={() => setLoading(false)}
-            onError={() => {
-              setError(t.map.initFailed);
-              setLoading(false);
-            }}
-          />
+          <LeafletMap markers={markers} tileConfig={tileConfig} {...handlers} />
         )
       ) : (
         <div className="map-container" />

@@ -9,7 +9,7 @@ import { isSiteUnlocked } from '@/lib/auth';
 import { isAdminPath } from '@/lib/admin/paths';
 import { isInstallPath } from '@/lib/install';
 import { cdnOrigin } from '@/lib/cdn';
-import { getMapTileLayerOptions } from '@/lib/mapTiles';
+import { getMapTileLayerOptions, resolveRenderer } from '@/lib/mapTiles';
 
 /** Where a locked-out visitor is rewritten to. */
 const GATE_PATH = '/gate';
@@ -186,8 +186,13 @@ export function proxy(request: NextRequest) {
   // CDN mode (lib/cdn.ts) serves photos and videos from another origin. Media
   // has no directive of its own otherwise and falls back to default-src.
   const cdn = cdnOrigin();
-  const mapTileOptions = getMapTileLayerOptions(getConfigOrNull()?.mapTiles);
-  const mapTileOrigin = mapTileOptions.cspOrigin;
+  // Read once: the globe renderer widens connect-src and adds worker-src. The
+  // directives are built below from these two values, so a repeated
+  // connect-src — which browsers ignore after the first occurrence — cannot
+  // happen again (#945).
+  const mapTiles = getConfigOrNull()?.mapTiles;
+  const mapTileOrigin = getMapTileLayerOptions(mapTiles).cspOrigin;
+  const isGlobe = resolveRenderer(mapTiles) === 'globe';
 
   // Define CSP directives
   const cspDirectives = [
@@ -203,16 +208,14 @@ export function proxy(request: NextRequest) {
     "font-src 'self'",
     `img-src 'self' data: blob: ${mapTileOrigin}${cdn ? ` ${cdn}` : ''}`,
     ...(cdn ? [`media-src 'self' ${cdn}`] : []),
-    "connect-src 'self'",
+    // The MapLibre globe (#945) fetches tiles via fetch()/XHR rather than
+    // <img>, so the tile origin joins connect-src only when it is selected;
+    // the flat Leaflet renderer loads tiles as images and needs 'self' alone.
+    `connect-src 'self'${isGlobe ? ` ${mapTileOrigin}` : ''}`,
+    ...(isGlobe ? ["worker-src 'self' blob:"] : []),
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    // The MapLibre globe (#945) fetches tiles via fetch()/XHR rather than
-    // <img> and loads its worker from a blob URL; the flat Leaflet renderer
-    // needs neither, so both stay out of the policy otherwise.
-    ...(mapTileOptions.renderer === 'globe'
-      ? [`connect-src 'self' ${mapTileOrigin}`, "worker-src 'self' blob:"]
-      : []),
   ].join('; ');
 
   const requestHeaders = new Headers(request.headers);

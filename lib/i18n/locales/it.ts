@@ -118,6 +118,7 @@ export const it: Dictionary = {
     initFailed: 'Impossibile inizializzare la mappa',
     zoomIn: 'Ingrandisci',
     zoomOut: 'Riduci',
+    globeToggle: 'Attiva/disattiva vista globo',
     twoFingersHint: 'Usa due dita per spostare la mappa',
     leafletTitle: 'Una libreria JavaScript per mappe interattive',
   },

@@ -115,7 +115,8 @@ exif: # which groups may be shown at all
   caption: true # the description written in Immich
 map: true # the interactive world map at /map
 mapTiles: # optional runtime tile provider; defaults to OpenStreetMap
-  provider: osm # osm | carto-voyager | carto-positron | carto-dark-matter
+  provider: osm # osm | carto-voyager | carto-positron | carto-dark-matter | eox-s2cloudless
+  renderer: leaflet # leaflet (default) | globe — MapLibre 3D globe on /map
 transitions: true # smooth page transitions between routes
 scrollToTop: true # floating back-to-top arrow on long pages
 analytics: true # cookieless view counts, see below
@@ -125,34 +126,47 @@ about:
   enabled: true # the /about page, rendered from content/about.md
 ```
 
-| Key             | Default | Notes                                                              |
-| --------------- | ------- | ------------------------------------------------------------------ |
-| `lang`          | `en`    | Interface language, `<html lang>`, dates                           |
-| `adminLang`     | `lang`  | Admin panel language, see below                                    |
-| `mode`          | `dark`  | Visitor's starting colour mode, see below                          |
-| `exifOnHover`   | on      | The grid hover overlay only, see below                             |
-| `exif.*`        | on      | Per-group EXIF visibility, see below                               |
-| `map`           | **off** | Opt-in: must be set to `true` explicitly                           |
-| `mapTiles`      | `osm`   | Runtime tile provider for `/map` and journal map blocks, see below |
-| `transitions`   | on      |                                                                    |
-| `scrollToTop`   | on      |                                                                    |
-| `analytics`     | on      |                                                                    |
-| `zoom`          | **off** | Opt-in, see [Photo Zoom](gallery-features.md#photo-zoom)           |
-| `about.enabled` | on      | Needs a `content/about.md` to show anything                        |
+| Key                 | Default   | Notes                                                              |
+| ------------------- | --------- | ------------------------------------------------------------------ |
+| `lang`              | `en`      | Interface language, `<html lang>`, dates                           |
+| `adminLang`         | `lang`    | Admin panel language, see below                                    |
+| `mode`              | `dark`    | Visitor's starting colour mode, see below                          |
+| `exifOnHover`       | on        | The grid hover overlay only, see below                             |
+| `exif.*`            | on        | Per-group EXIF visibility, see below                               |
+| `map`               | **off**   | Opt-in: must be set to `true` explicitly                           |
+| `mapTiles`          | `osm`     | Runtime tile provider for `/map` and journal map blocks, see below |
+| `mapTiles.renderer` | `leaflet` | `globe` opts into the MapLibre 3D globe on `/map`, see below       |
+| `transitions`       | on        |                                                                    |
+| `scrollToTop`       | on        |                                                                    |
+| `analytics`         | on        |                                                                    |
+| `zoom`              | **off**   | Opt-in, see [Photo Zoom](gallery-features.md#photo-zoom)           |
+| `about.enabled`     | on        | Needs a `content/about.md` to show anything                        |
 
 ### Map tile provider
 
 By default, `/map` and journal map blocks load tiles from OpenStreetMap (no API
 key required, muted/inverted via CSS to match the site's colour mode). You can
 switch to a CARTO raster style — `carto-voyager`, `carto-positron`, or
-`carto-dark-matter` — under **Admin › General › Map tile provider** or via
-`mapTiles:` in `settings.yaml`.
+`carto-dark-matter` — or to the free satellite raster `eox-s2cloudless`
+(Sentinel-2 cloudless by EOX, no API key, zooms out to level 14) under
+**Admin › General › Map tile provider** or via `mapTiles:` in `settings.yaml`.
 
 CARTO styles require an API key (`mapTiles.apiKey` or the runtime environment
 variable `CARTO_API_KEY`, which takes precedence). Without a key, the map falls
 back to OpenStreetMap so it never renders "API KEY REQUIRED" tiles. Because
 visitors' browsers send the key with tile requests, restrict it to your site's
 domain in your CARTO account.
+
+### Map renderer
+
+`mapTiles.renderer` picks the engine behind `/map`: `leaflet` (the default)
+or `globe`, an opt-in [MapLibre](https://maplibre.org/) 3D globe — a rotating
+Earth when zoomed out that flattens to Mercator as the visitor zooms in. Both
+engines render the same markers and popups from the same data; journal map
+blocks always stay on Leaflet. `eox-s2cloudless` is the natural basemap for
+the globe. Visitors whose OS asks for reduced motion (`prefers-reduced-motion`)
+always get the flat Leaflet map, whatever this setting says — the globe's
+rotation and zoom animations are motion.
 
 ### Colour mode
 

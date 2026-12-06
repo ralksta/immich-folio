@@ -4,16 +4,19 @@
  * proxies, some sandboxes). Enabled with MAP_TILE_PROXY=1 in .env.local.
  *
  * Production needs no proxy: OSM and CARTO send access-control-allow-origin
- * headers, and the CSP connect-src already names the tile host (#945).
+ * headers, and the CSP connect-src already names the tile host (#945). It
+ * therefore hard-fails there — also when MAP_TILE_PROXY=1 slips into a
+ * production environment — so the route can never become an open same-origin
+ * relay for whatever fits the path pattern.
  */
 import { NextRequest } from 'next/server';
-import { getConfig } from '@/lib/config';
+import { getConfigOrNull } from '@/lib/config';
 import { getMapTileLayerOptions } from '@/lib/mapTiles';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
-  if (process.env.MAP_TILE_PROXY !== '1') {
+  if (process.env.NODE_ENV === 'production' || process.env.MAP_TILE_PROXY !== '1') {
     return new Response('Tile proxy is disabled', { status: 404 });
   }
 
@@ -23,7 +26,11 @@ export async function GET(request: NextRequest) {
     return new Response('Invalid tile path', { status: 400 });
   }
 
-  const options = getMapTileLayerOptions(getConfig()?.mapTiles);
+  // Null-tolerant read: a config that cannot be parsed must not turn the
+  // proxy into a 500 on every tile request (same reasoning as the site gate
+  // comment in proxy.ts) — it just has no provider to pin, so the request
+  // fails below instead.
+  const options = getMapTileLayerOptions(getConfigOrNull()?.mapTiles);
   // {z}/{x}/{y} are inside the path; the provider template supplies the origin.
   const origin = new URL(options.url).origin;
   const upstreamUrl = new URL(`${origin}/${tilePath}`);

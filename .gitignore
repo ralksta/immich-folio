@@ -64,6 +64,12 @@ CLAUDE.md
 .vercel
 docker-compose.override.yml
 
+# ── Build artifact from postinstall ──────────────────
+# scripts/copy-maplibre-worker.mjs copies the MapLibre worker here on every
+# `npm install`, so a fresh checkout regenerates it; committing it would only
+# invite drift between the file and the installed maplibre-gl version (#945).
+public/maplibre-gl-worker.mjs
+
 # ── User Content (personal gallery config) ───────────
 content/settings.yaml
 content/gallery.yaml

@@ -11,13 +11,15 @@
  *
  * The maplibre-gl stylesheet comes from the npm package, bundled, not from a
  * CDN — same rule as Leaflet's (#699): no visitor request leaves this origin
- * for library assets.
+ * for library assets. Popup and control theming lives in app/leaflet.css,
+ * next to the Leaflet overrides it mirrors.
  */
 
 import { useEffect, useRef } from 'react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useDictionary } from './I18nProvider';
 import { getMapTileLayerOptions, type MapTilesConfig } from '@/lib/mapTiles';
+import { tileRequestTransform } from '@/lib/globeTiles';
 import type { LeafletMarker } from './LeafletMap';
 
 interface GlobeMapProps {
@@ -28,10 +30,19 @@ interface GlobeMapProps {
   onError?: (err: unknown) => void;
 }
 
-export function GlobeMap({ markers, className = 'map-container', tileConfig, onReady, onError }: GlobeMapProps) {
+export function GlobeMap({
+  markers,
+  className = 'map-container',
+  tileConfig,
+  onReady,
+  onError,
+}: GlobeMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import('maplibre-gl').Map | null>(null);
+  // Read inside the effect through a ref: the locale never changes on a
+  // mounted page, and a new dictionary object must not rebuild the map.
   const t = useDictionary();
+  const labelsRef = useRef(t.map);
   const tileOptions = getMapTileLayerOptions(tileConfig);
 
   const markersRef = useRef(markers);
@@ -42,6 +53,7 @@ export function GlobeMap({ markers, className = 'map-container', tileConfig, onR
   // render; the map is only rebuilt when its content changes.
   const markersKey = JSON.stringify(markers);
   useEffect(() => {
+    labelsRef.current = t.map;
     markersRef.current = markers;
     onReadyRef.current = onReady;
     onErrorRef.current = onError;
@@ -59,10 +71,10 @@ export function GlobeMap({ markers, className = 'map-container', tileConfig, onR
        * bundler rewrites into a chunks directory where the sibling worker
        * file does not exist ("Worker failed to load"). The postinstall
        * script (scripts/copy-maplibre-worker.mjs) copies the worker into
-       * public/ at the version below; point MapLibre there. Same origin,
-       * per the library-assets rule (#699).
+       * public/ under this version-less name; point MapLibre there. Same
+       * origin, per the library-assets rule (#699).
        */
-      maplibregl.setWorkerUrl('/maplibre-gl-worker.6.21.0.mjs');
+      maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
 
       /*
        * MapLibre has no {r} placeholder (that is Leaflet syntax); the retina
@@ -76,25 +88,28 @@ export function GlobeMap({ markers, className = 'map-container', tileConfig, onR
        * Dev escape hatch (NEXT_PUBLIC_MAP_TILE_PROXY=1): some environments —
        * corporate proxies, sandboxes — block cross-origin fetch entirely,
        * which kills MapLibre's XHR tile loads (Leaflet <img> loads are
-       * unaffected). transformRequest rewrites every tile request to the
-       * same-origin proxy, which forwards provider, coordinates and key.
-       * Not active in production; provider CORS headers make it unnecessary.
+       * unaffected). transformRequest rewrites every tile request through
+       * tileRequestTransform (lib/globeTiles.ts) to the same-origin proxy,
+       * which forwards provider, coordinates and key. Not active in
+       * production; provider CORS headers make it unnecessary.
        */
       const useProxy = process.env.NEXT_PUBLIC_MAP_TILE_PROXY === '1';
 
+      /*
+       * MapLibre's own button strings are English-only; the locale table
+       * patches them, and GlobeControl re-reads its title from there on every
+       * state change (the button flips classes/titles as the projection
+       * toggles, so a one-off setAttribute would be overwritten). The zoom
+       * buttons below have no such update cycle and are titled directly, like
+       * LeafletMap does it.
+       */
+      const labels = labelsRef.current;
       const map = new maplibregl.Map({
-        ...(useProxy
-          ? {
-              transformRequest: (url: string) => {
-                if (!url.startsWith('https://')) return { url };
-                const u = new URL(url);
-                const params = new URLSearchParams({ path: u.pathname.slice(1) });
-                const key = u.searchParams.get('key');
-                if (key) params.set('key', key);
-                return { url: `/api/tile-proxy?${params.toString()}` };
-              },
-            }
-          : {}),
+        locale: {
+          'GlobeControl.Enable': labels.globeToggle,
+          'GlobeControl.Disable': labels.globeToggle,
+        },
+        ...(useProxy ? { transformRequest: tileRequestTransform } : {}),
         container: containerRef.current,
         // Globe set in the style itself: the map starts as an Earth and
         // reprojects to Mercator on zoom-in (MapLibre >= 5).
@@ -113,17 +128,7 @@ export function GlobeMap({ markers, className = 'map-container', tileConfig, onR
           layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }],
           // Atmosphere only near the globe view; flat at street zoom.
           sky: {
-            'atmosphere-blend': [
-              'interpolate',
-              ['linear'],
-              ['zoom'],
-              0,
-              1,
-              5,
-              1,
-              7,
-              0,
-            ],
+            'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0],
           },
         },
         center: [10, 20],
@@ -139,9 +144,22 @@ export function GlobeMap({ markers, className = 'map-container', tileConfig, onR
         mapRef.current.setProjection({ type: 'globe' });
       });
 
-      map.addControl(new maplibregl.GlobeControl(), 'top-right');
+      const globe = new maplibregl.GlobeControl();
+      map.addControl(globe, 'top-right');
+      // GlobeControl keeps only `title` in sync (from the locale table above);
+      // it never sets aria-label. Mirror the title onto the accessible name
+      // on the same events GlobeControl itself re-renders on, so a toggled
+      // button keeps its name.
+      const globeButtonSync = () => {
+        const button = containerRef.current?.querySelector<HTMLButtonElement>(
+          '.maplibregl-ctrl-globe, .maplibregl-ctrl-globe-enabled',
+        );
+        if (button?.title) button.setAttribute('aria-label', button.title);
+      };
+      globeButtonSync();
+      map.on('styledata', globeButtonSync);
+      map.on('projectiontransition', globeButtonSync);
 
-      const labels = t.map;
       const nav = new maplibregl.NavigationControl({ showCompass: false });
       // MapLibre's button titles are English-only; localized like Leaflet's.
       nav._zoomInButton?.setAttribute('title', labels.zoomIn);
@@ -161,10 +179,11 @@ export function GlobeMap({ markers, className = 'map-container', tileConfig, onR
           el.setAttribute('aria-label', m.label);
         }
         el.classList.add('map-marker-wrapper');
-        const marker = new maplibregl.Marker({ element: el })
-          .setLngLat([m.lng, m.lat])
-          .addTo(map);
+        const marker = new maplibregl.Marker({ element: el }).setLngLat([m.lng, m.lat]).addTo(map);
         if (m.popupHtml) {
+          // Leaflet markers carry button semantics; the wrapper matches so
+          // Enter and Space keep announcing as an activatable control.
+          el.setAttribute('role', 'button');
           marker.setPopup(new maplibregl.Popup({ maxWidth: '260px' }).setHTML(m.popupHtml));
         }
         bounds.extend([m.lng, m.lat]);
@@ -193,7 +212,15 @@ export function GlobeMap({ markers, className = 'map-container', tileConfig, onR
         mapRef.current = null;
       }
     };
-  }, [markersKey, tileOptions.id, tileOptions.url, tileOptions.attribution, tileOptions.maxZoom, t]);
+  }, [markersKey, tileOptions.id, tileOptions.url, tileOptions.attribution, tileOptions.maxZoom]);
 
-  return <div ref={containerRef} className={className} style={{ position: 'relative' }} />;
+  return (
+    <div
+      ref={containerRef}
+      className={className}
+      style={{ position: 'relative' }}
+      data-map-tile-provider={tileOptions.id}
+      data-map-filter-tiles={tileOptions.filterTiles ? 'true' : 'false'}
+    />
+  );
 }

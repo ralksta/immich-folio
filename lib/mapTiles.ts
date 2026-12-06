@@ -41,8 +41,7 @@ export const MAP_TILE_PROVIDERS: Record<MapTileProviderId, MapTileProviderDefini
   'eox-s2cloudless': {
     id: 'eox-s2cloudless',
     label: 'Satellite (Sentinel-2 cloudless)',
-    tileUrl:
-      'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg',
+    tileUrl: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg',
     attribution:
       '&copy; <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services (Contains modified Copernicus Sentinel data)',
     cspOrigin: 'https://tiles.maps.eox.at',
@@ -187,8 +186,6 @@ export function getMapTileLayerOptions(config?: MapTilesConfig) {
     label: provider.label,
     privacyName: provider.privacyName,
     privacyShortName: provider.privacyShortName,
-    /** 'leaflet' or 'globe' — the /map renderer the CSP is conditioned on. */
-    renderer: resolveRenderer(config),
   };
 }
 
