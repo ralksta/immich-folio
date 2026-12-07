@@ -1037,3 +1037,102 @@
     opacity: 0;
   }
 }
+
+/* ── Living-room slideshow & auto-hide chrome ────────────── */
+
+.close,
+.nav,
+.bottomBar,
+.overlay::before,
+.overlay::after {
+  transition:
+    opacity var(--transition-normal),
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.overlayIdle {
+  cursor: none;
+}
+
+.overlayIdle .close,
+.overlayIdle .nav,
+.overlayIdle .bottomBar,
+.overlayIdle::before,
+.overlayIdle::after {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.slideshowControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.slideshowActive {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.slideshowSpeedBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 7px;
+  background: var(--lightbox-control-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--lightbox-control-border);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.slideshowSpeedBtn:hover {
+  background: var(--lightbox-control-bg-hover);
+  color: var(--text-primary);
+}
+
+.slideshowSpeedActive {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  background: var(--lightbox-control-bg-hover);
+}
+
+.slideshowProgress {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: slideshow-progress linear forwards;
+  pointer-events: none;
+  z-index: 1002;
+}
+
+@keyframes slideshow-progress {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slideshowProgress {
+    display: none;
+  }
+}

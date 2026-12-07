@@ -187,6 +187,11 @@ export const fr: Dictionary = {
     slideshowStopped: 'Diaporama arrêté',
     slideshowRunning: (seconds: number) =>
       `Diaporama en cours, photo suivante toutes les ${seconds} secondes`,
+    slideshowPlay: 'Lancer le diaporama',
+    slideshowPause: 'Mettre le diaporama en pause',
+    slideshowStart: 'Diaporama',
+    slideshowShuffle: 'Ordre aléatoire',
+    slideshowSpeed: (seconds: number) => `Avancer toutes les ${seconds} secondes`,
     shortcutCopyLink: 'Copier le lien de cette photo',
     shortcutList: 'Cette liste',
     shortcutClose: 'Fermer la visionneuse',

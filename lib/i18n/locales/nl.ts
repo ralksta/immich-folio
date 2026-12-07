@@ -185,6 +185,11 @@ export const nl: Dictionary = {
     slideshowStopped: 'Diavoorstelling gestopt',
     slideshowRunning: (seconds: number) =>
       `Diavoorstelling loopt, elke ${seconds} seconden de volgende foto`,
+    slideshowPlay: 'Diavoorstelling starten',
+    slideshowPause: 'Diavoorstelling pauzeren',
+    slideshowStart: 'Diavoorstelling',
+    slideshowShuffle: 'Willekeurige volgorde',
+    slideshowSpeed: (seconds: number) => `Elke ${seconds} seconden volgende foto`,
     shortcutCopyLink: 'Link naar deze foto kopiëren',
     shortcutList: 'Deze lijst',
     shortcutClose: 'De viewer sluiten',
