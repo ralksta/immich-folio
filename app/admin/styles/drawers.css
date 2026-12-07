@@ -767,3 +767,106 @@ h3 .svg-icon {
   border-color: var(--admin-accent);
   color: var(--admin-accent);
 }
+
+/* ── Instant Share & QR Dialog ───────────────────────────── */
+
+.share-dialog {
+  max-width: 440px;
+}
+
+.share-dialog-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.share-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.share-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-bg-elevated);
+  color: var(--admin-text-secondary);
+}
+
+.share-badge--unlisted {
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #f59e0b;
+}
+
+.share-badge--locked {
+  border-color: rgba(230, 0, 18, 0.35);
+}
+
+.share-qr-frame {
+  padding: 0.75rem;
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid var(--admin-border);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  line-height: 0;
+}
+
+.share-url-row {
+  width: 100%;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.share-url-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-bg);
+  color: var(--admin-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.76rem;
+}
+
+.share-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--admin-text-muted);
+  text-align: center;
+}
+
+.share-actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-top: 0.25rem;
+}
+
+.share-favicon-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--admin-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.share-favicon-toggle input {
+  accent-color: var(--admin-accent);
+  cursor: pointer;
+}

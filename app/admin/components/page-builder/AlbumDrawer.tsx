@@ -3,7 +3,15 @@
 import { useMemo, useState } from 'react';
 import { DEFAULT_ALBUM_SORT } from '@/lib/albumSort';
 import { slugFieldValue } from '@/lib/journal';
-import { IconCamera, IconCopy, IconGripVertical, IconImage, IconTrash, IconX } from '../Icons';
+import {
+  IconCamera,
+  IconCopy,
+  IconGripVertical,
+  IconImage,
+  IconQrCode,
+  IconTrash,
+  IconX,
+} from '../Icons';
 import { Listbox } from '../Listbox';
 import { sortOptions } from './sortOptions';
 import type { AlbumEntry, HeroPickerTarget, OrderEditorTarget } from './types';
@@ -23,6 +31,7 @@ interface AlbumDrawerProps {
   onClose: () => void;
   onPickHero: (target: HeroPickerTarget | null) => void;
   onEditOrder: (target: OrderEditorTarget | null) => void;
+  onShare?: () => void;
   /**
    * Only standalone albums can be unlisted. A subpage album is hidden by
    * hiding its page, so the control would be a no-op there.
@@ -65,6 +74,7 @@ export default function AlbumDrawer({
   onClose,
   onPickHero,
   onEditOrder,
+  onShare,
   showVisibility = false,
   link,
 }: AlbumDrawerProps) {
@@ -183,6 +193,16 @@ export default function AlbumDrawer({
                     <button type="button" className="admin-btn admin-btn-sm" onClick={copyLink}>
                       {copied ? t.linkCopied : t.copyLink}
                     </button>
+                    {onShare && (
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn-sm"
+                        onClick={onShare}
+                        title={dict.pages.shareDialog.shareButton}
+                      >
+                        <IconQrCode size={14} /> {dict.pages.shareDialog.shareButton}
+                      </button>
+                    )}
                   </div>
                   <span className="admin-field-hint">{t.linkHint}</span>
                 </div>
