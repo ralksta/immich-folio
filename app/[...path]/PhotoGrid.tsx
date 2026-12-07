@@ -108,6 +108,7 @@ function PhotoGridInner({
   const t = useDictionary();
   const proofing = useProofing();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [startWithSlideshow, setStartWithSlideshow] = useState(false);
   // Tracks whether this session pushed a `?photo=` history entry when opening
   // the lightbox, so closing can pop it via `history.back()` instead of
   // pushing a second entry that traps Browser Back.
@@ -226,6 +227,7 @@ function PhotoGridInner({
   );
 
   const closeLightbox = useCallback(() => {
+    setStartWithSlideshow(false);
     setLightboxIndex(null);
     if (pushedHistoryRef.current) {
       pushedHistoryRef.current = false;
@@ -238,6 +240,16 @@ function PhotoGridInner({
       window.location.pathname + buildPhotoQuery(window.location.search, null),
     );
   }, []);
+
+  useEffect(() => {
+    const handleStartSlideshow = () => {
+      if (displayedAssets.length === 0) return;
+      setStartWithSlideshow(true);
+      openLightbox(0);
+    };
+    window.addEventListener('folio:start-slideshow', handleStartSlideshow);
+    return () => window.removeEventListener('folio:start-slideshow', handleStartSlideshow);
+  }, [displayedAssets.length, openLightbox]);
 
   const goNext = useCallback(() => {
     setLightboxIndex((prev) => (prev !== null ? (prev + 1) % displayedAssets.length : null));
@@ -466,6 +478,8 @@ function PhotoGridInner({
           onClose={closeLightbox}
           onNext={goNext}
           onPrev={goPrev}
+          onJumpTo={setLightboxIndex}
+          initialSlideshow={startWithSlideshow}
           albumName={albumName}
           watermark={watermark}
           showExifToggle={showExifPanel}
