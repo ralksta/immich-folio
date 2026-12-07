@@ -12,7 +12,7 @@ import {
   conflictResponse,
   etag,
 } from '@/lib/admin/contentVersion';
-import { invalidateConfigCache, deriveGallery } from '@/lib/config';
+import { invalidateConfigCache, deriveGallery, getConfigOrNull } from '@/lib/config';
 import type { GalleryYaml } from '@/lib/config/schema';
 import { hashPasswordKeys } from '@/lib/admin/passwordHashing';
 import { listPageSlugsSync } from '@/lib/admin/pages-service';
@@ -24,7 +24,11 @@ export const GET = withAdmin(async () => {
   const { data: gallery, version } = await readGalleryYamlVersioned();
   // `version` goes back in If-Match on save (#601).
   return NextResponse.json(
-    { gallery: gallery || { hero: [], albums: [], subpages: [] }, version },
+    {
+      gallery: gallery || { hero: [], albums: [], subpages: [] },
+      version,
+      siteUrl: getConfigOrNull()?.siteUrl || null,
+    },
     { headers: { ETag: etag(version) } },
   );
 });
