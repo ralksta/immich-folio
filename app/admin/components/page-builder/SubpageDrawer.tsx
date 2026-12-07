@@ -16,6 +16,7 @@ import {
   IconEyeOff,
   IconGlobe,
   IconPencil,
+  IconQrCode,
   IconSearch,
   IconTrash,
   IconX,
@@ -27,6 +28,7 @@ import ZoomOverrideField from '../fields/ZoomOverrideField';
 import {
   normalizeSubpageGrid,
   type ActiveEditAlbumAddress,
+  type AlbumEntry,
   type HeroPickerTarget,
   type ImmichAlbumInfo,
   type PickerTarget,
@@ -66,6 +68,8 @@ interface SubpageDrawerProps {
   onSectionAlbumDragEnd: (sectionIndex: number, event: DragEndEvent) => void;
   onPickAlbum: (target: PickerTarget | null) => void;
   onEditAlbum: (address: ActiveEditAlbumAddress | null) => void;
+  onShareAlbum?: (album: AlbumEntry, name: string) => void;
+  onShareSubpage?: () => void;
   onPickHero: (target: HeroPickerTarget | null) => void;
   getAlbumName: (id: string) => string;
   getAlbumCount: (id: string) => number;
@@ -107,6 +111,8 @@ export default function SubpageDrawer({
   onSectionAlbumDragEnd,
   onPickAlbum,
   onEditAlbum,
+  onShareAlbum,
+  onShareSubpage,
   onPickHero,
   getAlbumName,
   getAlbumCount,
@@ -155,6 +161,16 @@ export default function SubpageDrawer({
           >
             /{slugify(sp.name)} ↗
           </a>
+          {onShareSubpage && (
+            <button
+              type="button"
+              className="admin-btn admin-btn-xs admin-btn-secondary"
+              onClick={onShareSubpage}
+              title={dict.pages.shareDialog.shareButton}
+            >
+              <IconQrCode size={13} /> {dict.pages.shareDialog.shareButton}
+            </button>
+          )}
           {!inline && (
             <button className="admin-btn-icon" onClick={() => onClose()} title={t.close}>
               <IconX size={14} />
@@ -469,6 +485,11 @@ export default function SubpageDrawer({
                             thumbnailId={getAlbumThumbnailId(album.id)}
                             highlighted={album.id === highlightedAlbumId}
                             onRemove={() => removeSubpageAlbum(spIndex, aIndex)}
+                            onShare={
+                              onShareAlbum
+                                ? () => onShareAlbum(album, getAlbumName(album.id))
+                                : undefined
+                            }
                             onEdit={() =>
                               onEditAlbum({
                                 type: 'subpage',
@@ -542,6 +563,11 @@ export default function SubpageDrawer({
                                 thumbnailId={getAlbumThumbnailId(album.id)}
                                 highlighted={album.id === highlightedAlbumId}
                                 onRemove={() => removeSectionAlbum(spIndex, secIndex, aIndex)}
+                                onShare={
+                                  onShareAlbum
+                                    ? () => onShareAlbum(album, getAlbumName(album.id))
+                                    : undefined
+                                }
                                 onEdit={() =>
                                   onEditAlbum({
                                     type: 'section',

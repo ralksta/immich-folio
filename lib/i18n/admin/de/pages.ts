@@ -421,4 +421,21 @@ export const pages: AdminDictionary['pages'] = {
     album: (slug: string) => `/${slug} ist schon ein eigenständiges Album.`,
     journal: (slug: string) => `Ein Journal-Eintrag nutzt den Slug „${slug}“ bereits.`,
   },
+  shareDialog: {
+    shareButton: 'Teilen & QR',
+    title: (name: string) => `„${name}“ teilen`,
+    urlLabel: 'Link zum Teilen',
+    copyLink: 'Link kopieren',
+    copied: 'Kopiert',
+    downloadSvg: 'SVG laden',
+    downloadPng: 'PNG laden',
+    openLink: 'Link öffnen',
+    statusPublic: 'Öffentlich',
+    statusUnlisted: 'Ungelistet (nur per Link)',
+    statusPassword: 'Mit Passwort geschützt',
+    passwordNote: 'Besucher brauchen das Seiten- oder Albumpasswort — gib es separat weiter.',
+    localhostHint:
+      'Hinterlege unter Einstellungen → SEO deine öffentliche Website-URL, damit exportierte QR-Codes auf deine Live-Domain zeigen.',
+    qrAlt: (name: string) => `QR-Code für ${name}`,
+  },
 };

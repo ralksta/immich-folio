@@ -421,4 +421,21 @@ export const pages: AdminDictionary['pages'] = {
     album: (slug: string) => `/${slug} ya es un álbum independiente.`,
     journal: (slug: string) => `Una entrada del diario ya usa la ruta «${slug}».`,
   },
+  shareDialog: {
+    shareButton: 'Compartir y QR',
+    title: (name: string) => `Compartir «${name}»`,
+    urlLabel: 'Enlace para compartir',
+    copyLink: 'Copiar enlace',
+    copied: 'Copiado',
+    downloadSvg: 'Descargar SVG',
+    downloadPng: 'Descargar PNG',
+    openLink: 'Abrir enlace',
+    statusPublic: 'Público',
+    statusUnlisted: 'Oculto (solo con enlace)',
+    statusPassword: 'Requiere contraseña',
+    passwordNote: 'Los visitantes necesitarán la contraseña — compártela por separado.',
+    localhostHint:
+      'Configura tu URL pública en Ajustes → SEO para que los códigos QR exportados apunten a tu dominio real.',
+    qrAlt: (name: string) => `Código QR para ${name}`,
+  },
 };

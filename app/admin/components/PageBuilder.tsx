@@ -32,7 +32,8 @@ import {
 } from './page-builder/SortableTiles';
 import PagePanel from './page-builder/PagePanel';
 import { isValidSlug } from '@/lib/journal';
-import { albumSlug } from '@/lib/config/schema';
+import { albumSlug, slugify } from '@/lib/config/schema';
+import ShareDialog, { type ShareDialogTarget } from './ShareDialog';
 import NewPageDialog from './page-builder/NewPageDialog';
 import type { PageSummary, SlugTakenBy } from '@/lib/pages';
 import { findAlbumAddress } from './page-builder/findAlbumAddress';
@@ -111,6 +112,8 @@ export default function PageBuilder() {
   const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
   const [heroPickerTarget, setHeroPickerTarget] = useState<HeroPickerTarget | null>(null);
   const [orderEditorTarget, setOrderEditorTarget] = useState<OrderEditorTarget | null>(null);
+  const [shareTarget, setShareTarget] = useState<ShareDialogTarget | null>(null);
+  const [siteUrl, setSiteUrl] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingAlbumAddress, setEditingAlbumAddress] = useState<ActiveEditAlbumAddress | null>(
     null,
@@ -206,7 +209,7 @@ export default function PageBuilder() {
     setLoading(true);
     setLoadError(null);
     const [galleryRes, albumsRes, pagesRes] = await Promise.all([
-      adminGet<{ gallery: Record<string, unknown>; version?: unknown }>(
+      adminGet<{ gallery: Record<string, unknown>; version?: unknown; siteUrl?: string | null }>(
         '/api/admin/gallery',
         dict.shell,
       ),
@@ -219,7 +222,8 @@ export default function PageBuilder() {
       return;
     }
     try {
-      const { gallery: raw, version } = galleryRes.data;
+      const { gallery: raw, version, siteUrl: fetchedSiteUrl } = galleryRes.data;
+      setSiteUrl(fetchedSiteUrl ?? null);
       versionRef.current = typeof version === 'string' ? version : null;
       const parsed = parseGalleryYaml(raw);
       serverState.current = parsed;
@@ -759,6 +763,27 @@ export default function PageBuilder() {
         : {}),
       onUpdate: (updates: Partial<AlbumEntry>) =>
         edit((g) => ops.updateAlbum(g, addr, addr.albumIndex, updates)),
+      onShare: () => {
+        const subpage =
+          addr.subpageIndex !== undefined ? gallery.subpages[addr.subpageIndex] : undefined;
+        const sharePath =
+          addr.type === 'standalone'
+            ? `/${effectiveSlug}`
+            : `/${slugify(subpage?.name || '')}/${derivedSlug}`;
+        setShareTarget({
+          title: displayName,
+          path: sharePath,
+          visibility:
+            addr.type === 'standalone'
+              ? album.hidden
+                ? 'unlisted'
+                : 'public'
+              : subpage?.hidden
+                ? 'unlisted'
+                : 'public',
+          hasPassword: !!(album.password || subpage?.password),
+        });
+      },
       onRemove: () => {
         if (addr.type === 'standalone') removeStandaloneAlbum(addr.albumIndex);
         else if (addr.type === 'subpage') removeSubpageAlbum(addr.subpageIndex!, addr.albumIndex);
@@ -1087,6 +1112,26 @@ export default function PageBuilder() {
                 onSectionAlbumDragEnd={handleSectionAlbumDragEnd(expandedSubpage)}
                 onPickAlbum={setPickerTarget}
                 onEditAlbum={setEditingAlbumAddress}
+                onShareSubpage={() => {
+                  const sp = gallery.subpages[expandedSubpage];
+                  setShareTarget({
+                    title: sp.title || sp.name,
+                    path: `/${slugify(sp.name)}`,
+                    visibility: sp.hidden ? 'unlisted' : 'public',
+                    hasPassword: !!sp.password,
+                  });
+                }}
+                onShareAlbum={(album, name) => {
+                  const sp = gallery.subpages[expandedSubpage];
+                  const displayName = album.title || name;
+                  const derived = albumSlug(displayName, album.id);
+                  setShareTarget({
+                    title: displayName,
+                    path: `/${slugify(sp.name)}/${derived}`,
+                    visibility: sp.hidden ? 'unlisted' : 'public',
+                    hasPassword: !!(album.password || sp.password),
+                  });
+                }}
                 onPickHero={setHeroPickerTarget}
                 getAlbumName={getAlbumName}
                 getAlbumCount={getAlbumCount}
@@ -1141,6 +1186,16 @@ export default function PageBuilder() {
                             count={getAlbumCount(album.id)}
                             thumbnailId={getAlbumThumbnailId(album.id)}
                             onRemove={() => removeStandaloneAlbum(originalIndex)}
+                            onShare={() => {
+                              const displayName = album.title || getAlbumName(album.id);
+                              const slug = album.slug || albumSlug(displayName, album.id);
+                              setShareTarget({
+                                title: displayName,
+                                path: `/${slug}`,
+                                visibility: album.hidden ? 'unlisted' : 'public',
+                                hasPassword: !!album.password,
+                              });
+                            }}
                             onEdit={() =>
                               setEditingAlbumAddress({
                                 type: 'standalone',
@@ -1263,6 +1318,11 @@ export default function PageBuilder() {
           onSave={orderEditorTarget.onSave}
           onClose={() => setOrderEditorTarget(null)}
         />
+      )}
+
+      {/* Instant Share & QR Code Modal */}
+      {shareTarget && (
+        <ShareDialog {...shareTarget} siteUrl={siteUrl} onClose={() => setShareTarget(null)} />
       )}
     </div>
   );

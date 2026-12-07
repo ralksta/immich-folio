@@ -421,4 +421,21 @@ export const pages: AdminDictionary['pages'] = {
     album: (slug: string) => `/${slug} is al een los album.`,
     journal: (slug: string) => `Een journalverhaal gebruikt de slug “${slug}” al.`,
   },
+  shareDialog: {
+    shareButton: 'Delen & QR',
+    title: (name: string) => `“${name}” delen`,
+    urlLabel: 'Deellink',
+    copyLink: 'Link kopiëren',
+    copied: 'Gekopieerd',
+    downloadSvg: 'SVG downloaden',
+    downloadPng: 'PNG downloaden',
+    openLink: 'Link openen',
+    statusPublic: 'Openbaar',
+    statusUnlisted: 'Verborgen (alleen via link)',
+    statusPassword: 'Wachtwoord vereist',
+    passwordNote: 'Bezoekers hebben het wachtwoord nodig — deel dat apart.',
+    localhostHint:
+      'Stel je openbare website-URL in onder Instellingen → SEO zodat geëxporteerde QR-codes naar je echte domein wijzen.',
+    qrAlt: (name: string) => `QR-code voor ${name}`,
+  },
 };

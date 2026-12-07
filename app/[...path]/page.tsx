@@ -21,7 +21,7 @@ import { notFound } from 'next/navigation';
 import { toPhotoItems } from './photoItems';
 import { displayTitle } from './displayTitle';
 import { imageUrl, assetPlaceholder, archiveUrl } from '@/lib/urls';
-import { ogImageUrl } from '@/lib/ogImage';
+import { ogImageUrl, ogPhotoImageUrl } from '@/lib/ogImage';
 import { encodeAssetId, decodeAssetId } from '@/lib/tokens';
 import { encodeEmail } from '@/lib/emailObfuscation';
 import {
@@ -155,19 +155,21 @@ export async function generateMetadata({ params, searchParams }: PathPageProps):
     if (photoAssetId) photoAsset = album.assets.find((a) => a.id === photoAssetId);
   }
 
+  const config = getConfig();
   // The title stays the album's — it's still the context a reader wants —
   // but the description prefers the photo's own caption, and the image is
-  // the photo itself rather than the generated text card.
+  // a signed 1200×630 social card featuring the photo itself.
   const ogDescription =
     photoAsset?.exifInfo?.description?.trim() ||
     description ||
     (subtitle ? `${title} — ${subtitle}` : undefined);
-  const ogImage = photoAsset ? imageUrl(photoAsset, 'preview') : ogImageUrl(title, subtitle);
+  const ogImage = photoAsset
+    ? ogPhotoImageUrl(encodeAssetId(photoAsset.id), title, config.siteTitle || subtitle)
+    : ogImageUrl(title, subtitle);
 
   // An unlisted subpage or standalone album is reachable by link only: out of
   // the nav, the home page and the sitemap. Indexing it, or an album below a
   // hidden subpage, would undo that.
-  const config = getConfig();
   const hidden =
     ((path.length === 2 || immich.isSubpageSlug(slug)) &&
       config.subpages.some((sp) => sp.slug === slug && sp.hidden === true)) ||

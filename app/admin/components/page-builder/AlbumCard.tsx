@@ -10,6 +10,7 @@ import {
   IconImage,
   IconLock,
   IconPencil,
+  IconQrCode,
   IconTrash,
 } from '../Icons';
 import { useAdminDictionary } from '../AdminI18n';
@@ -23,6 +24,7 @@ export function SortableAlbumCard({
   thumbnailId,
   onRemove,
   onEdit,
+  onShare,
   highlighted,
 }: {
   album: AlbumEntry;
@@ -32,6 +34,7 @@ export function SortableAlbumCard({
   thumbnailId: string | null;
   onRemove: () => void;
   onEdit: () => void;
+  onShare?: () => void;
   highlighted?: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -54,6 +57,7 @@ export function SortableAlbumCard({
         thumbnailId={thumbnailId}
         onRemove={onRemove}
         onEdit={onEdit}
+        onShare={onShare}
         dragListeners={{ ...attributes, ...listeners }}
         highlighted={highlighted}
       />
@@ -68,6 +72,7 @@ interface AlbumCardProps {
   thumbnailId: string | null;
   onRemove: () => void;
   onEdit: () => void;
+  onShare?: () => void;
   dragListeners?: Record<string, unknown>;
   /** Marked briefly when a diagnostics link pointed at this album. */
   highlighted?: boolean;
@@ -80,6 +85,7 @@ export default function AlbumCard({
   thumbnailId,
   onRemove,
   onEdit,
+  onShare,
   dragListeners,
   highlighted,
 }: AlbumCardProps) {
@@ -113,6 +119,16 @@ export default function AlbumCard({
           </div>
         )}
         <div className="album-tile-overlay">
+          {onShare && (
+            <button
+              className="album-tile-btn"
+              onClick={onShare}
+              title={dict.pages.shareDialog.shareButton}
+              aria-label={dict.pages.shareDialog.shareButton}
+            >
+              <IconQrCode size={14} />
+            </button>
+          )}
           <button className="album-tile-btn" onClick={onEdit} title={t.editDetails}>
             <IconPencil size={14} />
           </button>
