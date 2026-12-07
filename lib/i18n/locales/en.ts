@@ -172,6 +172,8 @@ export const en = {
     copyLink: 'Copy link to this photo',
     copyLinkTitle: 'Copy link to this photo (c)',
     copyLinkShort: 'Link',
+    share: 'Share this photo',
+    shareShort: 'Share',
     copied: 'Copied',
     copyManual: 'Copy this link',
     shortcuts: 'Keyboard shortcuts',

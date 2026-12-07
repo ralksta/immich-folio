@@ -103,6 +103,7 @@ function PhotoGridInner({
   gridStyle,
   watermark,
   showExifPanel = true,
+  albumName,
 }: PhotoGridProps) {
   const t = useDictionary();
   const proofing = useProofing();
@@ -479,6 +480,7 @@ function PhotoGridInner({
           onPrev={goPrev}
           onJumpTo={setLightboxIndex}
           initialSlideshow={startWithSlideshow}
+          albumName={albumName}
           watermark={watermark}
           showExifToggle={showExifPanel}
         />

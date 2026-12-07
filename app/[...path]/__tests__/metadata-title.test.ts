@@ -26,6 +26,8 @@ vi.mock('@/lib/i18n/server', async () => {
 vi.mock('@/lib/ogImage', () => ({
   ogImageUrl: (title: string, subtitle = '') =>
     `/api/og?title=${encodeURIComponent(title)}&subtitle=${encodeURIComponent(subtitle)}&sig=x`,
+  ogPhotoImageUrl: (token: string, title: string, subtitle = '') =>
+    `/api/og?photo=${encodeURIComponent(token)}&title=${encodeURIComponent(title)}&subtitle=${encodeURIComponent(subtitle)}&sig=x`,
 }));
 vi.mock('../contentPage', () => ({
   contentPageMetadata: vi.fn(async () => null),
