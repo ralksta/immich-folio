@@ -30,8 +30,37 @@ vi.mock('next/og', () => ({
   },
 }));
 
+const assetMocks = vi.hoisted(() => ({
+  published: new Set(['asset-published-1']),
+  bytes: Buffer.alloc(0),
+  contentType: 'image/jpeg',
+}));
+
+vi.mock('@/lib/tokens', () => ({
+  decodeAssetId: (token: string) => (token === 'tok-1' ? 'asset-published-1' : 'asset-hidden-1'),
+}));
+
+vi.mock('@/lib/publishedAssets', () => ({
+  isPublishedAsset: async (id: string) => assetMocks.published.has(id),
+}));
+
+vi.mock('@/lib/immich', () => ({
+  immich: {
+    streamAsset: async () => ({
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue(assetMocks.bytes);
+          controller.close();
+        },
+      }),
+      contentType: assetMocks.contentType,
+      contentLength: String(assetMocks.bytes.length),
+    }),
+  },
+}));
+
 const { GET } = await import('../route');
-const { ogImageUrl } = await import('@/lib/ogImage');
+const { ogImageUrl, ogPhotoImageUrl, detectImageOrientation } = await import('@/lib/ogImage');
 
 /** Every non-empty string in the rendered card, in order. */
 function textOf(node: ReactNode): string[] {
@@ -78,5 +107,31 @@ describe('GET /api/og', () => {
     expect(text).toHaveLength(1);
     expect(text[0]).not.toBe('Jane Doe Photography');
     expect(Array.from(text[0]).length).toBe(200);
+  });
+
+  it('renders a signed single-photo card with overlay title and respects portrait orientation', async () => {
+    // 1x1 valid PNG (89 50 4E 47 ...) with IHDR width=400, height=600 (portrait)
+    const ihdr = Buffer.alloc(24);
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(ihdr, 0);
+    ihdr.writeUInt32BE(400, 16);
+    ihdr.writeUInt32BE(600, 20);
+    assetMocks.bytes = ihdr;
+    assetMocks.contentType = 'image/png';
+
+    expect(detectImageOrientation(ihdr, 'image/png')).toBe('portrait');
+
+    rendered = null;
+    const res = await GET(
+      new NextRequest(
+        `http://localhost${ogPhotoImageUrl('tok-1', 'Ostsee 2026', 'Jane Doe Photography')}`,
+      ) as never,
+    );
+    expect(res.status).toBe(200);
+    expect(textOf(rendered)).toEqual(['Ostsee 2026', 'Jane Doe Photography']);
+  });
+
+  it('does not render photo or signed title for an unpublished asset token', async () => {
+    const text = await cardText(ogPhotoImageUrl('tok-hidden', 'Secret Album', 'Secret Sub'));
+    expect(text).toEqual(['Jane Doe Photography']);
   });
 });

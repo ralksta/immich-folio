@@ -23,7 +23,7 @@ import { useZoom } from '@/hooks/useZoom';
 import { zoomFitsDevice } from '@/lib/zoom';
 import styles from './Lightbox.module.css';
 import { useProofing } from './useProofing';
-import { IconHeart } from './Icons';
+import { IconHeart, IconShare } from './Icons';
 import { useDictionary } from './I18nProvider';
 // From lib/config/schema directly: lib/config/index.ts pulls in `fs`, which a
 // client component cannot import.
@@ -52,6 +52,7 @@ interface LightboxProps {
   onClose: () => void;
   onNext: () => void;
   onPrev: () => void;
+  albumName?: string;
   watermark?: LightboxWatermark;
   /**
    * Show the EXIF ("Info") toggle. Off for editorial contexts such as journal
@@ -97,6 +98,14 @@ function useCanFullscreen(): boolean {
 }
 
 /** A touch device, where very large images are not offered for zoom. */
+function useCanShare(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => typeof navigator !== 'undefined' && typeof navigator.share === 'function',
+    () => false,
+  );
+}
+
 function useCoarsePointer(): boolean {
   return useSyncExternalStore(
     subscribeCoarsePointer,
@@ -111,6 +120,7 @@ export function Lightbox({
   onClose,
   onNext,
   onPrev,
+  albumName,
   watermark,
   showExifToggle = true,
 }: LightboxProps) {
@@ -119,6 +129,7 @@ export function Lightbox({
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const canFullscreen = useCanFullscreen();
+  const canShare = useCanShare();
   const { exifData, exifLoading, fetchExif, clearExif } = useExif();
   const [imageLoaded, setImageLoaded] = useState(false);
   /**
@@ -270,6 +281,23 @@ export function Lightbox({
       () => setCopyState('manual'),
     );
   }, [permalink]);
+
+  const handleShare = useCallback(async () => {
+    const url = permalink();
+    if (!url || typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+      handleCopyLink();
+      return;
+    }
+    try {
+      await navigator.share({
+        title: albumName || document.title,
+        url,
+      });
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === 'AbortError') return;
+      handleCopyLink();
+    }
+  }, [permalink, albumName, handleCopyLink]);
 
   /**
    * Auto-advance, so a gallery can run unattended at an exhibition, a fair
@@ -723,29 +751,41 @@ export function Lightbox({
       */}
       <div className={styles.bottomBar}>
         <div className={`${styles.bottomBarGroup} ${styles.bottomBarLeft}`}>
-          {/* Copy link — bottom left, opposite the info toggle */}
-          <button
-            className={styles.infoToggle}
-            onClick={handleCopyLink}
-            aria-label={t.lightbox.copyLink}
-            title={t.lightbox.copyLinkTitle}
-          >
-            <svg
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {/* Share sheet on mobile/Safari (`navigator.share`), or Copy link fallback */}
+          {canShare ? (
+            <button
+              className={styles.infoToggle}
+              onClick={handleShare}
+              aria-label={t.lightbox.share}
+              title={t.lightbox.share}
             >
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-            </svg>
-            {copyState === 'copied' ? t.lightbox.copied : t.lightbox.copyLinkShort}
-          </button>
+              <IconShare size={14} aria-hidden="true" />
+              {copyState === 'copied' ? t.lightbox.copied : t.lightbox.shareShort}
+            </button>
+          ) : (
+            <button
+              className={styles.infoToggle}
+              onClick={handleCopyLink}
+              aria-label={t.lightbox.copyLink}
+              title={t.lightbox.copyLinkTitle}
+            >
+              <svg
+                aria-hidden="true"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              {copyState === 'copied' ? t.lightbox.copied : t.lightbox.copyLinkShort}
+            </button>
+          )}
 
           {/* Download the original — only when the album offers it (#475) */}
           {current?.downloadUrl && (

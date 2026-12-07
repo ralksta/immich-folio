@@ -169,6 +169,8 @@ export const nl: Dictionary = {
     copyLink: 'Link naar deze foto kopiëren',
     copyLinkTitle: 'Link naar deze foto kopiëren (c)',
     copyLinkShort: 'Link',
+    share: 'Deze foto delen',
+    shareShort: 'Delen',
     copied: 'Gekopieerd',
     copyManual: 'Kopieer deze link',
     shortcuts: 'Sneltoetsen',
