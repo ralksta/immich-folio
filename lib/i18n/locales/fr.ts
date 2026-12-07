@@ -171,6 +171,8 @@ export const fr: Dictionary = {
     copyLink: 'Copier le lien de cette photo',
     copyLinkTitle: 'Copier le lien de cette photo (c)',
     copyLinkShort: 'Lien',
+    share: 'Partager cette photo',
+    shareShort: 'Partager',
     copied: 'Copié',
     copyManual: 'Copiez ce lien',
     shortcuts: 'Raccourcis clavier',

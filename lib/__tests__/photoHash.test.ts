@@ -55,6 +55,11 @@ describe('parsePhotoQuery', () => {
     // but this function reports exactly what was in the URL.
     expect(parsePhotoQuery('?photo=')).toBe('');
   });
+
+  it('strips trailing whitespace/shared text appended after the token', () => {
+    expect(parsePhotoQuery('?photo=v2%3Aabc123%20Kloster%20Chorin')).toBe('v2:abc123');
+    expect(parsePhotoQuery('?photo=v2%3Aabc123%0AKloster%20Chorin')).toBe('v2:abc123');
+  });
 });
 
 describe('buildPhotoQuery', () => {

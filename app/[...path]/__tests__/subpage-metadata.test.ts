@@ -19,7 +19,10 @@ vi.mock('@/lib/i18n/server', async () => {
   const { getDictionary } = await import('@/lib/i18n');
   return { getServerDictionary: () => getDictionary('en') };
 });
-vi.mock('@/lib/ogImage', () => ({ ogImageUrl: () => '/api/og?sig=x' }));
+vi.mock('@/lib/ogImage', () => ({
+  ogImageUrl: () => '/api/og?sig=x',
+  ogPhotoImageUrl: () => '/api/og?photo=x&sig=x',
+}));
 vi.mock('../contentPage', () => ({
   contentPageAccess: vi.fn(async () => null),
   contentPageMetadata: vi.fn(async () => null),
