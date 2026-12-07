@@ -101,6 +101,9 @@ export default function SettingsEditor() {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(null);
   const [filterQuery, setFilterQuery] = useState('');
   const filterInputRef = useRef<HTMLInputElement>(null);
+  const skipNextSlashRef = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const matchBadgeRef = useRef<HTMLSpanElement>(null);
 
   const about = useAboutEditor(activeSection === 'about');
 
@@ -158,18 +161,36 @@ export default function SettingsEditor() {
         handleSaveRef();
         return;
       }
-      const tag = (document.activeElement as HTMLElement | null)?.tagName;
-      if (e.key === '/' && !e.metaKey && !e.ctrlKey && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+      const active = document.activeElement as HTMLElement | null;
+      const tag = active?.tagName;
+      if (
+        e.key === '/' &&
+        !e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        tag !== 'INPUT' &&
+        tag !== 'TEXTAREA' &&
+        tag !== 'SELECT' &&
+        !active?.isContentEditable
+      ) {
         e.preventDefault();
+        skipNextSlashRef.current = true;
         filterInputRef.current?.focus();
-      } else if (e.key === 'Escape' && document.activeElement === filterInputRef.current) {
-        setFilterQuery('');
-        filterInputRef.current?.blur();
+        filterInputRef.current?.select();
+        setTimeout(() => {
+          skipNextSlashRef.current = false;
+        }, 100);
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleSaveRef]);
+
+  useEffect(() => {
+    if (!filterQuery.trim() || !matchBadgeRef.current) return;
+    const count = stageRef.current?.querySelectorAll('.settings-split-row').length ?? 0;
+    matchBadgeRef.current.textContent = t.v3.filterCount(count);
+  }, [filterQuery, activeSection, loading, t.v3]);
 
   useUnsavedGuard(dirty || about.dirty);
 
@@ -453,11 +474,25 @@ export default function SettingsEditor() {
               ref={filterInputRef}
               type="search"
               value={filterQuery}
-              onChange={(e) => setFilterQuery(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (skipNextSlashRef.current) {
+                  skipNextSlashRef.current = false;
+                  if (next === '/' || next === `${filterQuery}/`) return;
+                }
+                setFilterQuery(next);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setFilterQuery('');
+                  e.currentTarget.blur();
+                }
+              }}
               placeholder={t.v3.filterPlaceholder}
               aria-label={t.v3.filterPlaceholder}
             />
-            <kbd className="settings-filter-kbd">/</kbd>
+            {!filterQuery && <kbd className="settings-filter-kbd">/</kbd>}
           </div>
         </div>
       </header>
@@ -467,15 +502,20 @@ export default function SettingsEditor() {
           <span className="settings-page-kicker">{t.kicker}</span>
           <h1>{t.sections[activeSection as (typeof SETTINGS_SECTIONS)[number]]}</h1>
         </div>
-        <span className="settings-live-sync" title={t.description}>
-          <span className="settings-live-sync-dot" aria-hidden="true" />
-          {t.v3.liveSync}
-        </span>
+        <div className="settings-page-bar-meta">
+          {filterQuery.trim() && (
+            <span ref={matchBadgeRef} className="v3-mono-badge" aria-live="polite" />
+          )}
+          <span className="settings-live-sync" title={t.description}>
+            <span className="settings-live-sync-dot" aria-hidden="true" />
+            {t.v3.liveSync}
+          </span>
+        </div>
       </div>
 
       {/* Content */}
       <SettingsFilterContext.Provider value={filterQuery}>
-        <div className="settings-content settings-sections-stage">
+        <div ref={stageRef} className="settings-content settings-sections-stage">
           {activeSection === 'general' && <GeneralSection {...props} siteTitleEnv={siteTitleEnv} />}
           {activeSection === 'theme' && <ThemeSection {...props} />}
           {activeSection === 'grid' && <GridSection {...props} />}
