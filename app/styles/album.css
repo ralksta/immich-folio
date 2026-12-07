@@ -180,21 +180,36 @@
   display: none;
 }
 
-.album-header__download {
+.album-header__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.album-header__download,
+.album-header__slideshow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 16px;
   font-size: 0.85rem;
   color: var(--text-secondary);
   transition: color var(--transition-fast);
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
 }
 
-.album-header__download:hover {
+.album-header__download:hover,
+.album-header__slideshow:hover {
   color: var(--text-primary);
 }
 
-.album-header__download svg {
+.album-header__download svg,
+.album-header__slideshow svg {
   width: 15px;
   height: 15px;
 }

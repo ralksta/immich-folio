@@ -32,6 +32,7 @@
    of sight: its "Choose File / No file chosen" box was the one raw browser
    control left in the admin (QA A-18). The label below is what is seen.
    Doubled class to outrank `.admin-field input`, which sizes every input. */
+.favicon-file-input.favicon-file-input,
 .admin-field .favicon-file-input.favicon-file-input {
   position: absolute;
   width: 1px;
@@ -47,6 +48,7 @@
 
 /* A <label>, so `.admin-field label` (block, uppercase caption) reaches it
    too; this puts the button back. */
+.favicon-upload-btn,
 .admin-field .favicon-upload-btn {
   display: inline-flex;
   margin: 0;

@@ -31,7 +31,10 @@ export function buildPhotoHash(index: number): string {
 
 /** Parse `?photo=<assetId>`. Returns the token, or null if it is absent. */
 export function parsePhotoQuery(search: string): string | null {
-  return new URLSearchParams(search).get(PHOTO_QUERY_PARAM);
+  const raw = new URLSearchParams(search).get(PHOTO_QUERY_PARAM);
+  if (raw === null) return null;
+  const trimmed = raw.trim();
+  return trimmed ? trimmed.split(/\s+/)[0] : '';
 }
 
 /**

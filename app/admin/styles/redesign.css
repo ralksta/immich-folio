@@ -1467,3 +1467,29 @@
   text-transform: uppercase;
   flex-shrink: 0;
 }
+
+/* ── v3 Editorial Settings cascade harmonisation ─────────────── */
+
+.admin-layout .v3-label-row > label {
+  font-family: var(--admin-font-label);
+  letter-spacing: 0.12em;
+}
+
+.admin-layout .v3-panel .preset-card,
+.admin-layout .v3-panel .google-snippet-preview,
+.admin-layout .v3-panel .privacy-editor__facts {
+  border-radius: var(--admin-radius);
+}
+
+.admin-layout .v3-panel .preset-card {
+  box-shadow: none;
+}
+
+.admin-layout .v3-panel .preset-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.admin-layout .v3-panel .admin-toggle-card {
+  padding: 0.85rem 0.95rem;
+}

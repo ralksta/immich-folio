@@ -19,11 +19,12 @@ import { createPortal } from 'react-dom';
 import type { PhotoItem } from '@/app/[...path]/PhotoGrid';
 import { useExif } from '@/hooks/useExif';
 import { useSwipe } from '@/hooks/useSwipe';
+import { useWakeLock } from '@/hooks/useWakeLock';
 import { useZoom } from '@/hooks/useZoom';
 import { zoomFitsDevice } from '@/lib/zoom';
 import styles from './Lightbox.module.css';
 import { useProofing } from './useProofing';
-import { IconHeart } from './Icons';
+import { IconHeart, IconShare } from './Icons';
 import { useDictionary } from './I18nProvider';
 // From lib/config/schema directly: lib/config/index.ts pulls in `fs`, which a
 // client component cannot import.
@@ -32,7 +33,12 @@ import { APERTURE_SIGN, formatCamera, formatLens } from '@/lib/exif';
 import { buildPhotoPermalink } from '@/lib/photoHash';
 import { trapTabKey } from '@/lib/focusTrap';
 import { canonicalImageUrl } from '@/lib/imageSize';
-import { nextSlideshowSpeed, type SlideshowSpeed } from '@/lib/slideshow';
+import {
+  LIVING_ROOM_SPEEDS,
+  nextSlideshowSpeed,
+  pickRandomNextIndex,
+  type SlideshowSpeed,
+} from '@/lib/slideshow';
 import {
   LIGHTBOX_SHORTCUTS,
   lightboxActionFor,
@@ -52,6 +58,9 @@ interface LightboxProps {
   onClose: () => void;
   onNext: () => void;
   onPrev: () => void;
+  onJumpTo?: (index: number) => void;
+  initialSlideshow?: boolean;
+  albumName?: string;
   watermark?: LightboxWatermark;
   /**
    * Show the EXIF ("Info") toggle. Off for editorial contexts such as journal
@@ -97,6 +106,14 @@ function useCanFullscreen(): boolean {
 }
 
 /** A touch device, where very large images are not offered for zoom. */
+function useCanShare(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => typeof navigator !== 'undefined' && typeof navigator.share === 'function',
+    () => false,
+  );
+}
+
 function useCoarsePointer(): boolean {
   return useSyncExternalStore(
     subscribeCoarsePointer,
@@ -111,6 +128,9 @@ export function Lightbox({
   onClose,
   onNext,
   onPrev,
+  onJumpTo,
+  initialSlideshow = false,
+  albumName,
   watermark,
   showExifToggle = true,
 }: LightboxProps) {
@@ -119,6 +139,7 @@ export function Lightbox({
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const canFullscreen = useCanFullscreen();
+  const canShare = useCanShare();
   const { exifData, exifLoading, fetchExif, clearExif } = useExif();
   const [imageLoaded, setImageLoaded] = useState(false);
   /**
@@ -130,11 +151,14 @@ export function Lightbox({
    */
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
   /**
-   * Slideshow interval in seconds, or null for off. `s` cycles through the
-   * three speeds and back to off, so the feature needs no configuration and no
-   * control of its own — in keeping with how the viewer treats its other keys.
+   * Slideshow interval in seconds, or null for off. Controlled both via the
+   * living-room Play/Pause + speed controls and the `s` keyboard shortcut.
    */
-  const [slideshowSeconds, setSlideshowSeconds] = useState<SlideshowSpeed>(null);
+  const [slideshowSeconds, setSlideshowSeconds] = useState<SlideshowSpeed>(() =>
+    initialSlideshow && assets.length > 1 ? 5 : null,
+  );
+  const [slideshowShuffle, setSlideshowShuffle] = useState(false);
+  const [chromeHidden, setChromeHidden] = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   // State, not a ref: useZoom attaches its listeners when this element
@@ -271,24 +295,88 @@ export function Lightbox({
     );
   }, [permalink]);
 
+  const handleShare = useCallback(async () => {
+    const url = permalink();
+    if (!url || typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+      handleCopyLink();
+      return;
+    }
+    try {
+      await navigator.share({
+        title: albumName || document.title,
+        url,
+      });
+    } catch (error) {
+      if ((error as { name?: string } | null)?.name === 'AbortError') return;
+      handleCopyLink();
+    }
+  }, [permalink, albumName, handleCopyLink]);
+
+  /** Keep the screen awake on tablets/TVs while the slideshow is running. */
+  useWakeLock(slideshowSeconds !== null);
+
   /**
    * Auto-advance, so a gallery can run unattended at an exhibition, a fair
-   * booth or on a second screen (#473).
-   *
-   * `onNext` already wraps at the end of the album, so the sequence loops on
-   * its own with nothing further to arrange.
+   * booth or on a second screen (#473), or in living-room shuffle mode.
    */
   const cycleSlideshow = useCallback(() => {
-    setSlideshowSeconds((current) => nextSlideshowSpeed(current));
+    setSlideshowSeconds((speed) => nextSlideshowSpeed(speed));
   }, []);
 
-  // Paused, not stopped, while zoomed: advancing would throw away the view
-  // someone is inspecting. Back at fit, the slideshow carries on.
+  const toggleSlideshow = useCallback(() => {
+    setSlideshowSeconds((speed) => (speed === null ? 5 : null));
+  }, []);
+
+  // Paused, not stopped, while zoomed or while a video plays to completion.
+  const advanceSlide = useCallback(() => {
+    if (slideshowShuffle && assets.length > 1 && onJumpTo) {
+      onJumpTo(pickRandomNextIndex(currentIndex, assets.length));
+      return;
+    }
+    onNext();
+  }, [slideshowShuffle, assets.length, onJumpTo, currentIndex, onNext]);
+
   useEffect(() => {
-    if (slideshowSeconds === null || zoom.zoomed) return;
-    const timer = setInterval(onNext, slideshowSeconds * 1000);
+    if (slideshowSeconds === null || zoom.zoomed || current.type === 'video') return;
+    const timer = setInterval(advanceSlide, slideshowSeconds * 1000);
     return () => clearInterval(timer);
-  }, [slideshowSeconds, onNext, zoom.zoomed]);
+  }, [slideshowSeconds, advanceSlide, zoom.zoomed, current.type]);
+
+  // Auto-hide chrome & cursor after 3s of inactivity during a running slideshow.
+  useEffect(() => {
+    const canHide =
+      slideshowSeconds !== null &&
+      !showExif &&
+      !showShortcuts &&
+      copyState === 'idle' &&
+      !zoom.zoomed;
+    if (!canHide) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setChromeHidden(false);
+      return;
+    }
+
+    let idleTimer: number;
+    const resetIdle = () => {
+      setChromeHidden(false);
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => setChromeHidden(true), 3000);
+    };
+
+    idleTimer = window.setTimeout(() => setChromeHidden(true), 3000);
+    window.addEventListener('pointermove', resetIdle);
+    window.addEventListener('pointerdown', resetIdle);
+    window.addEventListener('keydown', resetIdle);
+    window.addEventListener('touchstart', resetIdle, { passive: true });
+
+    return () => {
+      window.clearTimeout(idleTimer);
+      window.removeEventListener('pointermove', resetIdle);
+      window.removeEventListener('pointerdown', resetIdle);
+      window.removeEventListener('keydown', resetIdle);
+      window.removeEventListener('touchstart', resetIdle);
+    };
+  }, [slideshowSeconds, showExif, showShortcuts, copyState, zoom.zoomed]);
 
   /*
    * Any deliberate move through the album stops the slideshow. Someone
@@ -530,7 +618,13 @@ export function Lightbox({
 
   const lightboxJsx = (
     <div
-      className={`${styles.overlay}${zoom.requested ? ` ${styles.overlayZoom}` : ''}`}
+      className={[
+        styles.overlay,
+        zoom.requested ? styles.overlayZoom : '',
+        chromeHidden ? styles.overlayIdle : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       ref={overlayRef}
       onClick={handleOverlayClick}
       onTouchStart={handleTouchStart}
@@ -608,9 +702,12 @@ export function Lightbox({
             className={`${styles.image}${imageLoaded ? ` ${styles.imageLoaded}` : ''}`}
             src={current.videoUrl}
             controls
-            autoPlay={false}
+            autoPlay={slideshowSeconds !== null}
             playsInline
             onCanPlay={() => setImageLoaded(true)}
+            onEnded={() => {
+              if (slideshowSeconds !== null) advanceSlide();
+            }}
             onError={() => console.error(`[Lightbox] Failed to load video: ${current.videoUrl}`)}
           />
         ) : (
@@ -723,29 +820,168 @@ export function Lightbox({
       */}
       <div className={styles.bottomBar}>
         <div className={`${styles.bottomBarGroup} ${styles.bottomBarLeft}`}>
-          {/* Copy link — bottom left, opposite the info toggle */}
-          <button
-            className={styles.infoToggle}
-            onClick={handleCopyLink}
-            aria-label={t.lightbox.copyLink}
-            title={t.lightbox.copyLinkTitle}
-          >
-            <svg
-              aria-hidden="true"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {/* Share sheet on mobile/Safari (`navigator.share`), or Copy link fallback */}
+          {canShare ? (
+            <button
+              className={styles.infoToggle}
+              onClick={handleShare}
+              aria-label={t.lightbox.share}
+              title={t.lightbox.share}
             >
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-            </svg>
-            {copyState === 'copied' ? t.lightbox.copied : t.lightbox.copyLinkShort}
-          </button>
+              <IconShare size={14} aria-hidden="true" />
+              {copyState === 'copied' ? t.lightbox.copied : t.lightbox.shareShort}
+            </button>
+          ) : (
+            <button
+              className={styles.infoToggle}
+              onClick={handleCopyLink}
+              aria-label={t.lightbox.copyLink}
+              title={t.lightbox.copyLinkTitle}
+            >
+              <svg
+                aria-hidden="true"
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              {copyState === 'copied' ? t.lightbox.copied : t.lightbox.copyLinkShort}
+            </button>
+          )}
+
+          {/* Living-room slideshow controls */}
+          {assets.length > 1 && (
+            <div className={styles.slideshowControls}>
+              <button
+                type="button"
+                className={`${styles.infoToggle} ${slideshowSeconds !== null ? styles.slideshowActive : ''}`}
+                onClick={toggleSlideshow}
+                aria-pressed={slideshowSeconds !== null}
+                aria-label={
+                  slideshowSeconds !== null ? t.lightbox.slideshowPause : t.lightbox.slideshowPlay
+                }
+                title={
+                  slideshowSeconds !== null ? t.lightbox.slideshowPause : t.lightbox.slideshowPlay
+                }
+              >
+                {slideshowSeconds !== null ? (
+                  <svg
+                    aria-hidden="true"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <rect x="6" y="4" width="4" height="16" rx="1" />
+                    <rect x="14" y="4" width="4" height="16" rx="1" />
+                  </svg>
+                ) : (
+                  <svg
+                    aria-hidden="true"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <polygon points="6 4 20 12 6 20 6 4" />
+                  </svg>
+                )}
+              </button>
+
+              {slideshowSeconds !== null && (
+                <>
+                  {LIVING_ROOM_SPEEDS.map((seconds) => (
+                    <button
+                      key={seconds}
+                      type="button"
+                      className={`${styles.slideshowSpeedBtn}${
+                        slideshowSeconds === seconds ? ` ${styles.slideshowSpeedActive}` : ''
+                      }`}
+                      onClick={() => setSlideshowSeconds(seconds)}
+                      aria-pressed={slideshowSeconds === seconds}
+                      aria-label={t.lightbox.slideshowSpeed(seconds)}
+                    >
+                      {seconds}s
+                    </button>
+                  ))}
+                  {onJumpTo && (
+                    <button
+                      type="button"
+                      className={`${styles.slideshowSpeedBtn}${
+                        slideshowShuffle ? ` ${styles.slideshowSpeedActive}` : ''
+                      }`}
+                      onClick={() => setSlideshowShuffle((s) => !s)}
+                      aria-pressed={slideshowShuffle}
+                      aria-label={t.lightbox.slideshowShuffle}
+                      title={t.lightbox.slideshowShuffle}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="16 3 21 3 21 8" />
+                        <line x1="4" y1="20" x2="21" y2="3" />
+                        <polyline points="21 16 21 21 16 21" />
+                        <line x1="15" y1="15" x2="21" y2="21" />
+                        <line x1="4" y1="4" x2="9" y2="9" />
+                      </svg>
+                    </button>
+                  )}
+                  {canFullscreen && (
+                    <button
+                      type="button"
+                      className={`${styles.slideshowSpeedBtn}${
+                        isFullscreen ? ` ${styles.slideshowSpeedActive}` : ''
+                      }`}
+                      onClick={toggleFullscreen}
+                      aria-pressed={isFullscreen}
+                      aria-label={
+                        isFullscreen
+                          ? t.lightbox.shortcutExitFullscreen
+                          : t.lightbox.shortcutFullscreen
+                      }
+                      title={
+                        isFullscreen
+                          ? t.lightbox.shortcutExitFullscreen
+                          : t.lightbox.shortcutFullscreen
+                      }
+                    >
+                      <svg
+                        aria-hidden="true"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <polyline points="15 3 21 3 21 9" />
+                        <polyline points="9 21 3 21 3 15" />
+                        <line x1="21" y1="3" x2="14" y2="10" />
+                        <line x1="3" y1="21" x2="10" y2="14" />
+                      </svg>
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
           {/* Download the original — only when the album offers it (#475) */}
           {current?.downloadUrl && (
@@ -959,6 +1195,15 @@ export function Lightbox({
             ))}
           </dl>
         </div>
+      )}
+
+      {slideshowSeconds !== null && !zoom.zoomed && current.type === 'image' && (
+        <div
+          key={`${current.id}-${slideshowSeconds}`}
+          className={styles.slideshowProgress}
+          style={{ animationDuration: `${slideshowSeconds}s` }}
+          aria-hidden="true"
+        />
       )}
     </div>
   );
