@@ -46,7 +46,7 @@
     "axe-core": "^4.14.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-prettier": "^5.5.7",
     "jsdom": "^29.1.1",
     "knip": "^5.88.1",
