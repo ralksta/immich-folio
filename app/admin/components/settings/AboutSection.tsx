@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Icons from '../Icons';
 import type { SaveStatus } from '../SaveBar';
+import { SplitSection } from './fields';
 import { useDraft, readDraft } from '../useDraft';
 import { useContentRestored } from '../contentRestored';
 import { useVersionedSave } from '../useVersionedSave';
@@ -238,67 +239,96 @@ export function useAboutEditor(active: boolean) {
 export type AboutEditor = ReturnType<typeof useAboutEditor>;
 
 export default function AboutSection({ about }: { about: AboutEditor }) {
-  const t = useAdminDictionary().settings.about;
-  return (
-    <div className="settings-panel">
-      <div className="settings-section-header">
-        <h3>
-          <Icons.IconCamera size={18} /> {t.title}
-        </h3>
-        <p className="settings-section-sub">{t.sub}</p>
-      </div>
+  const dict = useAdminDictionary();
+  const t = dict.settings.about;
+  const v3 = dict.settings.editor.v3;
+  const gearCount = about.gearText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean).length;
 
+  return (
+    <div className="settings-panel v3-panel">
       {about.loading ? (
         <div className="admin-spinner" style={{ margin: '2rem auto' }} />
       ) : (
         <>
-          <div className="admin-field">
-            <label htmlFor="about-portrait-asset-id">{t.portrait}</label>
-            <input
-              id="about-portrait-asset-id"
-              value={about.meta.portrait || ''}
-              onChange={(e) => about.updateMeta('portrait', e.target.value)}
-              placeholder={t.portraitPlaceholder}
-            />
-          </div>
-          <div className="admin-field">
-            <label htmlFor="about-name">{t.name}</label>
-            <input
-              id="about-name"
-              value={about.meta.name || ''}
-              onChange={(e) => about.updateMeta('name', e.target.value)}
-              placeholder={t.namePlaceholder}
-            />
-          </div>
-          <div className="admin-field">
-            <label htmlFor="about-location">{t.location}</label>
-            <input
-              id="about-location"
-              value={about.meta.location || ''}
-              onChange={(e) => about.updateMeta('location', e.target.value)}
-              placeholder={t.locationPlaceholder}
-            />
-          </div>
-          <div className="admin-field">
-            <label htmlFor="about-gear">{t.gear}</label>
-            <textarea
-              id="about-gear"
-              value={about.gearText}
-              onChange={(e) => about.setGearText(e.target.value)}
-              placeholder={`Leica Q3\nSummilux 35mm f/1.4`}
-              rows={4}
-            />
-          </div>
-          <div className="admin-field">
-            <label htmlFor="about-biography">{t.biography}</label>
-            <textarea
-              id="about-biography"
-              value={about.body}
-              onChange={(e) => about.setBody(e.target.value)}
-              placeholder={t.biographyPlaceholder}
-              rows={6}
-            />
-          </div>
+          <SplitSection
+            num={v3.num.profile}
+            title={t.title}
+            description={t.sub}
+            badge={<span className="v3-mono-badge">{v3.aboutFileBadge}</span>}
+            keywords={`${t.portrait} ${t.name} ${t.location}`}
+          >
+            <div className="v3-surface-box v3-about-portrait">
+              <div className="v3-about-avatar" aria-hidden="true">
+                <Icons.IconCamera size={18} />
+              </div>
+              <div className="admin-field" style={{ flex: 1, marginBottom: 0 }}>
+                <label htmlFor="about-portrait-asset-id">{t.portrait}</label>
+                <input
+                  id="about-portrait-asset-id"
+                  value={about.meta.portrait || ''}
+                  onChange={(e) => about.updateMeta('portrait', e.target.value)}
+                  placeholder={t.portraitPlaceholder}
+                />
+              </div>
+            </div>
+
+            <div className="v3-fields-2col">
+              <div className="admin-field">
+                <label htmlFor="about-name">{t.name}</label>
+                <input
+                  id="about-name"
+                  value={about.meta.name || ''}
+                  onChange={(e) => about.updateMeta('name', e.target.value)}
+                  placeholder={t.namePlaceholder}
+                />
+              </div>
+              <div className="admin-field">
+                <label htmlFor="about-location">{t.location}</label>
+                <input
+                  id="about-location"
+                  value={about.meta.location || ''}
+                  onChange={(e) => about.updateMeta('location', e.target.value)}
+                  placeholder={t.locationPlaceholder}
+                />
+              </div>
+            </div>
+          </SplitSection>
+
+          <SplitSection
+            num={v3.num.gearBio}
+            title={t.gear}
+            description={t.biography}
+            keywords={`${t.gear} ${t.biography} markdown`}
+          >
+            <div className="v3-about-editor-grid">
+              <div className="admin-field">
+                <div className="v3-label-row">
+                  <label htmlFor="about-gear">{t.gear}</label>
+                  <span className="v3-mono-badge">{v3.gearItems(gearCount)}</span>
+                </div>
+                <textarea
+                  id="about-gear"
+                  value={about.gearText}
+                  onChange={(e) => about.setGearText(e.target.value)}
+                  placeholder={`Leica Q3\nSummilux 35mm f/1.4`}
+                  rows={8}
+                />
+              </div>
+              <div className="admin-field">
+                <label htmlFor="about-biography">{t.biography}</label>
+                <textarea
+                  id="about-biography"
+                  value={about.body}
+                  onChange={(e) => about.setBody(e.target.value)}
+                  placeholder={t.biographyPlaceholder}
+                  rows={8}
+                />
+              </div>
+            </div>
+          </SplitSection>
         </>
       )}
     </div>
