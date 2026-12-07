@@ -95,7 +95,8 @@ export async function generateMetadata({ params, searchParams }: PathPageProps):
   // a link-preview bot can render the photo itself rather than the album's
   // generic card (#588).
   const sp = (await searchParams) || {};
-  const photoToken = typeof sp.photo === 'string' ? sp.photo : undefined;
+  const photoToken =
+    typeof sp.photo === 'string' ? sp.photo.trim().split(/\s+/)[0] || undefined : undefined;
   const photoAssetId = photoToken ? decodeAssetId(photoToken) : null;
   let photoAsset: ImmichAsset | undefined;
 

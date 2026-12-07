@@ -305,14 +305,13 @@ export function Lightbox({
     try {
       await navigator.share({
         title: albumName || document.title,
-        text: current?.caption || albumName || undefined,
         url,
       });
     } catch (error) {
       if ((error as { name?: string } | null)?.name === 'AbortError') return;
       handleCopyLink();
     }
-  }, [permalink, albumName, current, handleCopyLink]);
+  }, [permalink, albumName, handleCopyLink]);
 
   /** Keep the screen awake on tablets/TVs while the slideshow is running. */
   useWakeLock(slideshowSeconds !== null);
