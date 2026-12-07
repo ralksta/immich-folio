@@ -11,6 +11,7 @@ export const MAP_TILE_PROVIDER_IDS = [
   'carto-voyager',
   'carto-positron',
   'carto-dark-matter',
+  'eox-s2cloudless',
 ] as const;
 
 export type MapTileProviderId = (typeof MAP_TILE_PROVIDER_IDS)[number];
@@ -35,6 +36,21 @@ const CARTO_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
 export const MAP_TILE_PROVIDERS: Record<MapTileProviderId, MapTileProviderDefinition> = {
+  // Satellite raster (#945): the natural basemap for the globe renderer, and
+  // immune to OSM's datacenter-IP blocks. Free tier, CORS enabled, no key.
+  'eox-s2cloudless': {
+    id: 'eox-s2cloudless',
+    label: 'Satellite (Sentinel-2 cloudless)',
+    tileUrl: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg',
+    attribution:
+      '&copy; <a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services (Contains modified Copernicus Sentinel data)',
+    cspOrigin: 'https://tiles.maps.eox.at',
+    maxZoom: 14,
+    filterTiles: false,
+    privacyName: 'EOX IT Services, AT',
+    privacyShortName: 'EOX',
+    requiresApiKey: false,
+  },
   osm: {
     id: 'osm',
     label: 'OpenStreetMap',
@@ -93,11 +109,26 @@ export interface MapTilesConfig {
   provider: MapTileProviderId;
   /** Present only when the resolved provider requires a key. */
   apiKey?: string;
+  /**
+   * Map renderer for the /map page (#945): 'globe' opts into the MapLibre
+   * globe; absent or 'leaflet' keeps the flat Leaflet map. Narrowed by
+   * resolveMapTiles, which drops unknown values.
+   */
+  renderer?: MapRendererId;
 }
 
 export interface MapTilesSettings {
   provider?: string;
   apiKey?: string;
+  renderer?: string;
+}
+
+const MAP_RENDERER_IDS = ['leaflet', 'globe'] as const;
+
+export type MapRendererId = (typeof MAP_RENDERER_IDS)[number];
+
+function isMapRenderer(value: string): value is MapRendererId {
+  return (MAP_RENDERER_IDS as readonly string[]).includes(value);
 }
 
 export function isMapTileProvider(value: string): value is MapTileProviderId {
@@ -118,16 +149,19 @@ export function resolveMapTiles(settings?: MapTilesSettings, envApiKey?: string)
     settings?.provider && isMapTileProvider(settings.provider) ? settings.provider : 'osm';
   const def = MAP_TILE_PROVIDERS[requested];
 
+  const renderer: MapRendererId | undefined =
+    settings?.renderer && isMapRenderer(settings.renderer) ? settings.renderer : undefined;
+
   if (!def.requiresApiKey) {
-    return { provider: requested };
+    return { provider: requested, ...(renderer ? { renderer } : {}) };
   }
 
   const apiKey = envApiKey?.trim() || settings?.apiKey?.trim();
   if (!apiKey) {
-    return { provider: 'osm' };
+    return { provider: 'osm', ...(renderer ? { renderer } : {}) };
   }
 
-  return { provider: requested, apiKey };
+  return { provider: requested, apiKey, ...(renderer ? { renderer } : {}) };
 }
 
 export function getMapTileLayerOptions(config?: MapTilesConfig) {
@@ -153,4 +187,13 @@ export function getMapTileLayerOptions(config?: MapTilesConfig) {
     privacyName: provider.privacyName,
     privacyShortName: provider.privacyShortName,
   };
+}
+
+/**
+ * The /map renderer for a tile config: 'globe' when set, else 'leaflet'.
+ * Kept next to resolveMapTiles so the CSP in proxy.ts and the map page read
+ * the same resolved value (#945).
+ */
+export function resolveRenderer(config?: MapTilesConfig): MapRendererId {
+  return config?.renderer === 'globe' ? 'globe' : 'leaflet';
 }

@@ -188,6 +188,10 @@ const OPEN: Record<string, string> = {
   webhook: 'server-to-server from Immich, HMAC-verified',
   contact:
     'the Impressum links the form as its second contact channel, and /contact is served to a locked site',
+  // Dev-only tile passthrough for the globe renderer (#945); hard-404s in
+  // production and without MAP_TILE_PROXY=1, serves no site content, maps
+  // public basemap tiles.
+  'tile-proxy': 'dev basemap tiles; 404s in production and without MAP_TILE_PROXY=1',
 };
 
 /** `GET /api/download/[album]/[id]` → `download/[album]/[id]`. */

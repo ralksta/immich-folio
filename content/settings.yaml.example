@@ -63,6 +63,8 @@ map: true
 # mapTiles:
 #   provider: carto-voyager # osm | carto-voyager | carto-positron | carto-dark-matter
 #   apiKey: your-carto-api-key
+#   renderer: globe # leaflet (default) | globe (MapLibre 3D globe on /map);
+#   # visitors with prefers-reduced-motion always get leaflet, whatever this says
 
 # Enable smooth page transitions between routes
 transitions: true

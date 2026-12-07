@@ -2,13 +2,39 @@
 
 /**
  * MapView — fetches /api/map and renders its location-level markers with
- * themed popups through LeafletMap, which owns the Leaflet setup.
+ * themed popups through LeafletMap or GlobeMap, which own their engine setup.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import dynamic from 'next/dynamic';
 import { useDictionary } from './I18nProvider';
 import { LeafletMap, escapeHtml, type LeafletMarker } from './LeafletMap';
 import type { MapTilesConfig } from '@/lib/mapTiles';
+import { resolveRenderer } from '@/lib/mapTiles';
+
+const GlobeMap = dynamic(() => import('./GlobeMap').then((m) => m.GlobeMap), {
+  ssr: false,
+  loading: () => <div className="map-container" />,
+});
+
+// Same pattern as HeroCarousel: subscribe to the OS motion preference so a
+// change mid-session also lands, instead of reading it once on mount.
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
+
+function subscribeReducedMotion(onChange: () => void) {
+  const mql = window.matchMedia(REDUCED_MOTION);
+  mql.addEventListener('change', onChange);
+  return () => mql.removeEventListener('change', onChange);
+}
+
+/** True when the visitor asked the OS for less motion. False during SSR. */
+function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION).matches,
+    () => false,
+  );
+}
 
 interface MapLocationPublic {
   city: string;
@@ -22,9 +48,16 @@ interface MapLocationPublic {
 
 export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
   const t = useDictionary();
+  // The globe's rotation and zoom animations are motion; a visitor who asked
+  // the OS for less gets the flat Leaflet map regardless of settings (#945).
+  const reducedMotion = usePrefersReducedMotion();
+  const renderer = reducedMotion ? 'leaflet' : resolveRenderer(tileConfig);
   const [locations, setLocations] = useState<MapLocationPublic[] | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  // Where the failure came from: an API error persists (there is no refetch
+  // loop, so clearing it would leave an empty, unretryable map), while a
+  // renderer error clears when the engine swaps — see the effect below.
+  const [error, setError] = useState<{ source: 'api' | 'renderer'; message: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -40,7 +73,7 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
         }
         console.error('[Map] API error', res.status, detail);
         if (!cancelled) {
-          setError(t.map.loadFailed(res.status));
+          setError({ source: 'api', message: t.map.loadFailed(res.status) });
           setLoading(false);
         }
         return;
@@ -52,7 +85,7 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
     load().catch((err) => {
       console.error('[Map] Init error:', err);
       if (!cancelled) {
-        setError(t.map.initFailed);
+        setError({ source: 'api', message: t.map.initFailed });
         setLoading(false);
       }
     });
@@ -61,6 +94,17 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
       cancelled = true;
     };
   }, [t]);
+
+  // A renderer swap (the reduced-motion hook is reactive, so a mid-session
+  // OS preference flip changes it) must give the replacement engine a fresh
+  // init instead of staring at the previous engine's error. API errors are
+  // intentionally kept: nothing refetches /api/map, so clearing would trade
+  // the message for an empty, unretryable map. Only ever clears — it cannot
+  // cascade into a render loop.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the stale error is derived state being retired; see comment above
+    setError((e) => (e?.source === 'renderer' ? null : e));
+  }, [renderer]);
 
   const markers = useMemo<LeafletMarker[]>(
     () =>
@@ -108,10 +152,19 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
         className="map-container__loading"
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}
       >
-        <p>{error}</p>
+        <p>{error.message}</p>
       </div>
     );
   }
+
+  // One set of load-state handlers for either engine (#945).
+  const handlers = {
+    onReady: () => setLoading(false),
+    onError: () => {
+      setError({ source: 'renderer', message: t.map.initFailed });
+      setLoading(false);
+    },
+  };
 
   return (
     <div style={{ position: 'relative' }}>
@@ -158,15 +211,11 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
         </div>
       )}
       {locations ? (
-        <LeafletMap
-          markers={markers}
-          tileConfig={tileConfig}
-          onReady={() => setLoading(false)}
-          onError={() => {
-            setError(t.map.initFailed);
-            setLoading(false);
-          }}
-        />
+        renderer === 'globe' ? (
+          <GlobeMap markers={markers} tileConfig={tileConfig} {...handlers} />
+        ) : (
+          <LeafletMap markers={markers} tileConfig={tileConfig} {...handlers} />
+        )
       ) : (
         <div className="map-container" />
       )}

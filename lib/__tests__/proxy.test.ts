@@ -444,3 +444,66 @@ describe('isKnownMissing', () => {
     expect(proxy(new NextRequest('https://example.com/contact')).status).toBe(200);
   });
 });
+
+/*
+ * The globe renderer (#945) widens connect-src and adds worker-src. The policy
+ * used to add a SECOND connect-src through a conditional spread; CSP ignores
+ * every occurrence after the first, so the widening was a no-op in production
+ * and the globe fetched no tiles. These tests hold the built header to
+ * "one occurrence per directive, ever".
+ */
+describe('map renderer CSP (#945)', () => {
+  /** Directive names in the order they appear in the joined header. */
+  const directiveNames = (csp: string) =>
+    csp.split(';').map((directive) => directive.trim().split(/\s+/)[0]);
+
+  const cspFor = (mapTiles: unknown) => {
+    mockConfig.mockReturnValue({ mapTiles });
+    return proxy(new NextRequest('https://example.com/map')).headers.get(
+      'Content-Security-Policy',
+    )!;
+  };
+
+  it('never repeats a directive name', () => {
+    for (const mapTiles of [
+      undefined,
+      { provider: 'osm' },
+      { provider: 'osm', renderer: 'leaflet' },
+      { provider: 'osm', renderer: 'globe' },
+      { provider: 'eox-s2cloudless', renderer: 'globe' },
+    ]) {
+      const names = directiveNames(cspFor(mapTiles));
+      expect([...new Set(names)]).toEqual(names);
+    }
+  });
+
+  it('widens connect-src and adds worker-src only for the globe', () => {
+    const globe = cspFor({ provider: 'eox-s2cloudless', renderer: 'globe' });
+    const connectSrc = globe
+      .split(';')
+      .map((d) => d.trim())
+      .filter((d) => d.startsWith('connect-src'));
+    expect(connectSrc).toEqual(["connect-src 'self' https://tiles.maps.eox.at"]);
+    expect(globe).toContain("worker-src 'self' blob:");
+
+    const flat = cspFor({ provider: 'osm', renderer: 'globe' });
+    expect(flat).toContain("connect-src 'self' https://tile.openstreetmap.org");
+  });
+
+  it('keeps plain self-connectivity and no worker-src for leaflet or no setting', () => {
+    for (const mapTiles of [
+      undefined,
+      { provider: 'osm' },
+      { provider: 'osm', renderer: 'leaflet' },
+    ]) {
+      const csp = cspFor(mapTiles);
+      const connectSrc = csp
+        .split(';')
+        .map((d) => d.trim())
+        .filter((d) => d.startsWith('connect-src'));
+      expect(connectSrc).toEqual(["connect-src 'self'"]);
+      expect(csp).not.toContain('worker-src');
+      expect(csp).not.toContain('tiles.maps.eox.at');
+    }
+  });
+});

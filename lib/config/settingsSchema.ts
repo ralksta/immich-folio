@@ -87,10 +87,12 @@ export const settingsSchema = z.looseObject({
 
   map: bool,
   // Provider narrowed by resolveMapTiles, which falls back to 'osm'.
+  // Renderer narrowed the same way: 'leaflet' (default) or 'globe' (#945).
   mapTiles: z
     .looseObject({
       provider: str,
       apiKey: str,
+      renderer: str,
     })
     .optional(),
   transitions: bool,

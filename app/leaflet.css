@@ -15,6 +15,18 @@
   filter: grayscale(0.85) contrast(0.95);
 }
 
+/* The MapLibre globe (#945) carries the same data-map-filter-tiles attribute
+   (components/GlobeMap.tsx), but has no .leaflet-tile-pane — its tiles render
+   on the canvas, so the filter applies there. Markers and popups are DOM
+   overlays outside the canvas and stay unfiltered. */
+[data-map-filter-tiles='true'] .maplibregl-canvas {
+  filter: invert(1) hue-rotate(180deg) grayscale(0.85) brightness(0.9) contrast(0.9);
+}
+
+[data-theme='light'] [data-map-filter-tiles='true'] .maplibregl-canvas {
+  filter: grayscale(0.85) contrast(0.95);
+}
+
 /* Leaflet paints #ddd behind the tiles, which shows as grey bands above and
    below the world at low zoom — bright bars on a dark preset. The page's own
    secondary surface takes its place. Doubled class to outrank Leaflet's
@@ -49,6 +61,67 @@
 .leaflet-popup-content {
   margin: 0 !important;
   min-width: 200px;
+}
+
+/* The MapLibre globe's popups (#945) mirror the Leaflet ones above: stock
+   MapLibre paints a white bubble, which leaves the .map-popup heading
+   white-on-white in dark mode. Same variables, so both colour modes work.
+   !important outranks the maplibre-gl stylesheet GlobeMap loads. MapLibre
+   renders no wrapper element — the bubble is .maplibregl-popup-content
+   itself (the class is kept alongside in case a future release wraps it). */
+.maplibregl-popup-content-wrapper,
+.maplibregl-popup-content {
+  background: var(--bg-primary, #1a1a1a) !important;
+  color: var(--text-primary, #fff) !important;
+  border-radius: var(--radius-md, 4px) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
+  border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.15)) !important;
+  padding: 0 !important;
+  font-family: var(--font-sans);
+  min-width: 200px;
+  overflow: hidden;
+}
+
+/* The tip is a 0x0 square whose four borders are transparent except the one
+   facing the anchor's opposite side, so only that side may be recoloured —
+   painting all four turns the triangle into a solid square. The shadow keeps
+   it visible over bright basemaps. */
+.maplibregl-popup-anchor-top .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-top-right .maplibregl-popup-tip {
+  border-bottom-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+.maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip {
+  border-top-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--bg-primary, #1a1a1a) !important;
+}
+
+.maplibregl-popup-tip {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
+}
+
+.maplibregl-popup-close-button {
+  color: var(--text-primary, #fff);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0.25rem 0.5rem;
+}
+
+.maplibregl-popup-close-button:hover {
+  background: var(--bg-secondary, #222) !important;
+  color: var(--text-primary, #fff) !important;
+  border-radius: 0 var(--radius-md, 4px) 0 0;
 }
 
 .map-popup {

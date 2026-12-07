@@ -4,6 +4,10 @@ FROM node:22-alpine AS base
 FROM base AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
+# The postinstall script (npm ci runs it) exists only in the checkout, which
+# lands here with the later COPY . . — copy it first or every image build
+# exits 127 in npm ci.
+COPY scripts/copy-maplibre-worker.mjs ./scripts/
 RUN npm config set fetch-retry-maxtimeout 120000 && npm config set fetch-retry-mintimeout 20000
 RUN npm ci --omit=dev
 
@@ -11,6 +15,7 @@ RUN npm ci --omit=dev
 FROM base AS builder
 WORKDIR /app
 COPY package.json package-lock.json ./
+COPY scripts/copy-maplibre-worker.mjs ./scripts/
 RUN npm config set fetch-retry-maxtimeout 120000 && npm config set fetch-retry-mintimeout 20000
 RUN npm ci --verbose
 COPY . .
