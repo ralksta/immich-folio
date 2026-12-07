@@ -437,5 +437,6 @@ export const pages: AdminDictionary['pages'] = {
     localhostHint:
       'Stel je openbare website-URL in onder Instellingen → SEO zodat geëxporteerde QR-codes naar je echte domein wijzen.',
     qrAlt: (name: string) => `QR-code voor ${name}`,
+    includeFavicon: 'Favicon in QR-code tonen',
   },
 };

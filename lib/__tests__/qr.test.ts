@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { encodeQrMatrix, qrSvgMarkup, qrSvgPath } from '@/lib/qr';
+import { clearQrLogoArea, encodeQrMatrix, qrLogoWindow, qrSvgMarkup, qrSvgPath } from '@/lib/qr';
 
 function hasFinderAt(modules: boolean[][], top: number, left: number): boolean {
   for (let r = 0; r < 7; r++) {
@@ -50,5 +50,38 @@ describe('QR code encoder', () => {
 
   it('throws cleanly when payload exceeds version 10 level M capacity', () => {
     expect(() => encodeQrMatrix('x'.repeat(250))).toThrow(/too long/i);
+  });
+
+  it('encodes ECC Level H across versions 1–14 with intact dark module and finders', () => {
+    const shortQr = encodeQrMatrix('https://folio.example/travel', 'H');
+    expect(shortQr.version).toBeGreaterThanOrEqual(3);
+    expect(hasFinderAt(shortQr.modules, 0, 0)).toBe(true);
+    expect(shortQr.modules[4 * shortQr.version + 9][8]).toBe(true);
+
+    const longQr = encodeQrMatrix(`https://gallery.example/${'a'.repeat(160)}`, 'H');
+    expect(longQr.version).toBeGreaterThanOrEqual(11);
+    expect(longQr.version).toBeLessThanOrEqual(14);
+    expect(hasFinderAt(longQr.modules, longQr.size - 7, 0)).toBe(true);
+    expect(longQr.modules[4 * longQr.version + 9][8]).toBe(true);
+  });
+
+  it('clears the centered logo window and embeds logoDataUri in offline SVG output', () => {
+    const qr = encodeQrMatrix('http://localhost:3000/deutschland', 'H');
+    const win = qrLogoWindow(qr.size);
+    expect(win.span % 2).toBe(1);
+    expect(win.start).toBeGreaterThan(7);
+
+    const cleared = clearQrLogoArea(qr);
+    for (let r = win.start; r < win.start + win.span; r++) {
+      for (let c = win.start; c < win.start + win.span; c++) {
+        expect(cleared.modules[r][c]).toBe(false);
+      }
+    }
+
+    const svg = qrSvgMarkup('http://localhost:3000/deutschland', {
+      logoDataUri: 'data:image/svg+xml;base64,PHN2Zz4="evil',
+    });
+    expect(svg).toContain('<image href="data:image/svg+xml;base64,PHN2Zz4=&quot;evil"');
+    expect(svg).toContain(`<rect x="${win.start}" y="${win.start}" width="${win.span}"`);
   });
 });

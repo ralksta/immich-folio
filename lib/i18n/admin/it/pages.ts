@@ -437,5 +437,6 @@ export const pages: AdminDictionary['pages'] = {
     localhostHint:
       'Imposta l’URL pubblico in Impostazioni → SEO così i codici QR esportati puntano al tuo dominio.',
     qrAlt: (name: string) => `Codice QR per ${name}`,
+    includeFavicon: 'Mostra favicon nel codice QR',
   },
 };

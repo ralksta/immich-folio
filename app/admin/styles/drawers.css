@@ -855,3 +855,18 @@ h3 .svg-icon {
   gap: 0.5rem;
   padding-top: 0.25rem;
 }
+
+.share-favicon-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  color: var(--admin-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.share-favicon-toggle input {
+  accent-color: var(--admin-accent);
+  cursor: pointer;
+}

@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { encodeQrMatrix, qrSvgMarkup, qrSvgPath } from '@/lib/qr';
+import { useEffect, useMemo, useState } from 'react';
+import { clearQrLogoArea, encodeQrMatrix, qrLogoWindow, qrSvgMarkup, qrSvgPath } from '@/lib/qr';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { useAdminDictionary } from './AdminI18n';
 import {
@@ -46,6 +46,30 @@ export default function ShareDialog({
   const t = dict.pages.shareDialog;
   const cardRef = useModalDialog(onClose);
   const [copied, setCopied] = useState(false);
+  const [includeFavicon, setIncludeFavicon] = useState(true);
+  const [faviconDataUri, setFaviconDataUri] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/favicon')
+      .then((res) => (res.ok ? res.blob() : null))
+      .then((blob) => {
+        if (!blob || !active) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (active && typeof reader.result === 'string') {
+            setFaviconDataUri(reader.result);
+          }
+        };
+        reader.readAsDataURL(blob);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const showLogo = includeFavicon && !!faviconDataUri;
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const origin =
@@ -55,12 +79,14 @@ export default function ShareDialog({
 
   const qr = useMemo(() => {
     try {
-      const matrix = encodeQrMatrix(fullUrl);
-      return { matrix, pathD: qrSvgPath(matrix) };
+      const raw = encodeQrMatrix(fullUrl, showLogo ? 'H' : 'M');
+      const matrix = showLogo ? clearQrLogoArea(raw) : raw;
+      const logo = showLogo ? qrLogoWindow(matrix.size) : null;
+      return { matrix, pathD: qrSvgPath(matrix), logo };
     } catch {
       return null;
     }
-  }, [fullUrl]);
+  }, [fullUrl, showLogo]);
 
   async function handleCopy() {
     try {
@@ -73,7 +99,10 @@ export default function ShareDialog({
   }
 
   function handleDownloadSvg() {
-    const svg = qrSvgMarkup(fullUrl);
+    const svg = qrSvgMarkup(fullUrl, {
+      ecc: showLogo ? 'H' : 'M',
+      logoDataUri: showLogo ? (faviconDataUri ?? undefined) : undefined,
+    });
     const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -108,15 +137,35 @@ export default function ShareDialog({
       }
     }
 
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = downloadFileName(normalizedPath, 'png');
-      a.click();
-      URL.revokeObjectURL(url);
-    }, 'image/png');
+    const finishPng = () => {
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = downloadFileName(normalizedPath, 'png');
+        a.click();
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    };
+
+    if (showLogo && qr.logo && faviconDataUri) {
+      const img = new Image();
+      img.onload = () => {
+        const boxStart = (qr.logo!.start + margin) * scale;
+        const boxSize = qr.logo!.span * scale;
+        const pad = boxSize * 0.14;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(boxStart, boxStart, boxSize, boxSize);
+        ctx.drawImage(img, boxStart + pad, boxStart + pad, boxSize - pad * 2, boxSize - pad * 2);
+        finishPng();
+      };
+      img.onerror = finishPng;
+      img.src = faviconDataUri;
+      return;
+    }
+
+    finishPng();
   }
 
   const quietMargin = 4;
@@ -183,8 +232,39 @@ export default function ShareDialog({
                   fill="#ffffff"
                 />
                 <path d={qr.pathD} fill="#000000" />
+                {qr.logo && faviconDataUri && (
+                  <>
+                    <rect
+                      x={qr.logo.start}
+                      y={qr.logo.start}
+                      width={qr.logo.span}
+                      height={qr.logo.span}
+                      rx={qr.logo.span * 0.18}
+                      fill="#ffffff"
+                    />
+                    <image
+                      href={faviconDataUri}
+                      x={qr.logo.start + qr.logo.span * 0.14}
+                      y={qr.logo.start + qr.logo.span * 0.14}
+                      width={qr.logo.span * 0.72}
+                      height={qr.logo.span * 0.72}
+                      preserveAspectRatio="xMidYMid meet"
+                    />
+                  </>
+                )}
               </svg>
             </div>
+          )}
+
+          {faviconDataUri && (
+            <label className="share-favicon-toggle">
+              <input
+                type="checkbox"
+                checked={includeFavicon}
+                onChange={(e) => setIncludeFavicon(e.target.checked)}
+              />
+              <span>{t.includeFavicon}</span>
+            </label>
           )}
 
           <div className="share-url-row">

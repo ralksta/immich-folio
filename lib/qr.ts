@@ -1,8 +1,10 @@
 /**
- * Minimal zero-dependency ISO/IEC 18004 QR Code encoder (Byte mode, ECC Level M,
- * versions 1–10 supporting up to 213 UTF-8 bytes) used by the admin ShareDialog
- * so QR codes render and export 100% offline with zero third-party requests.
+ * Minimal zero-dependency ISO/IEC 18004 QR Code encoder (Byte mode, ECC Level M
+ * and Level H for center-logo cutouts) used by the admin ShareDialog so QR
+ * codes render and export 100% offline with zero third-party requests.
  */
+
+export type QrEccLevel = 'M' | 'H';
 
 export interface QrMatrix {
   version: number;
@@ -21,108 +23,62 @@ interface VersionSpec {
   alignmentCenters: readonly number[];
 }
 
+function vSpec(
+  version: number,
+  totalDataCodewords: number,
+  eccPerBlock: number,
+  group1Blocks: number,
+  group1Data: number,
+  group2Blocks: number,
+  group2Data: number,
+  alignmentCenters: readonly number[],
+): VersionSpec {
+  return {
+    version,
+    totalDataCodewords,
+    eccPerBlock,
+    group1Blocks,
+    group1Data,
+    group2Blocks,
+    group2Data,
+    alignmentCenters,
+  };
+}
+
 const VERSIONS_M: readonly VersionSpec[] = [
-  {
-    version: 1,
-    totalDataCodewords: 16,
-    eccPerBlock: 10,
-    group1Blocks: 1,
-    group1Data: 16,
-    group2Blocks: 0,
-    group2Data: 0,
-    alignmentCenters: [],
-  },
-  {
-    version: 2,
-    totalDataCodewords: 28,
-    eccPerBlock: 16,
-    group1Blocks: 1,
-    group1Data: 28,
-    group2Blocks: 0,
-    group2Data: 0,
-    alignmentCenters: [6, 18],
-  },
-  {
-    version: 3,
-    totalDataCodewords: 44,
-    eccPerBlock: 26,
-    group1Blocks: 1,
-    group1Data: 44,
-    group2Blocks: 0,
-    group2Data: 0,
-    alignmentCenters: [6, 22],
-  },
-  {
-    version: 4,
-    totalDataCodewords: 64,
-    eccPerBlock: 18,
-    group1Blocks: 2,
-    group1Data: 32,
-    group2Blocks: 0,
-    group2Data: 0,
-    alignmentCenters: [6, 26],
-  },
-  {
-    version: 5,
-    totalDataCodewords: 86,
-    eccPerBlock: 24,
-    group1Blocks: 2,
-    group1Data: 43,
-    group2Blocks: 0,
-    group2Data: 0,
-    alignmentCenters: [6, 30],
-  },
-  {
-    version: 6,
-    totalDataCodewords: 108,
-    eccPerBlock: 16,
-    group1Blocks: 4,
-    group1Data: 27,
-    group2Blocks: 0,
-    group2Data: 0,
-    alignmentCenters: [6, 34],
-  },
-  {
-    version: 7,
-    totalDataCodewords: 124,
-    eccPerBlock: 18,
-    group1Blocks: 4,
-    group1Data: 31,
-    group2Blocks: 0,
-    group2Data: 0,
-    alignmentCenters: [6, 22, 38],
-  },
-  {
-    version: 8,
-    totalDataCodewords: 154,
-    eccPerBlock: 22,
-    group1Blocks: 2,
-    group1Data: 38,
-    group2Blocks: 2,
-    group2Data: 39,
-    alignmentCenters: [6, 24, 42],
-  },
-  {
-    version: 9,
-    totalDataCodewords: 182,
-    eccPerBlock: 22,
-    group1Blocks: 3,
-    group1Data: 36,
-    group2Blocks: 2,
-    group2Data: 37,
-    alignmentCenters: [6, 26, 46],
-  },
-  {
-    version: 10,
-    totalDataCodewords: 216,
-    eccPerBlock: 26,
-    group1Blocks: 4,
-    group1Data: 43,
-    group2Blocks: 1,
-    group2Data: 44,
-    alignmentCenters: [6, 28, 50],
-  },
+  vSpec(1, 16, 10, 1, 16, 0, 0, []),
+  vSpec(2, 28, 16, 1, 28, 0, 0, [6, 18]),
+  vSpec(3, 44, 26, 1, 44, 0, 0, [6, 22]),
+  vSpec(4, 64, 18, 2, 32, 0, 0, [6, 26]),
+  vSpec(5, 86, 24, 2, 43, 0, 0, [6, 30]),
+  vSpec(6, 108, 16, 4, 27, 0, 0, [6, 34]),
+  vSpec(7, 124, 18, 4, 31, 0, 0, [6, 22, 38]),
+  vSpec(8, 154, 22, 2, 38, 2, 39, [6, 24, 42]),
+  vSpec(9, 182, 22, 3, 36, 2, 37, [6, 26, 46]),
+  vSpec(10, 216, 26, 4, 43, 1, 44, [6, 28, 50]),
 ];
+
+const VERSIONS_H: readonly VersionSpec[] = [
+  vSpec(1, 9, 17, 1, 9, 0, 0, []),
+  vSpec(2, 16, 28, 1, 16, 0, 0, [6, 18]),
+  vSpec(3, 26, 22, 2, 13, 0, 0, [6, 22]),
+  vSpec(4, 36, 16, 4, 9, 0, 0, [6, 26]),
+  vSpec(5, 46, 22, 2, 11, 2, 12, [6, 30]),
+  vSpec(6, 60, 28, 4, 15, 0, 0, [6, 34]),
+  vSpec(7, 66, 26, 4, 13, 1, 14, [6, 22, 38]),
+  vSpec(8, 86, 26, 4, 14, 2, 15, [6, 24, 42]),
+  vSpec(9, 100, 24, 4, 12, 4, 13, [6, 26, 46]),
+  vSpec(10, 122, 28, 6, 15, 2, 16, [6, 28, 50]),
+  vSpec(11, 140, 24, 3, 12, 8, 13, [6, 30, 54]),
+  vSpec(12, 158, 28, 7, 14, 4, 15, [6, 32, 58]),
+  vSpec(13, 180, 22, 12, 11, 4, 12, [6, 34, 62]),
+  vSpec(14, 197, 24, 11, 12, 5, 13, [6, 26, 46, 66]),
+];
+
+const VERSIONS_BY_ECC: Record<QrEccLevel, readonly VersionSpec[]> = {
+  M: VERSIONS_M,
+  H: VERSIONS_H,
+};
 
 // GF(256) with primitive polynomial 0x11d (ISO 18004)
 const GF_EXP = new Uint8Array(512);
@@ -175,15 +131,17 @@ function rsComputeEcc(data: Uint8Array, eccLen: number): Uint8Array {
   return ecc;
 }
 
-function chooseVersion(byteLength: number): VersionSpec {
-  for (const spec of VERSIONS_M) {
+function chooseVersion(byteLength: number, ecc: QrEccLevel): VersionSpec {
+  const table = VERSIONS_BY_ECC[ecc];
+  for (const spec of table) {
     const charCountBits = spec.version >= 10 ? 16 : 8;
     const totalBitsNeeded = 4 + charCountBits + byteLength * 8;
     if (totalBitsNeeded <= spec.totalDataCodewords * 8) {
       return spec;
     }
   }
-  throw new Error(`QR payload too long (${byteLength} bytes, max 213 bytes)`);
+  const maxBytes = ecc === 'H' ? 194 : 213;
+  throw new Error(`QR payload too long (${byteLength} bytes, max ${maxBytes} bytes)`);
 }
 
 function buildDataCodewords(bytes: Uint8Array, spec: VersionSpec): Uint8Array {
@@ -410,9 +368,10 @@ function applyMask(modules: boolean[][], reserved: boolean[][], maskId: number) 
   }
 }
 
-function drawFormatBits(modules: boolean[][], maskId: number) {
-  // ECC level M = 0b00, 3-bit maskId -> 5-bit data, BCH(15, 5) with 0x537, mask 0x5412
-  const data = (0b00 << 3) | maskId;
+function drawFormatBits(modules: boolean[][], maskId: number, ecc: QrEccLevel) {
+  // ECC level M = 0b00, H = 0b10 -> 5-bit data, BCH(15, 5) with 0x537, mask 0x5412
+  const eccBits = ecc === 'H' ? 0b10 : 0b00;
+  const data = (eccBits << 3) | maskId;
   let rem = data << 10;
   for (let i = 4; i >= 0; i--) {
     if ((rem >>> (i + 10)) & 1) rem ^= 0x537 << i;
@@ -511,10 +470,10 @@ function scorePenalty(modules: boolean[][]): number {
   return penalty + k * 10;
 }
 
-/** Encodes a UTF-8 string into an ISO 18004 Level-M QR boolean grid. */
-export function encodeQrMatrix(text: string): QrMatrix {
+/** Encodes a UTF-8 string into an ISO 18004 QR boolean grid (`M` or `H`). */
+export function encodeQrMatrix(text: string, ecc: QrEccLevel = 'M'): QrMatrix {
   const bytes = new TextEncoder().encode(text);
-  const spec = chooseVersion(bytes.length);
+  const spec = chooseVersion(bytes.length, ecc);
   const size = spec.version * 4 + 17;
 
   const dataCodewords = buildDataCodewords(bytes, spec);
@@ -528,7 +487,7 @@ export function encodeQrMatrix(text: string): QrMatrix {
   let bestScore = Number.POSITIVE_INFINITY;
   for (let mask = 0; mask < 8; mask++) {
     applyMask(modules, reserved, mask);
-    drawFormatBits(modules, mask);
+    drawFormatBits(modules, mask, ecc);
     drawVersionBits(modules, spec.version);
     const score = scorePenalty(modules);
     if (score < bestScore) {
@@ -539,10 +498,38 @@ export function encodeQrMatrix(text: string): QrMatrix {
   }
 
   applyMask(modules, reserved, bestMask);
-  drawFormatBits(modules, bestMask);
+  drawFormatBits(modules, bestMask, ecc);
   drawVersionBits(modules, spec.version);
 
   return { version: spec.version, size, modules };
+}
+
+/**
+ * Centered quiet window (~22% of matrix width, odd span so it aligns on the
+ * exact center) safe to clear when using ECC Level H (~30% tolerance).
+ */
+export function qrLogoWindow(size: number): { start: number; span: number } {
+  const raw = Math.max(5, Math.round(size * 0.22));
+  const odd = raw % 2 === 1 ? raw : raw + 1;
+  const span = Math.min(odd, Math.max(5, size - 16));
+  const start = Math.floor((size - span) / 2);
+  return { start, span };
+}
+
+/** Returns a cloned QR matrix with the center logo window cleared to light. */
+export function clearQrLogoArea(matrix: QrMatrix): QrMatrix {
+  const { start, span } = qrLogoWindow(matrix.size);
+  const modules = matrix.modules.map((row) => row.slice());
+  for (let r = start; r < start + span; r++) {
+    for (let c = start; c < start + span; c++) {
+      modules[r][c] = false;
+    }
+  }
+  return { version: matrix.version, size: matrix.size, modules };
+}
+
+function escapeXmlAttr(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }
 
 /** Builds a single crisp SVG path string (`M x y h1v1h-1z`) for all dark modules. */
@@ -561,16 +548,42 @@ export function qrSvgPath(matrix: QrMatrix): string {
 /** Renders a complete standalone SVG QR document suitable for `.svg` downloads. */
 export function qrSvgMarkup(
   text: string,
-  options: { margin?: number; fg?: string; bg?: string; size?: number } = {},
+  options: {
+    margin?: number;
+    fg?: string;
+    bg?: string;
+    size?: number;
+    ecc?: QrEccLevel;
+    logoDataUri?: string;
+  } = {},
 ): string {
-  const { margin = 4, fg = '#000000', bg = '#ffffff', size = 512 } = options;
-  const matrix = encodeQrMatrix(text);
+  const {
+    margin = 4,
+    fg = '#000000',
+    bg = '#ffffff',
+    size = 512,
+    ecc = options.logoDataUri ? 'H' : 'M',
+    logoDataUri,
+  } = options;
+  const raw = encodeQrMatrix(text, ecc);
+  const matrix = logoDataUri ? clearQrLogoArea(raw) : raw;
   const viewSize = matrix.size + margin * 2;
   const path = qrSvgPath(matrix);
+  const logoMarkup = (() => {
+    if (!logoDataUri) return '';
+    const { start, span } = qrLogoWindow(matrix.size);
+    const pad = span * 0.14;
+    const imgSize = span - pad * 2;
+    return [
+      `<rect x="${start}" y="${start}" width="${span}" height="${span}" rx="${(span * 0.18).toFixed(2)}" fill="${bg}"/>`,
+      `<image href="${escapeXmlAttr(logoDataUri)}" x="${(start + pad).toFixed(2)}" y="${(start + pad).toFixed(2)}" width="${imgSize.toFixed(2)}" height="${imgSize.toFixed(2)}" preserveAspectRatio="xMidYMid meet"/>`,
+    ].join('');
+  })();
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-margin} ${-margin} ${viewSize} ${viewSize}" width="${size}" height="${size}" shape-rendering="crispEdges">`,
     `<rect x="${-margin}" y="${-margin}" width="${viewSize}" height="${viewSize}" fill="${bg}"/>`,
     `<path d="${path}" fill="${fg}"/>`,
+    logoMarkup,
     `</svg>`,
   ].join('');
 }

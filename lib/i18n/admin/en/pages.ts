@@ -424,5 +424,6 @@ export const pages = {
     localhostHint:
       'Set your public Site URL in Settings → SEO so exported QR codes point to your live domain.',
     qrAlt: (name: string) => `QR code for ${name}`,
+    includeFavicon: 'Show site favicon in QR code',
   },
 };
