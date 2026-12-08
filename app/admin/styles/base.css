@@ -64,28 +64,98 @@
 
 .admin-login-card {
   width: 100%;
-  max-width: 360px;
+  max-width: 780px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   background: var(--admin-bg-raised);
   border: 1px solid var(--admin-border);
   border-radius: 12px;
-  padding: 2rem;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+.admin-login-visual {
+  position: relative;
+  min-height: 440px;
+  background-color: #0c0c0c;
+  background-image: url('../../assets/admin-login.webp');
+  background-size: cover;
+  background-position: center;
+  border-right: 1px solid var(--admin-border);
+}
+
+.admin-login-visual::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(12, 12, 12, 0.25) 0%,
+    rgba(12, 12, 12, 0) 45%,
+    rgba(12, 12, 12, 0.35) 100%
+  );
+  pointer-events: none;
+}
+
+.admin-login-form {
+  padding: 2.5rem 2.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .admin-login-header {
-  text-align: center;
-  margin-bottom: 1.5rem;
+  text-align: left;
+  margin-bottom: 1.75rem;
+}
+
+.admin-login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.admin-login-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--admin-accent, #e60012);
+  flex-shrink: 0;
 }
 
 .admin-login-header h1 {
   font-size: 1.25rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 
 .admin-login-header p {
   color: var(--admin-text-secondary);
-  margin: 0.25rem 0 0;
+  margin: 0.35rem 0 0;
   font-size: 0.875rem;
+}
+
+@media (max-width: 719px) {
+  .admin-login {
+    padding: 1.25rem;
+  }
+
+  .admin-login-card {
+    max-width: 380px;
+    grid-template-columns: 1fr;
+  }
+
+  .admin-login-visual {
+    min-height: 160px;
+    background-position: center 68%;
+    border-right: none;
+    border-bottom: 1px solid var(--admin-border);
+  }
+
+  .admin-login-form {
+    padding: 1.75rem 1.5rem 2rem;
+  }
 }
 
 /* ── Fields ─────────────────────────────────────────────────── */

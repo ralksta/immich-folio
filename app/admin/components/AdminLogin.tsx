@@ -42,33 +42,39 @@ export default function AdminLogin({ onSuccess, notice }: Props) {
 
   return (
     <div className="admin-login">
-      <form className="admin-login-card" onSubmit={handleSubmit}>
-        <div className="admin-login-header">
-          <h1>Immich Folio</h1>
-          <p>{t.subtitle}</p>
-        </div>
+      <div className="admin-login-card">
+        <div className="admin-login-visual" aria-hidden="true" />
+        <form className="admin-login-form" onSubmit={handleSubmit}>
+          <div className="admin-login-header">
+            <div className="admin-login-brand">
+              <span className="admin-login-dot" aria-hidden="true" />
+              <h1>Immich Folio</h1>
+            </div>
+            <p>{t.subtitle}</p>
+          </div>
 
-        {notice && <div className="admin-notice">{notice}</div>}
+          {notice && <div className="admin-notice">{notice}</div>}
 
-        <div className="admin-field">
-          <label htmlFor="admin-password">{t.password}</label>
-          <input
-            id="admin-password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={t.passwordPlaceholder}
-            autoFocus
-            disabled={loading}
-          />
-        </div>
+          <div className="admin-field">
+            <label htmlFor="admin-password">{t.password}</label>
+            <input
+              id="admin-password"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t.passwordPlaceholder}
+              autoFocus
+              disabled={loading}
+            />
+          </div>
 
-        {error && <div className="admin-error">{error}</div>}
+          {error && <div className="admin-error">{error}</div>}
 
-        <button type="submit" className="admin-btn admin-btn-primary" disabled={loading}>
-          {loading ? t.signingIn : t.signIn}
-        </button>
-      </form>
+          <button type="submit" className="admin-btn admin-btn-primary" disabled={loading}>
+            {loading ? t.signingIn : t.signIn}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

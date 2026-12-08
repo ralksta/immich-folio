@@ -10,6 +10,8 @@
  * arbitrary text under its own name.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { ImageResponse } from 'next/og';
 import { NextRequest, NextResponse } from 'next/server';
 import { getConfig } from '@/lib/config';
@@ -21,6 +23,24 @@ import { isPublishedAsset } from '@/lib/publishedAssets';
 import { immich } from '@/lib/immich';
 
 const MAX_PHOTO_OG_BYTES = 8 * 1024 * 1024;
+
+let cachedBackdropUri: string | null | undefined;
+
+/**
+ * Loads the subtle darkroom backdrop from public/og-backdrop.jpg once per
+ * process and returns it as a JPEG data URI for Satori. Falls back to `null`
+ * (plain #0a0a0a background) if the asset is unavailable.
+ */
+function getOgBackdropDataUri(): string | null {
+  if (cachedBackdropUri !== undefined) return cachedBackdropUri;
+  try {
+    const buf = fs.readFileSync(path.join(process.cwd(), 'public', 'og-backdrop.jpg'));
+    cachedBackdropUri = `data:image/jpeg;base64,${buf.toString('base64')}`;
+  } catch {
+    cachedBackdropUri = null;
+  }
+  return cachedBackdropUri;
+}
 
 async function readStreamUpTo(
   stream: ReadableStream<Uint8Array>,
@@ -84,6 +104,8 @@ export async function GET(request: NextRequest) {
   const locked = siteLockResponse(request);
   if (locked) return locked;
 
+  const backdropUri = getOgBackdropDataUri();
+
   // Single-photo social card (?photo=<token>&title=…&sig=…): renders the
   // photograph inside a 1200×630 editorial card (uncropped for portrait).
   const photoCard = verifiedOgPhoto(request.nextUrl.searchParams, authSecret);
@@ -115,13 +137,28 @@ export async function GET(request: NextRequest) {
                 overflow: 'hidden',
               }}
             >
+              {portrait && backdropUri && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={backdropUri}
+                  alt=""
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                  }}
+                />
+              )}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={dataUri}
                 alt=""
                 style={
                   portrait
-                    ? { height: '100%', objectFit: 'contain' }
+                    ? { position: 'relative', height: '100%', objectFit: 'contain' }
                     : { width: '100%', height: '100%', objectFit: 'cover' }
                 }
               />
@@ -202,64 +239,92 @@ export async function GET(request: NextRequest) {
         width: '100%',
         height: '100%',
         display: 'flex',
+        position: 'relative',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: '#0a0a0a',
         fontFamily: 'system-ui, -apple-system, sans-serif',
         padding: '60px',
+        overflow: 'hidden',
       }}
     >
-      {/* Decorative top line */}
-      <div
-        style={{
-          width: '60px',
-          height: '2px',
-          backgroundColor: theme.accent,
-          marginBottom: '40px',
-        }}
-      />
-
-      {/* Title */}
-      <div
-        style={{
-          fontSize: '64px',
-          fontWeight: 600,
-          color: '#f0f0f0',
-          letterSpacing: '0.02em',
-          textAlign: 'center',
-          lineHeight: 1.2,
-          maxWidth: '900px',
-        }}
-      >
-        {title}
-      </div>
-
-      {/* Subtitle — printed as the locale spells it. A lowercase transform
-          turned German "25 Fotos" into "25 fotos". */}
-      {subtitle && (
-        <div
+      {backdropUri && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={backdropUri}
+          alt=""
           style={{
-            fontSize: '24px',
-            color: '#999999',
-            fontWeight: 300,
-            marginTop: '16px',
-            letterSpacing: '0.08em',
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
           }}
-        >
-          {subtitle}
-        </div>
+        />
       )}
 
-      {/* Bottom decorative line */}
       <div
         style={{
-          width: '60px',
-          height: '2px',
-          backgroundColor: theme.accent,
-          marginTop: '40px',
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
         }}
-      />
+      >
+        {/* Decorative top line */}
+        <div
+          style={{
+            width: '60px',
+            height: '2px',
+            backgroundColor: theme.accent,
+            marginBottom: '40px',
+          }}
+        />
+
+        {/* Title */}
+        <div
+          style={{
+            fontSize: '64px',
+            fontWeight: 600,
+            color: '#f0f0f0',
+            letterSpacing: '0.02em',
+            textAlign: 'center',
+            lineHeight: 1.2,
+            maxWidth: '900px',
+          }}
+        >
+          {title}
+        </div>
+
+        {/* Subtitle — printed as the locale spells it. A lowercase transform
+            turned German "25 Fotos" into "25 fotos". */}
+        {subtitle && (
+          <div
+            style={{
+              fontSize: '24px',
+              color: '#999999',
+              fontWeight: 300,
+              marginTop: '16px',
+              letterSpacing: '0.08em',
+            }}
+          >
+            {subtitle}
+          </div>
+        )}
+
+        {/* Bottom decorative line */}
+        <div
+          style={{
+            width: '60px',
+            height: '2px',
+            backgroundColor: theme.accent,
+            marginTop: '40px',
+          }}
+        />
+      </div>
     </div>,
     {
       width: 1200,
