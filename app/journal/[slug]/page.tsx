@@ -5,7 +5,7 @@ import { readJournalEntryForRequest, listJournalEntriesForRequest } from '@/lib/
 import { findFirstPhotoAssetId, findFirstAlbumRef, type ParsedJournal } from '@/lib/journal';
 import { buildEssayPayload } from '@/app/[...path]/essayPayload';
 import { isAdminAuthenticated } from '@/lib/admin/auth';
-import { isAuthenticated } from '@/lib/auth';
+import { isAuthenticated, isAuthenticatedWithPassword } from '@/lib/auth';
 import { journalNeighbours } from '@/lib/journalNav';
 import { getConfig } from '@/lib/config';
 import { imageUrl } from '@/lib/urls';
@@ -15,7 +15,6 @@ import { JournalNav } from '@/components/JournalNav';
 import PasswordGate from '@/components/PasswordGate';
 import { BackLink } from '@/components/BackLink';
 import { getServerDictionary } from '@/lib/i18n/server';
-import crypto from 'crypto';
 import '../journal.css';
 
 export const dynamic = 'force-dynamic';
@@ -42,12 +41,14 @@ export async function generateMetadata({ params }: JournalDetailPageProps): Prom
   const isAuthedAdmin = await isAdminAuthenticated();
   // A draft is a 404 for everyone but an admin; describe it as one.
   if (frontmatter.draft && !isAuthedAdmin) return { title: t.journal.notFound, robots: null };
+  const cookieStore = await cookies();
   const blocked =
     !!frontmatter.password &&
-    !isJournalAuthenticated(
+    !isAuthenticatedWithPassword(
       slug,
       frontmatter.password,
-      (await cookies()).get(`lb_auth_journal_${slug}`)?.value,
+      (name) => cookieStore.get(name)?.value,
+      'journal',
     );
 
   const title = blocked ? t.journal.title : frontmatter.title || slug;
@@ -87,37 +88,6 @@ export async function generateMetadata({ params }: JournalDetailPageProps): Prom
   };
 }
 
-/** Check if journal entry password cookie is valid */
-function isJournalAuthenticated(
-  slug: string,
-  storedPassword?: string,
-  cookieVal?: string,
-): boolean {
-  if (!storedPassword) return true;
-  if (!cookieVal) return false;
-
-  const sep = cookieVal.indexOf('.');
-  if (sep === -1) return false;
-
-  const expiresAt = Number(cookieVal.slice(0, sep));
-  if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) return false;
-
-  const hmac = crypto
-    .createHmac('sha256', getConfig().authSecret)
-    .update(`${slug}:${storedPassword}:${expiresAt}`)
-    .digest('hex');
-
-  const expected = `${expiresAt}.${hmac}`;
-  try {
-    const a = Buffer.from(cookieVal, 'utf8');
-    const b = Buffer.from(expected, 'utf8');
-    if (a.length !== b.length) return false;
-    return crypto.timingSafeEqual(a, b);
-  } catch {
-    return false;
-  }
-}
-
 export default async function JournalDetailPage({ params }: JournalDetailPageProps) {
   const { slug } = await params;
   const entry = await readJournalEntryForRequest(slug);
@@ -137,9 +107,14 @@ export default async function JournalDetailPage({ params }: JournalDetailPagePro
   // Password protection check
   if (frontmatter.password) {
     const cookieStore = await cookies();
-    const cookieVal = cookieStore.get(`lb_auth_journal_${slug}`)?.value;
-
-    if (!isJournalAuthenticated(slug, frontmatter.password, cookieVal)) {
+    if (
+      !isAuthenticatedWithPassword(
+        slug,
+        frontmatter.password,
+        (name) => cookieStore.get(name)?.value,
+        'journal',
+      )
+    ) {
       // The generic journal title, like generateMetadata above: the index and
       // the prev/next links hide a locked entry by name, so its gate must not
       // print that name either (GHSA-fvgv-97g3-wjr7).

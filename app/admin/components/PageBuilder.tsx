@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import {
   DndContext,
   closestCenter,
@@ -18,12 +19,8 @@ import {
 } from '@dnd-kit/sortable';
 import AlbumPicker from './AlbumPicker';
 import { useContentRestored } from './contentRestored';
-import AssetPicker from './AssetPicker';
-import AssetOrderEditor from './AssetOrderEditor';
 import SaveBar, { type SaveStatus } from './SaveBar';
-import AlbumDrawer from './page-builder/AlbumDrawer';
 import { SortableAlbumCard } from './page-builder/AlbumCard';
-import SubpageDrawer from './page-builder/SubpageDrawer';
 import {
   OffMenuDropZone,
   SortableHeroTile,
@@ -33,8 +30,14 @@ import {
 import PagePanel from './page-builder/PagePanel';
 import { isValidSlug } from '@/lib/journal';
 import { albumSlug, slugify } from '@/lib/config/schema';
-import ShareDialog, { type ShareDialogTarget } from './ShareDialog';
+import type { ShareDialogTarget } from './ShareDialog';
 import NewPageDialog from './page-builder/NewPageDialog';
+
+const SubpageDrawer = dynamic(() => import('./page-builder/SubpageDrawer'), { ssr: false });
+const AlbumDrawer = dynamic(() => import('./page-builder/AlbumDrawer'), { ssr: false });
+const AssetOrderEditor = dynamic(() => import('./AssetOrderEditor'), { ssr: false });
+const AssetPicker = dynamic(() => import('./AssetPicker'), { ssr: false });
+const ShareDialog = dynamic(() => import('./ShareDialog'), { ssr: false });
 import type { PageSummary, SlugTakenBy } from '@/lib/pages';
 import { findAlbumAddress } from './page-builder/findAlbumAddress';
 import { parseGalleryYaml, serializeGallery, type GalleryState } from './page-builder/galleryYaml';
@@ -84,11 +87,8 @@ export default function PageBuilder() {
   const t = dict.pages.builder;
   const [gallery, setGallery] = useState<GalleryState>({ hero: [], albums: [], subpages: [] });
   const notify = useNotify();
-  /** The state as last rendered, for Undo to check nothing changed since. */
-  const galleryRef = useRef(gallery);
-  useEffect(() => {
-    galleryRef.current = gallery;
-  }, [gallery]);
+  /** The tree as last rendered, used by Undo, Save, and Cmd+S without listener churn. */
+  const latestGallery = useLatest(gallery);
   const [immichAlbums, setImmichAlbums] = useState<ImmichAlbumInfo[]>([]);
   const [loading, setLoading] = useState(true);
   /**
@@ -158,32 +158,32 @@ export default function PageBuilder() {
     if (target === 'gallery') loadData();
   });
 
-  // ── Keyboard shortcut: ⌘+S / Ctrl+S ─────────────────────────
-  useEffect(() => {
-    function handleKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
-        e.preventDefault();
-        if (dirty && !saving) {
-          handleSave();
-        }
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dirty, saving, gallery]);
-
   useUnsavedGuard(dirty);
 
   // Unsaved edits survive leaving the builder — a tab link, back, Reload,
   // Logout (#592). `serverState` is what a discard goes back to.
   const draft = useDraft<GalleryState>('page-builder', gallery, dirty);
-  /** The tree as last rendered: tells a finished save whether editing went on meanwhile. */
-  const latestGallery = useLatest(gallery);
   const serverState = useRef<GalleryState | null>(null);
   /** gallery.yaml as loaded, sent back on save so a change elsewhere is caught (#601). */
   const versionRef = useRef<string | null>(null);
   const versionedSave = useVersionedSave();
+
+  // ── Keyboard shortcut: ⌘+S / Ctrl+S ─────────────────────────
+  const latestDirty = useLatest(dirty);
+  const latestSaving = useLatest(saving);
+  const latestHandleSave = useLatest(handleSave);
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        if (latestDirty.current && !latestSaving.current) {
+          void latestHandleSave.current();
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [latestDirty, latestSaving, latestHandleSave]);
 
   // A subpage opened from a `?album=` link can hold dozens of albums: bring the
   // linked one into view, and let the mark fade after a moment. The mark itself
@@ -330,7 +330,8 @@ export default function PageBuilder() {
     // here so a restored draft that lost its last album says which page is
     // wrong instead of failing with a 400 after a round trip. The editor's
     // Discard button returns to the saved version in that case.
-    const emptyPages = gallery.subpages
+    const current = latestGallery.current;
+    const emptyPages = current.subpages
       .filter((sp) => sp.albums.length === 0 && !(sp.sections && sp.sections.length > 0))
       .map((sp) => sp.title || sp.name || t.drag.untitled);
     if (emptyPages.length > 0) {
@@ -341,7 +342,7 @@ export default function PageBuilder() {
     setSaving(true);
     setSaveStatus(null);
 
-    const sent = gallery;
+    const sent = current;
     const yamlData = serializeGallery(sent);
 
     try {
@@ -660,7 +661,7 @@ export default function PageBuilder() {
       run: () => {
         // Only while nothing else changed since: restoring `before` on top of
         // later edits would silently throw those away.
-        if (galleryRef.current !== after) {
+        if (latestGallery.current !== after) {
           notify('error', t.undoFailed);
           return;
         }
