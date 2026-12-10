@@ -37,8 +37,14 @@ vi.mock('@/lib/immich', () => ({
 }));
 
 import { GET } from '../route';
+import { getConfig } from '@/lib/config';
+import { isPublishedAsset } from '@/lib/publishedAssets';
+import { isAdminAuthenticated } from '@/lib/admin/auth';
 import { immich, ImmichUnavailableError } from '@/lib/immich';
 
+const mockGetConfig = getConfig as unknown as ReturnType<typeof vi.fn>;
+const mockIsPublished = isPublishedAsset as unknown as ReturnType<typeof vi.fn>;
+const mockIsAdmin = isAdminAuthenticated as unknown as ReturnType<typeof vi.fn>;
 const mockStreamVideo = immich.streamVideo as unknown as ReturnType<typeof vi.fn>;
 
 const BIG_FRAMES = cat(...new Array(200).fill(FRAMES));
@@ -82,6 +88,9 @@ const body = async (res: Response) => new Uint8Array(await res.arrayBuffer());
 beforeEach(() => {
   vi.clearAllMocks();
   clearPlaybackPlans();
+  mockGetConfig.mockReturnValue({ rateLimitRpm: 1000 });
+  mockIsPublished.mockResolvedValue(true);
+  mockIsAdmin.mockResolvedValue(false);
 });
 
 describe('GET /api/video/[id]', () => {
@@ -138,5 +147,83 @@ describe('GET /api/video/[id]', () => {
       });
     const res = await play();
     expect(res.status).toBe(503);
+  });
+
+  it('uses public immutable Cache-Control for unrestricted published videos', async () => {
+    serve(VIDEO);
+    const res = await play();
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+    expect(res.headers.get('Vary')).toBeNull();
+  });
+
+  it('uses private, no-store and Vary: Cookie when sitePassword is active', async () => {
+    mockGetConfig.mockReturnValue({ rateLimitRpm: 1000, sitePassword: 'secret' });
+    serve(VIDEO);
+    const res = await play();
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(res.headers.get('Vary')).toBe('Cookie');
+  });
+
+  it('uses private, no-store and Vary: Cookie for admin preview of unpublished videos', async () => {
+    mockIsPublished.mockResolvedValueOnce(false);
+    mockIsAdmin.mockResolvedValueOnce(true);
+    serve(VIDEO);
+    const res = await play();
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(res.headers.get('Vary')).toBe('Cookie');
+  });
+
+  it.each([null, '0', ''])(
+    'falls back to scrubLocationStream when 200 Content-Length is %j',
+    async (badLength) => {
+      mockStreamVideo.mockResolvedValueOnce({
+        stream: chunked(VIDEO, 500),
+        contentType: 'video/quicktime',
+        contentLength: badLength,
+        contentRange: null,
+        status: 200,
+      });
+      const res = await play();
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Content-Length')).toBeNull();
+      const out = await body(res);
+      expect(out).toEqual(await scrubLocation(VIDEO));
+      expect(contains(out, ascii(ISO6709))).toBe(false);
+    },
+  );
+
+  it('falls back to scrubLocationStream when upstream ignores ranged planning requests with 200 on start > 0', async () => {
+    mockStreamVideo.mockImplementation(async (_id: string, range?: string | null) => {
+      // Always returns full 200 ignoring Range header (start > 0 fails in rangeFetcher).
+      void range;
+      return {
+        stream: chunked(VIDEO, 500),
+        contentType: 'video/quicktime',
+        contentLength: String(VIDEO.length),
+        contentRange: null,
+        status: 200,
+      };
+    });
+    const res = await play();
+    expect(res.status).toBe(200);
+    const out = await body(res);
+    expect(out).toEqual(await scrubLocation(VIDEO));
+    expect(contains(out, ascii(ISO6709))).toBe(false);
+  });
+
+  it('returns 502 no-store when a 206 response lacks a valid Content-Range or upstream range fails', async () => {
+    mockStreamVideo.mockResolvedValueOnce({
+      stream: chunked(VIDEO, 500),
+      contentType: 'video/quicktime',
+      contentLength: '100',
+      contentRange: null,
+      status: 206,
+    });
+    const res = await play('bytes=100-199');
+    expect(res.status).toBe(502);
+    expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 });

@@ -4,7 +4,12 @@ import { GET } from '../[id]/route';
 import { encodeAssetId } from '@/lib/tokens';
 import { immich, ImmichUnavailableError } from '@/lib/immich';
 
-const published = vi.hoisted(() => ({ value: true, asked: [] as string[] }));
+const published = vi.hoisted(() => ({
+  value: true,
+  asked: [] as string[],
+  admin: false,
+  sitePassword: undefined as string | undefined,
+}));
 vi.mock('@/lib/publishedAssets', () => ({
   isPublishedAsset: async (id: string) => {
     published.asked.push(id);
@@ -12,8 +17,21 @@ vi.mock('@/lib/publishedAssets', () => ({
   },
 }));
 vi.mock('@/lib/admin/auth', () => ({
-  isAdminAuthenticated: async () => false,
+  isAdminAuthenticated: async () => published.admin,
 }));
+vi.mock('@/lib/auth', () => ({
+  siteLockResponse: () => null,
+}));
+vi.mock('@/lib/config', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/config')>('@/lib/config');
+  return {
+    ...actual,
+    getConfig: () => ({
+      ...actual.getConfig(),
+      sitePassword: published.sitePassword,
+    }),
+  };
+});
 
 vi.mock('@/lib/immich', async () => {
   const actual = await vi.importActual<typeof import('@/lib/immich')>('@/lib/immich');
@@ -50,6 +68,9 @@ function call(token: string, query = '', headers?: Record<string, string>) {
 describe('GET /api/image/[id]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    published.value = true;
+    published.admin = false;
+    published.sitePassword = undefined;
   });
 
   it('rejects a raw Immich UUID instead of an encoded token', async () => {
@@ -198,5 +219,48 @@ describe('GET /api/image/[id]', () => {
     expect(res.status).toBe(503);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(res.headers.get('Retry-After')).toBeTruthy();
+  });
+
+  describe('Cache-Control protection', () => {
+    it('serves public immutable headers for unrestricted published assets', async () => {
+      mockStream.mockResolvedValue(fakeBody('image/jpeg'));
+      const res = await call(encodeAssetId(ASSET_ID));
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
+      expect(res.headers.get('Vary')).toBeNull();
+    });
+
+    it('uses private, no-store and Vary: Cookie when sitePassword is active (200 and 304)', async () => {
+      published.sitePassword = 'secret';
+      mockStream.mockResolvedValue(fakeBody('image/jpeg'));
+      const token = encodeAssetId(ASSET_ID);
+      const res = await call(token);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(res.headers.get('Vary')).toBe('Cookie');
+
+      const etag = res.headers.get('ETag')!;
+      const notModified = await call(token, '', { 'if-none-match': etag });
+      expect(notModified.status).toBe(304);
+      expect(notModified.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(notModified.headers.get('Vary')).toBe('Cookie');
+    });
+
+    it('uses private, no-store and Vary: Cookie for admin previews of unpublished assets (200 and 304)', async () => {
+      published.value = false;
+      published.admin = true;
+      mockStream.mockResolvedValue(fakeBody('image/jpeg'));
+      const token = encodeAssetId(ASSET_ID);
+      const res = await call(token);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(res.headers.get('Vary')).toBe('Cookie');
+
+      const etag = res.headers.get('ETag')!;
+      const notModified = await call(token, '', { 'if-none-match': etag });
+      expect(notModified.status).toBe(304);
+      expect(notModified.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(notModified.headers.get('Vary')).toBe('Cookie');
+    });
   });
 });
