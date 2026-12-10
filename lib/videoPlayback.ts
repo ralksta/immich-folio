@@ -109,7 +109,14 @@ export async function planPlayback(fetchRange: RangeFetcher): Promise<PlanResult
         return { ok: false, reason: `${type} box could not be read` };
       }
       const scrubbed = box.bytes.slice();
-      new Mp4LocationScrubber(pos).advance(scrubbed, pos, true);
+      const scrubber = new Mp4LocationScrubber(pos);
+      scrubber.advance(scrubbed, pos, true);
+      if (scrubber.timedMetadataTracks.size > 0) {
+        return {
+          ok: false,
+          reason: `timed GPS metadata track (${[...scrubber.timedMetadataTracks].join(', ')}) cannot be scrubbed`,
+        };
+      }
       patches.push(...diff(box.bytes, scrubbed, pos));
       if (type === 'moov') sawMoov = true;
     }

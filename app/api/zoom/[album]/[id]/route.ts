@@ -157,8 +157,8 @@ export async function GET(
     );
     return notFound();
   }
-  if (scrubbed.format === 'passthrough') {
-    // Labelled JPEG/AVIF, but not a file the scrubber knows how to clean.
+  if (scrubbed.format !== 'jpeg' && scrubbed.format !== 'heif') {
+    // Labelled JPEG/AVIF, but not a JPEG or HEIF-family file.
     await scrubbed.stream.cancel().catch(() => {});
     console.warn(`[Zoom] Refused ${assetId}: not a JPEG or HEIF-family file.`);
     return notFound();
