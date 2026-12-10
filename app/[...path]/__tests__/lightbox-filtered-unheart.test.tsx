@@ -53,7 +53,7 @@ async function openFilteredLightboxOn(n: number) {
   render(<PhotoGrid assets={ASSETS} proofing albumName="Wedding" />);
   fireEvent.click(await screen.findByRole('button', { name: /selected/i }));
   fireEvent.click(screen.getByLabelText(`View photo ${n}`));
-  return screen.getByRole('dialog');
+  return screen.findByRole('dialog');
 }
 
 const shownPhoto = (dialog: HTMLElement) =>

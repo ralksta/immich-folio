@@ -76,7 +76,7 @@ describe('the subpage preview', () => {
 
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(grid?.style.getPropertyValue('--subpage-columns')).toBe('4');
-    expect(container.textContent).toContain('2 Alben');
+    await waitFor(() => expect(container.textContent).toContain('2 Alben'));
   });
 });
 

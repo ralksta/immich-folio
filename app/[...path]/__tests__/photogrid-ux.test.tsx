@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 describe('PhotoGrid lightbox history and proofing semantics', () => {
-  it('pops its pushed history entry via history.back() on close instead of pushing again', () => {
+  it('pops its pushed history entry via history.back() on close instead of pushing again', async () => {
     const pushSpy = vi.spyOn(window.history, 'pushState');
     const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {
       window.history.replaceState(null, '', '/gallery');
@@ -51,7 +51,7 @@ describe('PhotoGrid lightbox history and proofing semantics', () => {
     render(<PhotoGrid assets={ASSETS} />);
 
     fireEvent.click(screen.getByLabelText('View photo 1'));
-    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(pushSpy).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByLabelText('Close'));
@@ -60,13 +60,13 @@ describe('PhotoGrid lightbox history and proofing semantics', () => {
     expect(backSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('replaces the URL without calling history.back() when closing a deep-linked lightbox', () => {
+  it('replaces the URL without calling history.back() when closing a deep-linked lightbox', async () => {
     window.history.replaceState(null, '', '/gallery?photo=a2');
     const backSpy = vi.spyOn(window.history, 'back');
     const replaceSpy = vi.spyOn(window.history, 'replaceState');
 
     render(<PhotoGrid assets={ASSETS} />);
-    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
 
     fireEvent.click(screen.getByLabelText('Close'));
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { buildCoverGridVars } from '@/lib/config/schema';
-import { dictionaryFor } from '@/lib/i18n';
+import { resolveLocale } from '@/lib/i18n/locales';
+import { useLoadedDictionary } from '@/components/I18nProvider';
 import type { AlbumEntry, ImmichAlbumInfo, Subpage } from './types';
 import { useAdminDictionary } from '../AdminI18n';
 import { useAdminFetch } from '../useAdminFetch';
@@ -72,7 +73,7 @@ export default function SubpagePreview({ sp, immichAlbums, index }: SubpagePrevi
   );
   const siteColumns = settings.data?.settings?.grid?.columns ?? DEFAULT_GRID_COLUMNS;
 
-  const t = dictionaryFor(settings.data?.settings?.lang);
+  const t = useLoadedDictionary(resolveLocale(settings.data?.settings?.lang));
   // Only the two keys the cover grid reads; see buildCoverGridVars().
   const gridStyle = buildCoverGridVars(
     { columns: sp.coverGrid?.columns, gap: sp.coverGrid?.gap },

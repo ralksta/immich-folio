@@ -13,8 +13,14 @@
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
-import { Lightbox, type LightboxWatermark } from '@/components/Lightbox';
+import dynamic from 'next/dynamic';
+import type { LightboxWatermark } from '@/components/Lightbox';
 import { IconHeart } from '@/components/Icons';
+
+const Lightbox = dynamic(
+  () => import('@/components/Lightbox').then((m) => ({ default: m.Lightbox })),
+  { ssr: false },
+);
 import { FadeIn } from '@/components/FadeIn';
 import type { ProofSessionInit } from '@/components/ProofingContext';
 import { useProofing } from '@/components/useProofing';
@@ -285,6 +291,8 @@ function PhotoGridInner({
       // from the stylesheet, so it takes no aspect ratio of its own here.
       const featured = layout === 'showcase' && index === 0;
 
+      const isPriority = layout === 'showcase' ? index === 0 : index < 4;
+
       return (
         <FadeIn
           key={asset.id}
@@ -322,7 +330,7 @@ function PhotoGridInner({
                   alt={asset.caption ?? ''}
                   fill
                   sizes="(max-width: 600px) 50vw, (max-width: 1000px) 33vw, 25vw"
-                  loading={index < 6 ? 'eager' : 'lazy'}
+                  {...(isPriority ? { priority: true } : { loading: index < 6 ? 'eager' : 'lazy' })}
                   {...(asset.blurDataURL
                     ? { placeholder: 'blur' as const, blurDataURL: asset.blurDataURL }
                     : {})}
@@ -373,16 +381,12 @@ function PhotoGridInner({
                   padding: 0,
                 }}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="24"
-                  height="24"
+                <IconHeart
+                  size={24}
                   fill={isFav ? 'currentColor' : 'none'}
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
-                </svg>
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               </button>
             )}
           </div>

@@ -17,7 +17,7 @@ afterEach(() => cleanup());
 describe('LeafletMap control labels', () => {
   it('takes the zoom button and credit titles from the dictionary', async () => {
     const { container } = render(
-      <I18nProvider locale="de">
+      <I18nProvider locale="de" dictionary={de}>
         <LeafletMap markers={[]} />
       </I18nProvider>,
     );
@@ -52,7 +52,7 @@ describe('localizedLeafletPrefix', () => {
 describe('LeafletMap marker names', () => {
   it('names a marker by its label, not by the count it shows', async () => {
     const { container } = render(
-      <I18nProvider locale="de">
+      <I18nProvider locale="de" dictionary={de}>
         <LeafletMap
           markers={[
             {
@@ -131,7 +131,7 @@ describe('LeafletMap tiles', () => {
   describe('embedded map gesture handling (#902)', () => {
     it('shows two-finger hint overlay on one-finger touch when embedded', async () => {
       const { container } = render(
-        <I18nProvider locale="de">
+        <I18nProvider locale="de" dictionary={de}>
           <LeafletMap markers={[]} embedded />
         </I18nProvider>,
       );
@@ -160,7 +160,7 @@ describe('LeafletMap tiles', () => {
 
     it('does not show hint overlay when not embedded', async () => {
       const { container } = render(
-        <I18nProvider locale="de">
+        <I18nProvider locale="de" dictionary={de}>
           <LeafletMap markers={[]} embedded={false} />
         </I18nProvider>,
       );

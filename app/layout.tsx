@@ -25,7 +25,7 @@ import { THEME_INIT_SCRIPT } from '@/lib/themeScript';
 import { DevToolbarLoader } from '@/components/DevToolbarLoader';
 import AssetProtection from '@/components/AssetProtection';
 import AnalyticsTracker from '@/components/AnalyticsTracker';
-import { I18nProvider } from '@/components/I18nProvider';
+import { LocaleI18nProvider } from '@/components/i18n/LocaleI18nProvider';
 import { resolveLocale, getDictionary } from '@/lib/i18n';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -184,7 +184,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="stylesheet" href={fontsUrl} />
       </head>
       <body>
-        <I18nProvider locale={locale}>
+        <LocaleI18nProvider locale={locale}>
           {siteGated || isAdmin ? (
             children
           ) : (
@@ -218,7 +218,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {process.env.NODE_ENV === 'development' && <DevToolbarLoader />}
             </>
           )}
-        </I18nProvider>
+        </LocaleI18nProvider>
       </body>
     </html>
   );
