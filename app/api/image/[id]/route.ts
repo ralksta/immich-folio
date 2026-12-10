@@ -2,7 +2,7 @@
  * Image proxy route — serves Immich assets to the browser
  * without exposing the Immich server or API key.
  *
- * Usage: GET /api/image/:token?size=thumbnail|preview|original
+ * Usage: GET /api/image/:token?size=thumbnail|preview
  *        GET /api/image/:token?size=preview&w=1440  (next/image loader, lib/imageSize.ts)
  * The :token is an encoded asset ID (not a raw UUID).
  */
@@ -16,30 +16,23 @@ import { decodeAssetId } from '@/lib/tokens';
 import { getConfig } from '@/lib/config';
 import { checkRateLimit, getClientIp, retryAfterSeconds } from '@/lib/rate-limit';
 import { siteLockResponse } from '@/lib/auth';
-import { blankRanges, findMetadataRanges } from '@/lib/metadataStrip';
 
 /**
- * Bumping this changes every original's ETag, so a revalidating cache fetches
- * the stripped bytes instead of replaying a pre-fix copy. Browsers hold these
- * URLs as `immutable` and will not revalidate at all, so a real rollout also
- * needs IMAGE_CACHE_VERSION bumped — that changes the URL itself.
+ * Bumping this changes every rendition's ETag, so a revalidating cache fetches
+ * fresh bytes instead of replaying a pre-fix copy. Browsers hold these URLs as
+ * `immutable` and will not revalidate at all, so a real rollout also needs
+ * IMAGE_CACHE_VERSION bumped — that changes the URL itself.
  */
 const STRIP_VERSION = 's1';
-
-/**
- * Originals are buffered whole so their metadata can be blanked before a single
- * byte reaches the client. Anything larger is not worth holding in memory; those
- * fall back to the preview rendition, which Immich generates without EXIF.
- */
-const MAX_STRIP_BYTES = 64 * 1024 * 1024;
 
 /** The shape of lib/urls.ts editMarker(): a base-36 timestamp. */
 const EDIT_MARKER = /^[0-9a-z]{1,16}$/;
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const config = getConfig();
   // ── Rate limiting ──────────────────────────────────
   const ip = getClientIp(request);
-  const { success, remaining, resetAt } = checkRateLimit(`image:${ip}`, getConfig().rateLimitRpm);
+  const { success, remaining, resetAt } = checkRateLimit(`image:${ip}`, config.rateLimitRpm);
 
   if (!success) {
     const retryAfter = retryAfterSeconds(resetAt);
@@ -77,12 +70,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // Only what the site currently shows (GHSA-gfh4-6275-9gqv): a token stays
   // decodable forever, so an unpublished album or a revoked proofing link
   // would otherwise keep serving. Signed-in admins pass for previews.
-  if (!(await isPublishedAsset(assetId)) && !(await isAdminAuthenticated())) {
+  const published = await isPublishedAsset(assetId);
+  if (!published && !(await isAdminAuthenticated())) {
     return NextResponse.json(
       { error: 'Not found' },
       { status: 404, headers: { 'Cache-Control': 'no-store' } },
     );
   }
+
+  const isPrivate = Boolean(config.sitePassword) || !published;
+  const cacheHeaders: Record<string, string> = isPrivate
+    ? { 'Cache-Control': 'private, no-store', Vary: 'Cookie' }
+    : { 'Cache-Control': 'public, max-age=31536000, immutable' };
 
   const size = resolveImageSize(
     request.nextUrl.searchParams.get('size'),
@@ -114,7 +113,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       status: 304,
       headers: {
         ETag: etag,
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        ...cacheHeaders,
         'X-RateLimit-Remaining': String(remaining),
       },
     });
@@ -156,72 +155,16 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     contentType = 'application/octet-stream';
   }
 
-  // ── Metadaten aus Originalen entfernen ─────────────
-  // Das Asset-Token autorisiert das Bild, nicht die Groesse: ein aus dem
-  // oeffentlichen HTML gelesenes Thumbnail-Token plus ?size=original lieferte
-  // bis hierher die unveraenderte Datei — mitsamt GPS. app/api/exif haelt
-  // Koordinaten bewusst zurueck, und /api/map quantisiert sie; dieser Pfad ging
-  // an beidem vorbei. Nur die Metadaten-Bytes werden genullt, die Bilddaten
-  // bleiben bitgenau erhalten — deshalb kostet das keine Qualitaet.
-  let body: BodyInit = result.stream;
-  // Gesetzt, sobald wir gestrippte Bytes ausliefern — der Wert ist dann die
-  // maßgebliche Content-Length.
-  let strippedLength: number | null = null;
-  if (size === 'original') {
-    const declaredLength = result.contentLength ? parseInt(result.contentLength, 10) : NaN;
-    const zuGross = Number.isFinite(declaredLength) && declaredLength > MAX_STRIP_BYTES;
-
-    const raw = zuGross ? null : new Uint8Array(await new Response(result.stream).arrayBuffer());
-    const ranges =
-      raw && raw.length <= MAX_STRIP_BYTES ? findMetadataRanges(raw, contentType) : null;
-
-    if (raw && ranges) {
-      const blanked = blankRanges(raw, ranges);
-      strippedLength = blanked.byteLength;
-      // ArrayBuffer statt Uint8Array: nur der ist ein gueltiger BodyInit. Die
-      // Zusicherung ist sicher — die Bytes stammen aus Response.arrayBuffer(),
-      // also nie aus einem SharedArrayBuffer, den ArrayBufferLike mit einschliesst.
-      body = blanked.buffer.slice(
-        blanked.byteOffset,
-        blanked.byteOffset + blanked.byteLength,
-      ) as ArrayBuffer;
-    } else {
-      // Unbekanntes Format, kaputter Container oder zu gross: lieber die
-      // Vorschau ausliefern als ein Original, dessen Metadaten wir nicht
-      // sicher finden. Stillschweigend durchreichen war genau der Fehler.
-      console.warn(
-        `[Image API] Original von ${assetId} (${contentType}) nicht strippbar — liefere Preview.`,
-      );
-      const preview = await immich.streamAsset(assetId, 'preview', true);
-      if (!preview) {
-        return NextResponse.json(
-          { error: 'Asset not found' },
-          { status: 404, headers: { 'Cache-Control': 'no-store' } },
-        );
-      }
-      body = preview.stream;
-      contentType = preview.contentType.toLowerCase().startsWith('image/')
-        ? preview.contentType
-        : 'image/jpeg';
-      result = { ...preview, contentLength: preview.contentLength };
-    }
-  }
-
   const headers: Record<string, string> = {
     'Content-Type': contentType,
-    // Images are immutable once uploaded to Immich — cache aggressively
-    'Cache-Control': 'public, max-age=31536000, immutable',
+    ...cacheHeaders,
     ETag: etag,
     'X-RateLimit-Remaining': String(remaining),
   };
 
-  // Das Nullen ist laengentreu, der Wert bleibt also gueltig; beim
-  // Preview-Fallback stammt er vom Preview-Abruf.
-  if (strippedLength !== null) {
-    headers['Content-Length'] = String(strippedLength);
-  } else if (result.contentLength) {
+  if (result.contentLength) {
     headers['Content-Length'] = result.contentLength;
   }
 
-  return new NextResponse(body, { headers });
+  return new NextResponse(result.stream, { headers });
 }

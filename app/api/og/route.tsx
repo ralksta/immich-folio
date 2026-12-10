@@ -86,7 +86,8 @@ const OG_RPM = 30;
 
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request);
-  const { theme, siteTitle, authSecret } = getConfig();
+  const { theme, siteTitle, authSecret, sitePassword } = getConfig();
+  const isPrivate = Boolean(sitePassword);
 
   const { success, resetAt } = checkRateLimit(`og:${ip}`, OG_RPM);
   if (!success) {
@@ -213,9 +214,9 @@ export async function GET(request: NextRequest) {
             {
               width: 1200,
               height: 630,
-              headers: {
-                'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
-              },
+              headers: isPrivate
+                ? { 'Cache-Control': 'private, no-store', Vary: 'Cookie' }
+                : { 'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400' },
             },
           );
         }
@@ -329,9 +330,9 @@ export async function GET(request: NextRequest) {
     {
       width: 1200,
       height: 630,
-      headers: {
-        'Cache-Control': 'public, max-age=86400, s-maxage=86400',
-      },
+      headers: isPrivate
+        ? { 'Cache-Control': 'private, no-store', Vary: 'Cookie' }
+        : { 'Cache-Control': 'public, max-age=86400, s-maxage=86400' },
     },
   );
 }

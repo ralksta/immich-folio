@@ -17,12 +17,25 @@ import { decodeAssetId } from '@/lib/tokens';
 import { getConfig } from '@/lib/config';
 import { checkRateLimit, getClientIp, retryAfterSeconds } from '@/lib/rate-limit';
 import { siteLockResponse } from '@/lib/auth';
+import { scrubLocationStream } from '@/lib/locationScrub';
 import {
   parseContentRange,
   patchStream,
   playbackPlan,
   type RangeFetcher,
 } from '@/lib/videoPlayback';
+
+class UpstreamRangeError extends Error {}
+
+/** Strict positive Content-Length parser: rejects null, empty, 0, and non-integers. */
+function parseContentLength(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const n = Number(trimmed);
+  if (!Number.isSafeInteger(n) || n <= 0) return null;
+  return n;
+}
 
 /** The first `n` bytes of a stream; the rest is cancelled. */
 async function readUpTo(stream: ReadableStream<Uint8Array>, n: number): Promise<Uint8Array> {
@@ -55,23 +68,26 @@ function rangeFetcher(assetId: string): RangeFetcher {
     const res = await immich.streamVideo(assetId, `bytes=${start}-${end}`);
     if (!res) return null;
     const range = parseContentRange(res.contentRange);
-    if (res.status === 206 && range?.start === start) {
+    if (res.status === 206 && range?.start === start && range.total > 0) {
       return { bytes: await readUpTo(res.stream, end - start + 1), total: range.total };
     }
-    // A 200 is the whole file. That only works for a read from the start.
-    const total = Number(res.contentLength);
-    if (res.status === 200 && start === 0 && Number.isFinite(total)) {
+    // A 200 is the whole file. That only works for a read from the start with a valid Content-Length.
+    const total = parseContentLength(res.contentLength);
+    if (res.status === 200 && start === 0 && total !== null) {
       return { bytes: await readUpTo(res.stream, end + 1), total };
     }
     await res.stream.cancel().catch(() => {});
-    throw new Error(`Immich did not answer the range ${start}-${end} for video ${assetId}`);
+    throw new UpstreamRangeError(
+      `Immich did not answer the range ${start}-${end} for video ${assetId}`,
+    );
   };
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const config = getConfig();
   // ── Rate limiting ──────────────────────────────────
   const ip = getClientIp(request);
-  const { success, remaining, resetAt } = checkRateLimit(`video:${ip}`, getConfig().rateLimitRpm);
+  const { success, remaining, resetAt } = checkRateLimit(`video:${ip}`, config.rateLimitRpm);
 
   if (!success) {
     const retryAfter = retryAfterSeconds(resetAt);
@@ -102,12 +118,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // Only what the site currently shows (GHSA-gfh4-6275-9gqv): a token stays
   // decodable forever, so an unpublished album or a revoked proofing link
   // would otherwise keep serving. Signed-in admins pass for previews.
-  if (!(await isPublishedAsset(assetId)) && !(await isAdminAuthenticated())) {
+  const published = await isPublishedAsset(assetId);
+  if (!published && !(await isAdminAuthenticated())) {
     return NextResponse.json(
       { error: 'Not found' },
       { status: 404, headers: { 'Cache-Control': 'no-store' } },
     );
   }
+
+  const isPrivate = Boolean(config.sitePassword) || !published;
+  const cacheHeaders: Record<string, string> = isPrivate
+    ? { 'Cache-Control': 'private, no-store', Vary: 'Cookie' }
+    : { 'Cache-Control': 'public, max-age=31536000, immutable' };
 
   // Forward Range header from browser (needed for <video> seeking)
   const rangeHeader = request.headers.get('range');
@@ -136,27 +158,87 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     );
   }
 
+  let contentType = result.contentType.toLowerCase();
+  if (!contentType.startsWith('video/') && !contentType.startsWith('audio/')) {
+    contentType = 'application/octet-stream';
+  }
+
+  const validContentLength = parseContentLength(result.contentLength);
+  const baseHeaders: Record<string, string> = {
+    'Content-Type': contentType,
+    ...cacheHeaders,
+    'Accept-Ranges': 'bytes',
+    'X-RateLimit-Remaining': String(remaining),
+  };
+  if (validContentLength !== null) {
+    baseHeaders['Content-Length'] = String(validContentLength);
+  }
+  if (result.contentRange) {
+    baseHeaders['Content-Range'] = result.contentRange;
+  }
+
+  // Streaming fallback for full 200 responses when upstream lacks Content-Length
+  // or does not honour ranged sub-reads during playback planning.
+  const serveStreamFallback = async (): Promise<NextResponse> => {
+    try {
+      const scrubbed = await scrubLocationStream(result.stream as ReadableStream<Uint8Array>);
+      if (!scrubbed.ok) {
+        return NextResponse.json(
+          { error: 'Upstream video response could not be scrubbed' },
+          { status: 502, headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
+      return new NextResponse(scrubbed.stream, { status: 200, headers: baseHeaders });
+    } catch {
+      return NextResponse.json(
+        { error: 'Upstream video response could not be scrubbed' },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+  };
+
   // Location out of what is played (lib/videoPlayback.ts): Immich's playback
   // file is the original whenever it did not transcode, and an original
   // keeps where it was recorded. The edits are planned once per video and
   // applied to whichever range this response carries.
-  const served =
-    result.status === 206
-      ? parseContentRange(result.contentRange)
-      : { start: 0, total: Number(result.contentLength) };
+  let served: { start: number; total: number } | null = null;
+  if (result.status === 206) {
+    const parsedRange = parseContentRange(result.contentRange);
+    if (parsedRange && parsedRange.total > 0) served = parsedRange;
+  } else if (validContentLength !== null) {
+    served = { start: 0, total: validContentLength };
+  }
+
+  if (!served) {
+    if (result.status === 200) return serveStreamFallback();
+    await result.stream.cancel().catch(() => {});
+    return NextResponse.json(
+      { error: 'Invalid upstream range response' },
+      { status: 502, headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+
   let planned;
   try {
-    if (!served || !Number.isFinite(served.total)) throw new Error('unknown video length');
     planned = await playbackPlan(assetId, served.total, rangeFetcher(assetId));
   } catch (error) {
-    await result.stream.cancel().catch(() => {});
     if (error instanceof ImmichUnavailableError) {
+      await result.stream.cancel().catch(() => {});
       console.error(`[Video API] Immich unavailable for ${assetId}:`, error.message);
       return NextResponse.json(
         { error: 'Immich is currently unavailable' },
         { status: 503, headers: { 'Retry-After': '30', 'Cache-Control': 'no-store' } },
       );
     }
+    if (error instanceof UpstreamRangeError) {
+      if (result.status === 200) return serveStreamFallback();
+      await result.stream.cancel().catch(() => {});
+      return NextResponse.json(
+        { error: 'Upstream range request failed' },
+        { status: 502, headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    await result.stream.cancel().catch(() => {});
     planned = {
       ok: false as const,
       reason: error instanceof Error ? error.message : String(error),
@@ -172,30 +254,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       { status: 404, headers: { 'Cache-Control': 'no-store' } },
     );
   }
-  const body = patchStream(result.stream, served!.start, planned.plan.patches);
-
-  let contentType = result.contentType.toLowerCase();
-  if (!contentType.startsWith('video/') && !contentType.startsWith('audio/')) {
-    contentType = 'application/octet-stream';
-  }
-
-  const headers: Record<string, string> = {
-    'Content-Type': contentType,
-    // Videos are immutable once uploaded — cache aggressively
-    'Cache-Control': 'public, max-age=31536000, immutable',
-    'Accept-Ranges': 'bytes',
-    'X-RateLimit-Remaining': String(remaining),
-  };
-
-  if (result.contentLength) {
-    headers['Content-Length'] = result.contentLength;
-  }
-  if (result.contentRange) {
-    headers['Content-Range'] = result.contentRange;
-  }
+  const body = patchStream(result.stream, served.start, planned.plan.patches);
 
   return new NextResponse(body, {
     status: result.status,
-    headers,
+    headers: baseHeaders,
   });
 }
