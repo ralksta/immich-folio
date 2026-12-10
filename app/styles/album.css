@@ -106,6 +106,32 @@
   white-space: nowrap;
 }
 
+.album-nav__thumb {
+  position: relative;
+  width: 68px;
+  height: 46px;
+  border-radius: var(--radius-sm, 4px);
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-secondary);
+}
+
+.album-nav__thumb img {
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+
+.album-nav__link:hover .album-nav__thumb img {
+  transform: scale(1.05);
+}
+
+@media (max-width: 520px) {
+  .album-nav__thumb {
+    display: none;
+  }
+}
+
 @media (max-width: 600px) {
   .album-nav {
     margin: 48px auto 64px;

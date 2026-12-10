@@ -128,6 +128,15 @@
   object-fit: cover;
 }
 
+.journal-admin-card-cover-fallback {
+  width: 100%;
+  height: 100%;
+  background-image: url('../../../assets/journal-cover-fallback-dark.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
 .journal-admin-card-body {
   padding: 1.25rem;
   display: flex;
@@ -386,8 +395,8 @@
 .journal-template-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 0.5rem;
-  max-height: 260px;
+  gap: 0.65rem;
+  max-height: 360px;
   overflow-y: auto;
   padding: 2px;
 }
@@ -395,10 +404,10 @@
 .journal-template-card {
   display: flex;
   flex-direction: column;
-  gap: 2px;
   align-items: flex-start;
   text-align: left;
-  padding: 0.55rem 0.7rem;
+  padding: 0;
+  overflow: hidden;
   background: var(--admin-bg-input, #161616);
   /* <button> does not inherit color or font from its parent — without these
      the cards render in the UA default, black on the dark admin surface. */
@@ -418,6 +427,60 @@
   border-color: var(--admin-accent, #6366f1);
 }
 
+.journal-template-card-thumb {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  background-color: #111;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border-bottom: 1px solid var(--admin-border, rgba(255, 255, 255, 0.08));
+}
+
+.journal-template-card-thumb--blank {
+  background-image: url('../../../assets/journal-empty-dark.webp');
+}
+
+.journal-template-card-thumb--wedding {
+  background-image: url('../../../assets/tpl-wedding.webp');
+}
+
+.journal-template-card-thumb--hiking {
+  background-image: url('../../../assets/tpl-hiking.webp');
+}
+
+.journal-template-card-thumb--travel {
+  background-image: url('../../../assets/tpl-travel.webp');
+}
+
+.journal-template-card-thumb--birthday {
+  background-image: url('../../../assets/tpl-birthday.webp');
+}
+
+.journal-template-card-thumb--portrait-session {
+  background-image: url('../../../assets/tpl-portrait-session.webp');
+}
+
+.journal-template-card-thumb--behind-the-scenes {
+  background-image: url('../../../assets/tpl-behind-the-scenes.webp');
+}
+
+.journal-template-card-thumb--pets {
+  background-image: url('../../../assets/tpl-pets.webp');
+}
+
+.journal-template-card-thumb--new-series {
+  background-image: url('../../../assets/tpl-new-series.webp');
+}
+
+.journal-template-card-body {
+  padding: 0.55rem 0.7rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+}
+
 .journal-template-card-name {
   font-size: 0.85rem;
   font-weight: 600;
@@ -426,6 +489,25 @@
 .journal-template-card-desc {
   font-size: 0.75rem;
   opacity: 0.65;
+}
+
+.journal-template-card-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.35rem;
+}
+
+.journal-template-card-pill {
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--admin-border, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.04);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--admin-text-secondary, #a0a0a0);
 }
 
 .journal-create-tabs {

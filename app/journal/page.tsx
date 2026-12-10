@@ -11,7 +11,6 @@ import { immich } from '@/lib/immich';
 import { imageUrl, assetPlaceholder } from '@/lib/urls';
 import { ogImageUrl } from '@/lib/ogImage';
 import { BackLink } from '@/components/BackLink';
-import { IconBook } from '@/components/Icons';
 import { getServerDictionary } from '@/lib/i18n/server';
 import './journal.css';
 
@@ -114,12 +113,17 @@ export default async function JournalIndexPage() {
         </div>
       ) : (
         <div className="journal-grid">
-          {enrichedEntries.map((entry) => {
+          {enrichedEntries.map((entry, index) => {
             const dateStr = formatJournalDate(entry.frontmatter.date, t.dateLocale);
             const dateTime = journalDateTime(entry.frontmatter.date);
+            const isFeatured = index === 0;
 
             return (
-              <Link key={entry.slug} href={`/journal/${entry.slug}`} className="journal-card">
+              <Link
+                key={entry.slug}
+                href={`/journal/${entry.slug}`}
+                className={isFeatured ? 'journal-card journal-card--featured' : 'journal-card'}
+              >
                 <div
                   className="journal-card__cover"
                   style={{
@@ -131,14 +135,16 @@ export default async function JournalIndexPage() {
                       src={entry.coverUrl}
                       alt={entry.frontmatter.title || entry.slug}
                       fill
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 380px"
+                      sizes={
+                        isFeatured
+                          ? '(max-width: 900px) 100vw, 680px'
+                          : '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 380px'
+                      }
                       placeholder={entry.blurDataURL ? 'blur' : 'empty'}
                       blurDataURL={entry.blurDataURL}
                     />
                   ) : (
-                    <div className="journal-card__cover-empty">
-                      <IconBook size={32} aria-hidden="true" />
-                    </div>
+                    <div className="journal-card__cover-empty" aria-hidden="true" />
                   )}
                 </div>
 

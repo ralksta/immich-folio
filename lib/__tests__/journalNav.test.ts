@@ -48,4 +48,16 @@ describe('journalNeighbours', () => {
       title: 'untitled-entry',
     });
   });
+
+  it('preserves coverUrl when provided and omits it when absent', () => {
+    const list = [
+      { slug: 'a', title: 'A', coverUrl: '/api/image/tok-a?size=thumbnail' },
+      { slug: 'b', title: 'B' },
+      { slug: 'c', title: 'C' },
+    ];
+    expect(journalNeighbours(list, 'b')).toEqual({
+      prev: { href: '/journal/a', title: 'A', coverUrl: '/api/image/tok-a?size=thumbnail' },
+      next: { href: '/journal/c', title: 'C' },
+    });
+  });
 });

@@ -12,6 +12,7 @@ import { imageUrl } from '@/lib/urls';
 import { immich } from '@/lib/immich';
 import { EssayView } from '@/app/[...path]/EssayView';
 import { JournalNav } from '@/components/JournalNav';
+import { JournalReadingProgress } from '@/components/JournalReadingProgress';
 import PasswordGate from '@/components/PasswordGate';
 import { BackLink } from '@/components/BackLink';
 import { getServerDictionary } from '@/lib/i18n/server';
@@ -139,10 +140,44 @@ export default async function JournalDetailPage({ params }: JournalDetailPagePro
         if (!e.frontmatter.password) return true;
         return isAuthenticated(e.slug, (name) => journalCookies.get(name)?.value, 'journal');
       });
-  const nav = journalNeighbours(
+  const baseNav = journalNeighbours(
     visibleEntries.map((e) => ({ slug: e.slug, title: e.frontmatter.title || e.slug })),
     slug,
   );
+
+  const resolveNavCoverUrl = async (href?: string): Promise<string | undefined> => {
+    if (!href) return undefined;
+    const targetSlug = href.replace(/^\/journal\//, '');
+    const target = visibleEntries.find((e) => e.slug === targetSlug);
+    if (!target) return undefined;
+
+    let coverId = target.frontmatter.coverAssetId || target.fallbackCoverAssetId;
+    if (!coverId && target.firstAlbumId) {
+      try {
+        const rawAssets = await immich.getAlbumAssetsRaw(target.firstAlbumId);
+        coverId = rawAssets[target.firstAlbumSkip ?? 0]?.id;
+      } catch {
+        // ignore failed album fetch
+      }
+    }
+    if (!coverId) return undefined;
+    const asset = await immich.getAssetInfo(coverId).catch(() => null);
+    return imageUrl(asset ?? coverId, 'thumbnail');
+  };
+
+  const [prevCoverUrl, nextCoverUrl] = await Promise.all([
+    resolveNavCoverUrl(baseNav.prev?.href),
+    resolveNavCoverUrl(baseNav.next?.href),
+  ]);
+
+  const nav = {
+    ...(baseNav.prev
+      ? { prev: { ...baseNav.prev, ...(prevCoverUrl ? { coverUrl: prevCoverUrl } : {}) } }
+      : {}),
+    ...(baseNav.next
+      ? { next: { ...baseNav.next, ...(nextCoverUrl ? { coverUrl: nextCoverUrl } : {}) } }
+      : {}),
+  };
 
   const config = getConfig();
   const { essay, images, coverToken } = await buildEssayPayload(authoredBlocks, {
@@ -169,6 +204,7 @@ export default async function JournalDetailPage({ params }: JournalDetailPagePro
 
   return (
     <div style={{ paddingTop: '2rem' }}>
+      <JournalReadingProgress />
       <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 1.5rem 1rem' }}>
         <BackLink href="/journal" label={getServerDictionary().common.backToJournal} />
         {/* Only an admin gets this far with a draft. The index marks it; the
@@ -190,6 +226,11 @@ export default async function JournalDetailPage({ params }: JournalDetailPagePro
           ? { mapTiles: config.mapTiles }
           : {})}
       />
+      <div className="journal-endmark" aria-hidden="true">
+        <span className="journal-endmark__rule" />
+        <span className="journal-endmark__dot" />
+        <span className="journal-endmark__rule" />
+      </div>
       <JournalNav {...nav} />
     </div>
   );

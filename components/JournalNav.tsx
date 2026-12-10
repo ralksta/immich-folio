@@ -6,6 +6,7 @@
  * entry keeps its quiet ending.
  */
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { getServerDictionary } from '@/lib/i18n/server';
 import type { JournalNavPair } from '@/lib/journalNav';
@@ -39,6 +40,11 @@ export function JournalNav({ prev, next }: JournalNavPair) {
           aria-label={t.common.prevEntryAria(prev.title)}
         >
           <Chevron direction="prev" />
+          {prev.coverUrl && (
+            <span className="album-nav__thumb" aria-hidden="true">
+              <Image src={prev.coverUrl} alt="" fill sizes="72px" />
+            </span>
+          )}
           <span className="album-nav__text">
             <span className="album-nav__kicker">{t.common.prevEntry}</span>
             <span className="album-nav__name">{prev.title}</span>
@@ -58,6 +64,11 @@ export function JournalNav({ prev, next }: JournalNavPair) {
             <span className="album-nav__kicker">{t.common.nextEntry}</span>
             <span className="album-nav__name">{next.title}</span>
           </span>
+          {next.coverUrl && (
+            <span className="album-nav__thumb" aria-hidden="true">
+              <Image src={next.coverUrl} alt="" fill sizes="72px" />
+            </span>
+          )}
           <Chevron direction="next" />
         </Link>
       )}
