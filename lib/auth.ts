@@ -327,15 +327,15 @@ export async function authenticate(
 }
 
 /**
- * Check if the request has a valid auth cookie for the given subpage or album.
- * Works with the cookies() API from Next.js server components.
+ * Verify a session cookie against a known password secret (used both by
+ * `isAuthenticated()` and callers that already parsed frontmatter).
  */
-export function isAuthenticated(
+export function isAuthenticatedWithPassword(
   key: string,
+  storedPassword: string | undefined,
   getCookie: (name: string) => string | undefined,
   type: ProtectedType = 'subpage',
 ): boolean {
-  const storedPassword = findPassword(key, type);
   if (!storedPassword) return true; // not protected
 
   const cookie = getCookie(cookieName(key, type));
@@ -359,6 +359,18 @@ export function isAuthenticated(
   } catch {
     return false;
   }
+}
+
+/**
+ * Check if the request has a valid auth cookie for the given subpage or album.
+ * Works with the cookies() API from Next.js server components.
+ */
+export function isAuthenticated(
+  key: string,
+  getCookie: (name: string) => string | undefined,
+  type: ProtectedType = 'subpage',
+): boolean {
+  return isAuthenticatedWithPassword(key, findPassword(key, type), getCookie, type);
 }
 
 /* ── Site-wide gate ─────────────────────────────────────────────

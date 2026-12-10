@@ -26,82 +26,34 @@ import {
   type ParsedJournal,
 } from '../journal';
 
-const JOURNAL_DIR = path.join(process.cwd(), 'content', 'journal');
-const LEGACY_ESSAYS_DIR = path.join(process.cwd(), 'content', 'essays');
-const BACKUP_DIR = path.join(JOURNAL_DIR, '.backups');
-const MAX_BACKUPS = 10;
+import {
+  containedPath,
+  listMarkdownBackups,
+  parseMarkdownBackupFilename,
+  pruneMarkdownBackups,
+  snapshotMarkdownFile,
+  type MarkdownBackup,
+} from './markdownBackups';
 
 /**
- * Names this service writes into .backups/, and the only ones it restores from.
- *
- * `<slug>.md.<timestamp>[.deleted|.pre-restore].bak`. `[\w-]` is exactly the
- * isValidSlug alphabet and matches neither `/` nor `.`, so a traversal cannot
- * match. Group 1 is the slug, group 2 the snapshot kind.
+ * Resolved per call rather than at import: tests point the service at a
+ * temporary directory by changing the working directory.
  */
-const JOURNAL_BACKUP_NAME = /^([\w-]+)\.md\.[\w-]+\.(?:(deleted|pre-restore)\.)?bak$/;
-
-export interface JournalBackup {
-  filename: string;
-  slug: string;
-  /** `save` rotates; `deleted` and `pre-restore` snapshots are never pruned. */
-  kind: 'save' | 'deleted' | 'pre-restore';
+function journalDir(): string {
+  return path.join(process.cwd(), 'content', 'journal');
+}
+function legacyEssaysDir(): string {
+  return path.join(process.cwd(), 'content', 'essays');
+}
+function backupDir(): string {
+  return path.join(journalDir(), '.backups');
 }
 
-/** Copy an entry into .backups/. Throws when the copy fails. */
-async function snapshotEntry(
-  filePath: string,
-  filename: string,
-  kind?: 'deleted' | 'pre-restore',
-): Promise<void> {
-  await fs.mkdir(BACKUP_DIR, { recursive: true });
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const suffix = kind ? `.${kind}` : '';
-  // `filename` is always `<slug>.md` with a validated slug, but the validation
-  // lives in callers and another module; containedPath is the barrier the
-  // taint analysis can see, as for every other path in this file.
-  const backupPath = containedPath(BACKUP_DIR, `${filename}.${timestamp}${suffix}.bak`);
-  if (!backupPath) {
-    throw new Error(`Refusing to write a backup outside ${BACKUP_DIR}: "${filename}"`);
-  }
-  await fs.copyFile(filePath, backupPath);
-}
-
-/**
- * Keep the newest MAX_BACKUPS save backups of one entry.
- *
- * Deleted and pre-restore snapshots are left alone, as yaml-service does with
- * its pre-restore files: ten saves of a re-created entry must not push out the
- * only copy of the one that was deleted.
- */
-async function pruneEntryBackups(filename: string): Promise<void> {
-  const backups = (await fs.readdir(BACKUP_DIR))
-    .filter((f) => {
-      const match = JOURNAL_BACKUP_NAME.exec(f);
-      return match !== null && `${match[1]}.md` === filename && match[2] === undefined;
-    })
-    .sort();
-  for (const old of backups.slice(0, Math.max(0, backups.length - MAX_BACKUPS))) {
-    await fs.unlink(path.join(BACKUP_DIR, old)).catch(() => {});
-  }
-}
+export type JournalBackup = MarkdownBackup;
 
 /** Every journal backup on disk, newest filename first per entry. */
 export async function listJournalBackups(): Promise<JournalBackup[]> {
-  let files: string[];
-  try {
-    files = await fs.readdir(BACKUP_DIR);
-  } catch {
-    return [];
-  }
-  return files
-    .map((filename) => {
-      const match = JOURNAL_BACKUP_NAME.exec(filename);
-      if (!match) return null;
-      const kind = (match[2] ?? 'save') as JournalBackup['kind'];
-      return { filename, slug: match[1], kind };
-    })
-    .filter((b): b is JournalBackup => b !== null)
-    .sort((a, b) => b.filename.localeCompare(a.filename));
+  return listMarkdownBackups(backupDir());
 }
 
 /**
@@ -112,14 +64,14 @@ export async function listJournalBackups(): Promise<JournalBackup[]> {
  * the legacy essays/ directory.
  */
 export async function restoreJournalBackup(backupFilename: string): Promise<string> {
-  const match = JOURNAL_BACKUP_NAME.exec(backupFilename);
-  if (!match || path.basename(backupFilename) !== backupFilename || !isValidSlug(match[1])) {
+  const parsed = parseMarkdownBackupFilename(backupFilename);
+  if (!parsed) {
     throw new Error(`Refusing to restore from an unrecognised backup name: "${backupFilename}"`);
   }
-  const slug = match[1];
+  const slug = parsed.slug;
   const filename = `${slug}.md`;
-  const source = containedPath(BACKUP_DIR, backupFilename);
-  const target = containedPath(JOURNAL_DIR, filename);
+  const source = containedPath(backupDir(), backupFilename);
+  const target = containedPath(journalDir(), filename);
   if (!source || !target) {
     throw new Error(`Refusing to restore from an unrecognised backup name: "${backupFilename}"`);
   }
@@ -129,35 +81,18 @@ export async function restoreJournalBackup(backupFilename: string): Promise<stri
 
   try {
     await fs.access(target);
-    await snapshotEntry(target, filename, 'pre-restore');
+    await snapshotMarkdownFile(backupDir(), target, filename, 'pre-restore');
   } catch (err) {
     // No current file is fine — that is the deleted-entry case. A failed
     // snapshot of an existing file is not.
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
   }
 
-  await fs.mkdir(JOURNAL_DIR, { recursive: true });
+  await fs.mkdir(journalDir(), { recursive: true });
   await atomicWrite(target, content);
 
   console.log(`[Journal] 🔄 Restored ${filename} from ${backupFilename}`);
   return slug;
-}
-
-/**
- * Join a filename onto a content directory, or return null if the result would
- * escape it.
- *
- * isValidSlug() already rejects dots and separators, so nothing should ever get
- * this far — this is the second lock on the door. It also gives the taint
- * analysis in CI a barrier it can see: the slug check lives in another module,
- * which CodeQL does not follow, so every path built from a slug was reported as
- * path injection.
- */
-function containedPath(dir: string, filename: string): string | null {
-  const base = path.resolve(dir);
-  const resolved = path.resolve(base, filename);
-  if (resolved !== base && !resolved.startsWith(base + path.sep)) return null;
-  return resolved;
 }
 
 /** Resolve file path for a journal slug (checks content/journal/ then content/essays/) */
@@ -167,11 +102,11 @@ export function resolveJournalFilePath(slug: string): string | null {
   // branch could never be taken.
   const filename = `${slug}.md`;
 
-  const primaryPath = containedPath(JOURNAL_DIR, filename);
+  const primaryPath = containedPath(journalDir(), filename);
   if (!primaryPath) return null;
   if (nodeFs.existsSync(primaryPath)) return primaryPath;
 
-  const legacyPath = containedPath(LEGACY_ESSAYS_DIR, filename);
+  const legacyPath = containedPath(legacyEssaysDir(), filename);
   if (legacyPath && nodeFs.existsSync(legacyPath)) return legacyPath;
 
   return primaryPath; // Target path for new writes
@@ -252,8 +187,8 @@ export async function listJournalEntries(): Promise<JournalEntrySummary[]> {
     }
   };
 
-  await scanDir(JOURNAL_DIR);
-  await scanDir(LEGACY_ESSAYS_DIR);
+  await scanDir(journalDir());
+  await scanDir(legacyEssaysDir());
   summaryCache.retain(listed);
 
   // Sort: descending by date, fallback to title/slug
@@ -297,9 +232,9 @@ export async function writeJournalEntry(slug: string, rawMarkdown: string): Prom
     throw new Error(`Invalid journal slug: "${slug}"`);
   }
 
-  await fs.mkdir(JOURNAL_DIR, { recursive: true });
+  await fs.mkdir(journalDir(), { recursive: true });
   const filename = `${slug}.md`;
-  const filePath = containedPath(JOURNAL_DIR, filename);
+  const filePath = containedPath(journalDir(), filename);
   if (!filePath) {
     throw new Error(`Invalid journal slug: "${slug}"`);
   }
@@ -311,8 +246,8 @@ export async function writeJournalEntry(slug: string, rawMarkdown: string): Prom
   // before it overwrites the live file. A save that changes nothing takes no
   // backup either (needsBackup).
   if (await needsBackup(filePath, rawMarkdown)) {
-    await snapshotEntry(filePath, filename);
-    await pruneEntryBackups(filename);
+    await snapshotMarkdownFile(backupDir(), filePath, filename);
+    await pruneMarkdownBackups(backupDir(), filename);
   }
 
   await atomicWrite(filePath, rawMarkdown);
@@ -323,11 +258,11 @@ export async function writeJournalEntry(slug: string, rawMarkdown: string): Prom
   // leave the legacy copy behind to resurface on the next listing (#631).
   // Retiring it here, once the new content is safely on disk, means delete
   // never has to reconcile two files for one slug.
-  const legacyPath = containedPath(LEGACY_ESSAYS_DIR, filename);
+  const legacyPath = containedPath(legacyEssaysDir(), filename);
   if (legacyPath) {
     try {
       await fs.access(legacyPath);
-      await snapshotEntry(legacyPath, filename);
+      await snapshotMarkdownFile(backupDir(), legacyPath, filename);
       await fs.unlink(legacyPath);
       console.log(`[Journal] 🧹 Retired legacy copy of ${filename} in content/essays/`);
     } catch (err) {
@@ -353,8 +288,8 @@ export async function deleteJournalEntry(slug: string): Promise<boolean> {
   }
 
   const filename = `${slug}.md`;
-  const primaryPath = containedPath(JOURNAL_DIR, filename);
-  const legacyPath = containedPath(LEGACY_ESSAYS_DIR, filename);
+  const primaryPath = containedPath(journalDir(), filename);
+  const legacyPath = containedPath(legacyEssaysDir(), filename);
   if (!primaryPath || !legacyPath) return false;
 
   // Check both directories, not just whichever resolveJournalFilePath would
@@ -370,7 +305,7 @@ export async function deleteJournalEntry(slug: string): Promise<boolean> {
     } catch {
       continue;
     }
-    await snapshotEntry(filePath, filename, 'deleted');
+    await snapshotMarkdownFile(backupDir(), filePath, filename, 'deleted');
     try {
       await fs.unlink(filePath);
       deletedAny = true;
@@ -397,8 +332,8 @@ async function renameJournalEntry(
   if (!isValidSlug(fromSlug)) throw new Error(`Invalid journal slug: "${fromSlug}"`);
   const fromFilename = `${fromSlug}.md`;
   const fromPaths = [
-    containedPath(JOURNAL_DIR, fromFilename),
-    containedPath(LEGACY_ESSAYS_DIR, fromFilename),
+    containedPath(journalDir(), fromFilename),
+    containedPath(legacyEssaysDir(), fromFilename),
   ].filter((p): p is string => p !== null);
   const existing: string[] = [];
   for (const p of fromPaths) {
@@ -411,8 +346,8 @@ async function renameJournalEntry(
   }
   // The copy resolveJournalFilePath reads — content/journal/ over essays/.
   if (existing.length > 0) {
-    await snapshotEntry(existing[0], `${slug}.md`);
-    await pruneEntryBackups(`${slug}.md`);
+    await snapshotMarkdownFile(backupDir(), existing[0], `${slug}.md`);
+    await pruneMarkdownBackups(backupDir(), `${slug}.md`);
   }
   await writeJournalEntry(slug, rawMarkdown);
   for (const p of existing) {

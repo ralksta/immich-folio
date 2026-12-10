@@ -21,20 +21,14 @@ import {
 import { isValidSlug, parseJournalMarkdown, type ParsedJournal } from '../journal';
 import type { PageSummary } from '../pages';
 import { ParsedFileCache } from './parsedFileCache';
-
-const MAX_BACKUPS = 10;
-
-/**
- * Join a filename onto a directory, or return null if the result would escape
- * it. isValidSlug() already rejects dots and separators; this is the second
- * lock, and the barrier the taint analysis in CI can see.
- */
-function containedPath(dir: string, filename: string): string | null {
-  const base = path.resolve(dir);
-  const resolved = path.resolve(base, filename);
-  if (resolved !== base && !resolved.startsWith(base + path.sep)) return null;
-  return resolved;
-}
+import {
+  containedPath,
+  listMarkdownBackups,
+  parseMarkdownBackupFilename,
+  pruneMarkdownBackups,
+  snapshotMarkdownFile,
+  type MarkdownBackup,
+} from './markdownBackups';
 
 /**
  * Resolved per call rather than at import: tests point the service at a
@@ -47,14 +41,7 @@ function backupDir(): string {
   return path.join(pagesDir(), '.backups');
 }
 
-/** `<slug>.md.<timestamp>[.deleted|.pre-restore].bak` — see journal-service. */
-const PAGE_BACKUP_NAME = /^([\w-]+)\.md\.[\w-]+\.(?:(deleted|pre-restore)\.)?bak$/;
-
-export interface PageBackup {
-  filename: string;
-  slug: string;
-  kind: 'save' | 'deleted' | 'pre-restore';
-}
+export type PageBackup = MarkdownBackup;
 
 /** The file a slug lives in, or null for a slug that is not one. */
 export function resolvePageFilePath(slug: string): string | null {
@@ -62,49 +49,9 @@ export function resolvePageFilePath(slug: string): string | null {
   return containedPath(pagesDir(), `${slug}.md`);
 }
 
-async function snapshotPage(
-  filePath: string,
-  filename: string,
-  kind?: 'deleted' | 'pre-restore',
-): Promise<void> {
-  await fs.mkdir(backupDir(), { recursive: true });
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const suffix = kind ? `.${kind}` : '';
-  const backupPath = containedPath(backupDir(), `${filename}.${timestamp}${suffix}.bak`);
-  if (!backupPath) {
-    throw new Error(`Refusing to write a backup outside ${backupDir()}: "${filename}"`);
-  }
-  await fs.copyFile(filePath, backupPath);
-}
-
-async function prunePageBackups(filename: string): Promise<void> {
-  const backups = (await fs.readdir(backupDir()))
-    .filter((f) => {
-      const match = PAGE_BACKUP_NAME.exec(f);
-      return match !== null && `${match[1]}.md` === filename && match[2] === undefined;
-    })
-    .sort();
-  for (const old of backups.slice(0, Math.max(0, backups.length - MAX_BACKUPS))) {
-    await fs.unlink(path.join(backupDir(), old)).catch(() => {});
-  }
-}
-
 /** Every page backup on disk, newest first. */
 export async function listPageBackups(): Promise<PageBackup[]> {
-  let files: string[];
-  try {
-    files = await fs.readdir(backupDir());
-  } catch {
-    return [];
-  }
-  return files
-    .map((filename) => {
-      const match = PAGE_BACKUP_NAME.exec(filename);
-      if (!match) return null;
-      return { filename, slug: match[1], kind: (match[2] ?? 'save') as PageBackup['kind'] };
-    })
-    .filter((b): b is PageBackup => b !== null)
-    .sort((a, b) => b.filename.localeCompare(a.filename));
+  return listMarkdownBackups(backupDir());
 }
 
 /**
@@ -208,8 +155,8 @@ export async function writePage(slug: string, rawMarkdown: string): Promise<void
   // before it overwrites the live file (the journal's #630). A save that
   // changes nothing takes no backup either (needsBackup).
   if (await needsBackup(filePath, rawMarkdown)) {
-    await snapshotPage(filePath, filename);
-    await prunePageBackups(filename);
+    await snapshotMarkdownFile(backupDir(), filePath, filename);
+    await pruneMarkdownBackups(backupDir(), filename);
   }
 
   await atomicWrite(filePath, rawMarkdown);
@@ -228,7 +175,7 @@ export async function deletePage(slug: string): Promise<boolean> {
   } catch {
     return false;
   }
-  await snapshotPage(filePath, `${slug}.md`, 'deleted');
+  await snapshotMarkdownFile(backupDir(), filePath, `${slug}.md`, 'deleted');
   await fs.unlink(filePath);
   console.log(`[Pages] 🗑️ Deleted ${slug}.md`);
   return true;
@@ -251,8 +198,8 @@ async function renamePage(fromSlug: string, slug: string, rawMarkdown: string): 
     fromExists = false;
   }
   if (fromExists) {
-    await snapshotPage(fromPath, `${slug}.md`);
-    await prunePageBackups(`${slug}.md`);
+    await snapshotMarkdownFile(backupDir(), fromPath, `${slug}.md`);
+    await pruneMarkdownBackups(backupDir(), `${slug}.md`);
   }
   await writePage(slug, rawMarkdown);
   if (fromExists) {
@@ -263,11 +210,11 @@ async function renamePage(fromSlug: string, slug: string, rawMarkdown: string): 
 
 /** Restore a page from one of its backups, returning the restored slug. */
 export async function restorePageBackup(backupFilename: string): Promise<string> {
-  const match = PAGE_BACKUP_NAME.exec(backupFilename);
-  if (!match || path.basename(backupFilename) !== backupFilename || !isValidSlug(match[1])) {
+  const parsed = parseMarkdownBackupFilename(backupFilename);
+  if (!parsed) {
     throw new Error(`Refusing to restore from an unrecognised backup name: "${backupFilename}"`);
   }
-  const slug = match[1];
+  const slug = parsed.slug;
   const source = containedPath(backupDir(), backupFilename);
   const target = resolvePageFilePath(slug);
   if (!source || !target) {
@@ -276,7 +223,7 @@ export async function restorePageBackup(backupFilename: string): Promise<string>
   const content = await fs.readFile(source, 'utf8');
   try {
     await fs.access(target);
-    await snapshotPage(target, `${slug}.md`, 'pre-restore');
+    await snapshotMarkdownFile(backupDir(), target, `${slug}.md`, 'pre-restore');
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
   }
