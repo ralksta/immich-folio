@@ -37,9 +37,10 @@ const MAX_STRIP_BYTES = 64 * 1024 * 1024;
 const EDIT_MARKER = /^[0-9a-z]{1,16}$/;
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const config = getConfig();
   // ── Rate limiting ──────────────────────────────────
   const ip = getClientIp(request);
-  const { success, remaining, resetAt } = checkRateLimit(`image:${ip}`, getConfig().rateLimitRpm);
+  const { success, remaining, resetAt } = checkRateLimit(`image:${ip}`, config.rateLimitRpm);
 
   if (!success) {
     const retryAfter = retryAfterSeconds(resetAt);
@@ -77,12 +78,18 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   // Only what the site currently shows (GHSA-gfh4-6275-9gqv): a token stays
   // decodable forever, so an unpublished album or a revoked proofing link
   // would otherwise keep serving. Signed-in admins pass for previews.
-  if (!(await isPublishedAsset(assetId)) && !(await isAdminAuthenticated())) {
+  const published = await isPublishedAsset(assetId);
+  if (!published && !(await isAdminAuthenticated())) {
     return NextResponse.json(
       { error: 'Not found' },
       { status: 404, headers: { 'Cache-Control': 'no-store' } },
     );
   }
+
+  const isPrivate = Boolean(config.sitePassword) || !published;
+  const cacheHeaders: Record<string, string> = isPrivate
+    ? { 'Cache-Control': 'private, no-store', Vary: 'Cookie' }
+    : { 'Cache-Control': 'public, max-age=31536000, immutable' };
 
   const size = resolveImageSize(
     request.nextUrl.searchParams.get('size'),
@@ -114,7 +121,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       status: 304,
       headers: {
         ETag: etag,
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        ...cacheHeaders,
         'X-RateLimit-Remaining': String(remaining),
       },
     });
@@ -209,8 +216,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const headers: Record<string, string> = {
     'Content-Type': contentType,
-    // Images are immutable once uploaded to Immich — cache aggressively
-    'Cache-Control': 'public, max-age=31536000, immutable',
+    ...cacheHeaders,
     ETag: etag,
     'X-RateLimit-Remaining': String(remaining),
   };
