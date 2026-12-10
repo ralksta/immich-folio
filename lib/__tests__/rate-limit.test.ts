@@ -37,9 +37,14 @@ describe('getClientIp with no proxy configured (TRUSTED_PROXY_HOPS=0)', () => {
     expect(getClientIp(req({ 'x-real-ip': '5.6.7.8' }, '1.2.3.4'))).toBe('1.2.3.4');
   });
 
-  it('falls back to headers on a best-effort basis', () => {
-    expect(getClientIp(req({ 'x-real-ip': '5.6.7.8' }))).toBe('5.6.7.8');
-    expect(getClientIp(req({ 'x-forwarded-for': '9.10.11.12, 13.14.15.16' }))).toBe('9.10.11.12');
+  it('ignores spoofable X-Real-IP and X-Forwarded-For headers when TRUSTED_PROXY_HOPS=0', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      expect(getClientIp(req({ 'x-real-ip': '5.6.7.8' }))).toBe('unknown');
+      expect(getClientIp(req({ 'x-forwarded-for': '9.10.11.12, 13.14.15.16' }))).toBe('unknown');
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('returns unknown if no IP information is available at all', () => {
@@ -155,10 +160,15 @@ describe('diagnosing an unidentifiable client', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('stays silent at hops=0, where the shared bucket is expected, not a misconfiguration', () => {
+  it('stays silent at hops=0 without proxy headers, and warns once when proxy headers are ignored', () => {
     mockHops = 0;
     expect(getClientIp(req({}))).toBe('unknown');
     expect(warn).not.toHaveBeenCalled();
+
+    expect(getClientIp(req({ 'x-forwarded-for': '203.0.113.9' }))).toBe('unknown');
+    expect(getClientIp(req({ 'x-real-ip': '203.0.113.9' }))).toBe('unknown');
+    expect(warn).toHaveBeenCalledOnce();
+    expect(String(warn.mock.calls[0][0])).toContain('TRUSTED_PROXY_HOPS is 0');
   });
 });
 

@@ -5,7 +5,7 @@ services:
     container_name: immich-folio
     restart: unless-stopped
     ports:
-      - '7211:7211'
+      - '${BIND_ADDRESS:-127.0.0.1}:7211:7211'
     env_file:
       - path: .env.local
         required: false

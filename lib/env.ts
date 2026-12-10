@@ -127,6 +127,7 @@ function parseEnv(): Env {
   // Number of reverse proxies in front of the app. Determines how far from the
   // right of X-Forwarded-For the real client IP sits. nginx/Traefik/Caddy = 1;
   // add 1 for each additional layer (e.g. Cloudflare in front of nginx = 2).
+  // When 0 (default), proxy headers are ignored so clients cannot spoof their IP.
   const hopsStr = process.env.TRUSTED_PROXY_HOPS;
   let trustedProxyHops = hopsStr && !isNaN(parseInt(hopsStr, 10)) ? parseInt(hopsStr, 10) : 0;
 
