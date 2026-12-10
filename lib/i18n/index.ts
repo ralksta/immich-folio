@@ -14,12 +14,7 @@ import { fr } from './locales/fr';
 import { es } from './locales/es';
 import { it } from './locales/it';
 import { nl } from './locales/nl';
-import {
-  DEFAULT_LOCALE,
-  resolveLocale,
-  type Dictionary,
-  type Locale,
-} from './locales';
+import { DEFAULT_LOCALE, resolveLocale, type Dictionary, type Locale } from './locales';
 
 export {
   SUPPORTED_LOCALES,

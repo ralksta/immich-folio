@@ -33,7 +33,10 @@ vi.mock('@/lib/rate-limit', () => ({
 vi.mock('@/lib/auth', () => ({
   siteLockResponse: () =>
     mocks.locked
-      ? NextResponse.json({ error: 'locked' }, { status: 401, headers: { 'Cache-Control': 'no-store' } })
+      ? NextResponse.json(
+          { error: 'locked' },
+          { status: 401, headers: { 'Cache-Control': 'no-store' } },
+        )
       : null,
   isAuthenticated: (key: string, _getCookie: unknown, type = 'subpage') =>
     type === 'album' ? mocks.unlockedAlbums.has(key) : mocks.unlockedSubpages.has(key),

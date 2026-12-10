@@ -118,7 +118,9 @@ describe('/api/admin/backups', () => {
     expect((await post({ backupFilename: 'gallery.yaml.2026.bak' })).status).toBe(200);
     expect(restoreBackup).toHaveBeenCalledWith('gallery.yaml.2026.bak');
 
-    expect((await post({ backupFilename: 'trip.md.2026.bak', target: 'journal' })).status).toBe(200);
+    expect((await post({ backupFilename: 'trip.md.2026.bak', target: 'journal' })).status).toBe(
+      200,
+    );
     expect(restoreJournalBackup).toHaveBeenCalledWith('trip.md.2026.bak');
 
     expect((await post({ backupFilename: 'imprint.md.2026.bak', target: 'pages' })).status).toBe(

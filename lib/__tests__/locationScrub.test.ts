@@ -771,8 +771,7 @@ describe('PNG scrubbing', () => {
     const body = cat(ascii(type), data);
     return cat(be32(data.length), body, be32(crc32(body)));
   };
-  const ihdr = () =>
-    chunk('IHDR', cat(be32(1), be32(1), bytes(8, 2, 0, 0, 0)));
+  const ihdr = () => chunk('IHDR', cat(be32(1), be32(1), bytes(8, 2, 0, 0, 0)));
   const idat = () => chunk('IDAT', bytes(0x78, 0x9c, 0x63, 0x00, 0x00, 0x00, 0x02, 0x00, 0x01));
   const iend = () => chunk('IEND', bytes());
 
@@ -797,12 +796,7 @@ describe('PNG scrubbing', () => {
   }
 
   it('scrubs eXIf, iTXt XMP, tEXt/zTXt location chunks, keeps Copyright and valid CRCs', async () => {
-    const itxtXmp = cat(
-      ascii('XML:com.adobe.xmp\0'),
-      bytes(0, 0),
-      ascii('\0\0'),
-      utf8(XMP_PACKET),
-    );
+    const itxtXmp = cat(ascii('XML:com.adobe.xmp\0'), bytes(0, 0), ascii('\0\0'), utf8(XMP_PACKET));
     const textLoc = ascii('Raw profile type exif\0GPS 52.520095');
     const textKeep = ascii('Copyright\0Jane Doe');
     const ztxtLoc = cat(ascii('Raw profile type iptc\0'), bytes(0), ascii('compressed-gps'));

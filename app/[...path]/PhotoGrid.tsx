@@ -330,9 +330,7 @@ function PhotoGridInner({
                   alt={asset.caption ?? ''}
                   fill
                   sizes="(max-width: 600px) 50vw, (max-width: 1000px) 33vw, 25vw"
-                  {...(isPriority
-                    ? { priority: true }
-                    : { loading: index < 6 ? 'eager' : 'lazy' })}
+                  {...(isPriority ? { priority: true } : { loading: index < 6 ? 'eager' : 'lazy' })}
                   {...(asset.blurDataURL
                     ? { placeholder: 'blur' as const, blurDataURL: asset.blurDataURL }
                     : {})}

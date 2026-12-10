@@ -45,8 +45,7 @@ export default function GeneralSection({
       ? settings.mapTiles.provider
       : 'osm';
   const selectedMapProviderDef = MAP_TILE_PROVIDERS[selectedMapProvider];
-  const fallbackTitle =
-    siteTitleEnv || GALLERY_FALLBACK_TITLES[resolveLocale(settings.lang)];
+  const fallbackTitle = siteTitleEnv || GALLERY_FALLBACK_TITLES[resolveLocale(settings.lang)];
 
   const [metadataOpen, setMetadataOpen] = useState(false);
   const [faviconUploading, setFaviconUploading] = useState(false);

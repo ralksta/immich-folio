@@ -152,8 +152,7 @@ export async function GET(
   // Non-scrubbable formats (TIFF/DNG RAW, WebM, …) pass through only when
   // Immich has no GPS coordinates for the asset; if coordinates exist, refuse
   // rather than leak un-scrubbed location metadata.
-  const hasKnownLocation =
-    asset.exifInfo?.latitude != null || asset.exifInfo?.longitude != null;
+  const hasKnownLocation = asset.exifInfo?.latitude != null || asset.exifInfo?.longitude != null;
   if (scrubbed.format === 'passthrough' && hasKnownLocation) {
     await scrubbed.stream.cancel().catch(() => {});
     console.warn(

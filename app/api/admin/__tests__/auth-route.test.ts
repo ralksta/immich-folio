@@ -64,9 +64,7 @@ describe('/api/admin/auth', () => {
 
   it('returns 403 on POST and enabled=false on GET when admin is not configured', async () => {
     state.adminPassword = '';
-    const postRes = await POST(
-      loginReq({ password: 'any' }, { 'x-forwarded-for': nextIp() }),
-    );
+    const postRes = await POST(loginReq({ password: 'any' }, { 'x-forwarded-for': nextIp() }));
     expect(postRes.status).toBe(403);
 
     const getRes = await GET();

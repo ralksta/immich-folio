@@ -116,17 +116,19 @@ describe('POST /api/install', () => {
   });
 
   it('returns 502 when Immich ping rejects or fails', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
-    expect(
-      (await call({ apiUrl: 'https://immich.example', apiKey: 'bad' })).status,
-    ).toBe(502);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 401 })),
+    );
+    expect((await call({ apiUrl: 'https://immich.example', apiKey: 'bad' })).status).toBe(502);
 
-    vi.stubGlobal('fetch', vi.fn(async () => {
-      throw new Error('ECONNREFUSED');
-    }));
-    expect(
-      (await call({ apiUrl: 'https://immich.example', apiKey: 'bad' })).status,
-    ).toBe(502);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('ECONNREFUSED');
+      }),
+    );
+    expect((await call({ apiUrl: 'https://immich.example', apiKey: 'bad' })).status).toBe(502);
   });
 
   it('completes install, invalidates caches, and revalidates layout', async () => {

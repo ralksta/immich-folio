@@ -331,11 +331,7 @@ function isNameStart(code: number): boolean {
 
 function isNameChar(code: number): boolean {
   return (
-    isNameStart(code) ||
-    (code >= 48 && code <= 57) ||
-    code === 46 ||
-    code === 45 ||
-    code === 58
+    isNameStart(code) || (code >= 48 && code <= 57) || code === 46 || code === 45 || code === 58
   );
 }
 
@@ -1249,7 +1245,7 @@ class HeifScrubber implements Scrubber {
     }
     this.edits = remaining;
     return Math.max(base, safe);
-}
+  }
 }
 
 // ── PNG ──────────────────────────────────────────────────────────────────────

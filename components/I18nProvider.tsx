@@ -11,9 +11,8 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { en } from '@/lib/i18n/locales/en';
-import { DEFAULT_LOCALE, loadDictionary, type Dictionary, type Locale } from '@/lib/i18n/locales';
+import { loadDictionary, type Dictionary, type Locale } from '@/lib/i18n/locales';
 
-const LocaleContext = createContext<Locale>(DEFAULT_LOCALE);
 const DictionaryContext = createContext<Dictionary>(en);
 
 const dictionaryCache = new Map<Locale, Dictionary>([['en', en]]);
@@ -56,15 +55,8 @@ export function I18nProvider({
   const activeDictionary = useLoadedDictionary(locale, dictionary);
 
   return (
-    <LocaleContext.Provider value={locale}>
-      <DictionaryContext.Provider value={activeDictionary}>{children}</DictionaryContext.Provider>
-    </LocaleContext.Provider>
+    <DictionaryContext.Provider value={activeDictionary}>{children}</DictionaryContext.Provider>
   );
-}
-
-/** Resolved locale — `DEFAULT_LOCALE` outside a provider. */
-export function useLocale(): Locale {
-  return useContext(LocaleContext);
 }
 
 /** Dictionary for the current locale. */

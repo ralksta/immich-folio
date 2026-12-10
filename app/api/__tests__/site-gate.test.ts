@@ -24,7 +24,8 @@ vi.mock('@/lib/env', () => ({
     IMAGE_CACHE_VERSION: '1',
     IMMICH_TIMEOUT_MS: 15000,
     RATE_LIMIT_RPM: 1500,
-    TRUSTED_PROXY_HOPS: 0,
+    // Contact-route tests below pass distinct `x-real-ip` headers per case.
+    TRUSTED_PROXY_HOPS: 1,
   },
 }));
 

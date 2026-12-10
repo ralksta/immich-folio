@@ -68,9 +68,12 @@ describe('/api/fonts/*', () => {
 
     mocks.rlSuccess = true;
     mocks.fontBytes = null;
-    const missing = await getFile(new NextRequest('http://localhost/api/fonts/file/missing.woff2'), {
-      params: Promise.resolve({ name: 'missing.woff2' }),
-    });
+    const missing = await getFile(
+      new NextRequest('http://localhost/api/fonts/file/missing.woff2'),
+      {
+        params: Promise.resolve({ name: 'missing.woff2' }),
+      },
+    );
     expect(missing.status).toBe(404);
     expect(missing.headers.get('Cache-Control')).toBe('no-store');
 
