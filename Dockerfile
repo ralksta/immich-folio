@@ -93,6 +93,7 @@ ENV HOSTNAME="0.0.0.0"
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:7211/api/health || exit 1
 
-# Run as root initially so entrypoint can fix bind-mount permissions,
-# then drops to nextjs user via su-exec
+# Drops to nextjs:nodejs via su-exec when started as root (only fixing
+# bind-mount permissions if needed); also supports --user 1001:1001 directly
+# when /app/content is already writable by UID 1001.
 CMD ["./docker-entrypoint.sh"]
