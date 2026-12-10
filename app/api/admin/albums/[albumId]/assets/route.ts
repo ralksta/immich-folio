@@ -8,6 +8,8 @@ import { withAdmin } from '@/lib/admin/withAdmin';
 import { getConfig } from '@/lib/config';
 import { immich } from '@/lib/immich';
 import { isUuid } from '@/lib/uuid';
+import { assetLocationPrecision } from '@/lib/assetLocation';
+import { projectAdminAssetMeta } from '@/lib/admin/assetMeta';
 
 export const GET = withAdmin(
   async (request: NextRequest, { params }: { params: Promise<{ albumId: string }> }) => {
@@ -31,6 +33,7 @@ export const GET = withAdmin(
     // wants images only; the sort editor must show everything the public grid
     // renders, or a video could never be pinned and would always fall to the tail.
     const includeVideos = request.nextUrl.searchParams.get('types') === 'all';
+    const includeMeta = request.nextUrl.searchParams.get('meta') === '1';
 
     try {
       // Via the client, not a bare fetch of `GET /albums/:id`: Immich 3.x no
@@ -40,16 +43,27 @@ export const GET = withAdmin(
       // this list matches what the site renders under `sort: immich`. Fresh,
       // not cached: the editors must show the album as Immich has it now.
       const all = await immich.getAlbumAssetsRaw(albumId, true);
+      const filtered = all.filter(
+        (a) => a.type === 'IMAGE' || (includeVideos && a.type === 'VIDEO'),
+      );
 
-      const assets = all
-        .filter((a) => a.type === 'IMAGE' || (includeVideos && a.type === 'VIDEO'))
-        .map((a) => ({
-          id: a.id,
-          type: a.type,
-          originalFileName: a.originalFileName,
-          fileCreatedAt: a.fileCreatedAt,
-          isFavorite: a.isFavorite ?? false,
-        }));
+      if (includeMeta) {
+        const assets = await Promise.all(
+          filtered.map(async (a) => {
+            const precision = await assetLocationPrecision(a.id);
+            return projectAdminAssetMeta(a, precision);
+          }),
+        );
+        return NextResponse.json({ assets, nextPage: null });
+      }
+
+      const assets = filtered.map((a) => ({
+        id: a.id,
+        type: a.type,
+        originalFileName: a.originalFileName,
+        fileCreatedAt: a.fileCreatedAt,
+        isFavorite: a.isFavorite ?? false,
+      }));
 
       return NextResponse.json({ assets, nextPage: null });
     } catch (err) {

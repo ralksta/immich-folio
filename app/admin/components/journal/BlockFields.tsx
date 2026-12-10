@@ -1,21 +1,37 @@
 'use client';
 
-import type { JournalBlock, MapItem } from '@/lib/journal';
-import { isValidCoordinate } from '@/lib/journal';
+import type { ReactNode } from 'react';
+import {
+  collectAssetIds,
+  isValidCoordinate,
+  renderInlineMarkdown,
+  type JournalBlock,
+  type MapItem,
+} from '@/lib/journal';
 import type { AlbumAssetRef } from '@/lib/journalAlbum';
+import {
+  buildAutoFacts,
+  resolveClientMapPins,
+  type AdminAssetMeta,
+} from '@/lib/journalAutoCompose';
+import { escapeHtml } from '@/lib/escapeHtml';
+import type { MapTilesConfig } from '@/lib/mapTiles';
 import type AlbumPicker from '../AlbumPicker';
+import { LeafletMap } from '@/components/LeafletMap';
 import {
   IconArrowLeftRight,
   IconCamera,
-  IconChevronUp,
   IconChevronDown,
-  IconPlus,
-  IconMap,
+  IconChevronUp,
   IconFolder,
+  IconMap,
+  IconPlus,
+  IconSparkles,
+  IconStar,
   IconX,
 } from '../Icons';
 import { InlineMarkdownField } from '../InlineMarkdownField';
-import { fillAssetSlots, isLegacyAssetRef, swapPairPhotos } from './blockOps';
+import { fillAssetSlots, isLegacyAssetRef, reorderGridPhotos, swapPairPhotos } from './blockOps';
 import { useAdminDictionary } from '../AdminI18n';
 
 /** What the asset picker is opened for: its title, and where the pick goes. */
@@ -44,16 +60,37 @@ interface BlockFieldsProps {
   /** The picker's album list, once fetched — used for the album's name. */
   albumList: Parameters<typeof AlbumPicker>[0]['albums'] | null;
   mapEnabled?: boolean;
+  mapTiles?: MapTilesConfig;
   /** Split a paragraph on double-Enter into two separate paragraph blocks. */
   onSplitParagraph?: (beforeHtml: string, afterHtml: string) => void;
   /** Delete an empty text/heading/quote block on Backspace. */
   onBackspaceEmpty?: () => void;
+  /** Optional key handler for slash command navigation inside paragraph fields. */
+  onParagraphKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => void;
+  /** Floating slash menu rendered directly under a `/` paragraph. */
+  slashMenu?: ReactNode;
+  /** Cached Immich metadata keyed by asset UUID. */
+  assetMeta?: Record<string, AdminAssetMeta>;
+  /** Ordered metadata for story photos (used for Auto-Facts and live map pins). */
+  storyAssetsMeta?: AdminAssetMeta[];
+  /** Entry photo IDs in reading order (used for `all-photos` map pins). */
+  entryPhotoIds?: string[];
+  /** Current entry cover asset ID, if set. */
+  coverAssetId?: string;
+  onSetCover?: (assetId: string) => void;
+  /** Merge this photo block with the adjacent following photo block into a pair. */
+  canPairWithNext?: boolean;
+  onPairWithNext?: () => void;
+  /** Split a `photo-pair` into two single `photo` blocks. */
+  onSplitPair?: () => void;
 }
 
+const PHOTO_LAYOUTS = ['contained', 'wide', 'fullbleed'] as const;
+
 /**
- * The form of one block in the journal editor, one branch per block type
- * (#555). Every edit goes out through `onChange` as a whole new block; the
- * editor owns the block list and its order.
+ * The editorial canvas form of one block in the journal editor (#555).
+ * Every edit goes out through `onChange` as a whole new block; the editor owns
+ * the block list and its order.
  */
 export function BlockFields({
   block,
@@ -64,29 +101,31 @@ export function BlockFields({
   albumErrors,
   albumList,
   mapEnabled,
+  mapTiles,
   onSplitParagraph,
   onBackspaceEmpty,
+  onParagraphKeyDown,
+  slashMenu,
+  assetMeta,
+  storyAssetsMeta,
+  entryPhotoIds,
+  coverAssetId,
+  onSetCover,
+  canPairWithNext,
+  onPairWithNext,
+  onSplitPair,
 }: BlockFieldsProps) {
   const dict = useAdminDictionary();
   const t = dict.journal.blocks;
   const pickerTitles = dict.journal.pickerTitles;
+
   return (
-    <div style={{ marginTop: '0.75rem' }}>
+    <div className="journal-block-body">
       {block.type === 'heading' && (
-        <div className="journal-heading-row">
-          <select
-            aria-label={t.headingLevel}
-            className="admin-input journal-level-select"
-            value={block.level}
-            onChange={(e) => onChange({ ...block, level: Number(e.target.value) })}
-          >
-            <option value={1}>H1</option>
-            <option value={2}>H2</option>
-            <option value={3}>H3</option>
-          </select>
+        <div className="journal-quiet-heading-row">
           <input
             type="text"
-            className="admin-input"
+            className={`journal-quiet-heading journal-quiet-heading--h${block.level}`}
             placeholder={t.headingPlaceholder}
             value={block.text}
             onChange={(e) => onChange({ ...block, text: e.target.value })}
@@ -104,30 +143,51 @@ export function BlockFields({
               }
             }}
           />
+          <div
+            className="segmented-control segmented-control--sm journal-heading-levels"
+            role="group"
+            aria-label={t.headingLevel}
+          >
+            {([1, 2, 3] as const).map((lvl) => (
+              <button
+                key={lvl}
+                type="button"
+                className={`segment-btn${block.level === lvl ? ' active' : ''}`}
+                aria-pressed={block.level === lvl}
+                onClick={() => onChange({ ...block, level: lvl })}
+              >
+                H{lvl}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
       {block.type === 'paragraph' && (
-        <InlineMarkdownField
-          multiline
-          autoGrow
-          aria-label={t.text}
-          className="admin-input"
-          rows={2}
-          placeholder={t.textPlaceholder}
-          html={block.html}
-          onChange={(html) => onChange({ ...block, html })}
-          onSplitParagraph={onSplitParagraph}
-          onBackspaceEmpty={onBackspaceEmpty}
-        />
-      )}
-
-      {block.type === 'quote' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div className="journal-quiet-paragraph-wrap">
           <InlineMarkdownField
             multiline
             autoGrow
-            className="admin-input"
+            aria-label={t.text}
+            className="journal-quiet-paragraph"
+            rows={1}
+            placeholder={t.textPlaceholder}
+            html={block.html}
+            onChange={(html) => onChange({ ...block, html })}
+            onSplitParagraph={onSplitParagraph}
+            onBackspaceEmpty={onBackspaceEmpty}
+            onKeyDown={onParagraphKeyDown}
+          />
+          {slashMenu}
+        </div>
+      )}
+
+      {block.type === 'quote' && (
+        <div className="journal-quiet-quote">
+          <InlineMarkdownField
+            multiline
+            autoGrow
+            className="journal-quiet-quote-text"
             rows={1}
             html={block.text}
             placeholder={t.quotePlaceholder}
@@ -136,7 +196,7 @@ export function BlockFields({
           />
           <input
             type="text"
-            className="admin-input"
+            className="journal-quiet-quote-author"
             value={block.author || ''}
             placeholder={t.authorPlaceholder}
             onChange={(e) => onChange({ ...block, author: e.target.value })}
@@ -149,71 +209,84 @@ export function BlockFields({
       )}
 
       {block.type === 'photo' && (
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-          {/* A button, not a clickable div, so the keyboard reaches it. */}
-          <button
-            type="button"
-            aria-label={block.assetId ? t.changePhoto : t.pickPhoto}
-            style={{
-              width: '140px',
-              height: '96px',
-              flexShrink: 0,
-              background: 'rgba(0,0,0,0.3)',
-              border: 'none',
-              padding: 0,
-              color: 'inherit',
-              font: 'inherit',
-              borderRadius: '6px',
-              overflow: 'hidden',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-            onClick={() =>
-              onPickAsset({
-                title: pickerTitles.storyPhoto,
-                enableAlbumSelection: true,
-                onSelect: (id) => onChange({ ...block, assetId: id }),
-              })
-            }
-          >
-            {block.assetId ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`/api/admin/thumbnail/${block.assetId}`}
-                alt=""
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            ) : (
-              <span style={{ fontSize: '0.8rem', opacity: 0.6 }}>{t.pick}</span>
-            )}
-          </button>
+        <div
+          className={`journal-canvas-photo journal-canvas-photo--${block.layout}`}
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.target !== e.currentTarget || e.metaKey || e.ctrlKey || e.altKey) return;
+            if (e.key === '1') onChange({ ...block, layout: 'contained' });
+            else if (e.key === '2') onChange({ ...block, layout: 'wide' });
+            else if (e.key === '3') onChange({ ...block, layout: 'fullbleed' });
+          }}
+        >
+          <div className="journal-canvas-photo-stage">
+            <button
+              type="button"
+              className="journal-canvas-photo-trigger"
+              aria-label={block.assetId ? t.changePhoto : t.pickPhoto}
+              onClick={() =>
+                onPickAsset({
+                  title: pickerTitles.storyPhoto,
+                  enableAlbumSelection: true,
+                  onSelect: (id) => onChange({ ...block, assetId: id }),
+                })
+              }
+            >
+              {block.assetId ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/api/admin/thumbnail/${block.assetId}`}
+                  alt=""
+                  style={
+                    assetMeta?.[block.assetId]?.aspectRatio
+                      ? { aspectRatio: `${assetMeta[block.assetId].aspectRatio}` }
+                      : undefined
+                  }
+                />
+              ) : (
+                <span className="journal-canvas-photo-empty">{t.pick}</span>
+              )}
+            </button>
 
-          <div
-            style={{
-              flexGrow: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-            }}
-          >
-            <div className="journal-photo-layout-row">
-              <select
-                aria-label={t.photoLayout}
-                className="admin-input"
-                value={block.layout}
-                onChange={(e) =>
-                  onChange({
-                    ...block,
-                    layout: e.target.value as 'contained' | 'wide' | 'fullbleed',
-                  })
-                }
-              >
-                <option value="contained">{t.layoutContained}</option>
-                <option value="wide">{t.layoutWide}</option>
-                <option value="fullbleed">{t.layoutFullbleed}</option>
-              </select>
+            <div className="journal-photo-pill" role="toolbar" aria-label={t.photoLayout}>
+              <div className="segmented-control segmented-control--sm">
+                {PHOTO_LAYOUTS.map((layout, idx) => (
+                  <button
+                    key={layout}
+                    type="button"
+                    className={`segment-btn${block.layout === layout ? ' active' : ''}`}
+                    aria-pressed={block.layout === layout}
+                    title={`${layout} (${idx + 1})`}
+                    onClick={() => onChange({ ...block, layout })}
+                  >
+                    {layout === 'contained'
+                      ? t.pillContained
+                      : layout === 'wide'
+                        ? t.pillWide
+                        : t.pillFullbleed}
+                  </button>
+                ))}
+              </div>
+
+              {block.assetId && onSetCover && (
+                <button
+                  type="button"
+                  className={`admin-btn admin-btn-xs${
+                    coverAssetId === block.assetId ? ' admin-btn-primary' : ''
+                  }`}
+                  aria-pressed={coverAssetId === block.assetId}
+                  onClick={() => onSetCover(block.assetId)}
+                >
+                  <IconStar size={11} /> {t.setCover}
+                </button>
+              )}
+
+              {canPairWithNext && onPairWithNext && (
+                <button type="button" className="admin-btn admin-btn-xs" onClick={onPairWithNext}>
+                  <IconArrowLeftRight size={11} /> {t.pairWithNext}
+                </button>
+              )}
+
               <button
                 type="button"
                 className="admin-btn admin-btn-xs"
@@ -225,15 +298,32 @@ export function BlockFields({
                   })
                 }
               >
-                {t.changePhotoButton}
+                {t.replacePhoto}
               </button>
             </div>
+          </div>
+
+          <div className="journal-canvas-caption-row">
             <InlineMarkdownField
-              className="admin-input"
+              className="journal-quiet-caption"
               placeholder={t.captionPlaceholder}
               html={block.caption}
               onChange={(caption) => onChange({ ...block, caption })}
             />
+            {block.assetId && assetMeta?.[block.assetId]?.description && !block.caption && (
+              <button
+                type="button"
+                className="admin-btn admin-btn-xs"
+                onClick={() =>
+                  onChange({
+                    ...block,
+                    caption: renderInlineMarkdown(assetMeta[block.assetId]!.description!),
+                  })
+                }
+              >
+                <IconSparkles size={11} /> {t.useImmichCaption}
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -245,36 +335,16 @@ export function BlockFields({
       )}
 
       {block.type === 'photo-pair' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '1rem',
-            }}
-          >
+        <div className="journal-canvas-pair">
+          <div className="journal-canvas-pair-grid">
             {[0, 1].map((pIdx) => (
               <button
                 type="button"
                 key={pIdx}
+                className="journal-canvas-pair-tile"
                 aria-label={
                   block.assetIds[pIdx] ? t.changePairPhoto(pIdx + 1) : t.pickPairPhoto(pIdx + 1)
                 }
-                style={{
-                  height: '90px',
-                  width: '100%',
-                  padding: 0,
-                  color: 'inherit',
-                  font: 'inherit',
-                  background: 'rgba(0,0,0,0.3)',
-                  borderRadius: '6px',
-                  overflow: 'hidden',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  border: '1px dashed rgba(255,255,255,0.15)',
-                }}
                 onClick={() =>
                   onPickAsset({
                     title: pickerTitles.pairPhoto(pIdx + 1),
@@ -289,20 +359,14 @@ export function BlockFields({
               >
                 {block.assetIds[pIdx] ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={`/api/admin/thumbnail/${block.assetIds[pIdx]}`}
-                    alt=""
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
+                  <img src={`/api/admin/thumbnail/${block.assetIds[pIdx]}`} alt="" />
                 ) : (
-                  <span style={{ fontSize: '0.8rem', opacity: 0.6 }}>
-                    {t.pickPairSlot(pIdx + 1)}
-                  </span>
+                  <span className="journal-canvas-photo-empty">{t.pickPairSlot(pIdx + 1)}</span>
                 )}
               </button>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <div className="journal-canvas-pair-actions">
             <button
               type="button"
               className="admin-btn admin-btn-xs"
@@ -312,7 +376,6 @@ export function BlockFields({
                   max: 2,
                   enableAlbumSelection: true,
                   onSelectMany: (ids) => {
-                    // Two picks replace the pair; a single pick fills a gap.
                     const base = ids.length >= 2 ? ['', ''] : [...block.assetIds];
                     const [a, b] = fillAssetSlots(base, ids, 2);
                     onChange({ ...block, assetIds: [a ?? '', b ?? ''] });
@@ -330,9 +393,14 @@ export function BlockFields({
             >
               <IconArrowLeftRight size={12} /> {t.swapPair}
             </button>
+            {onSplitPair && (
+              <button type="button" className="admin-btn admin-btn-xs" onClick={onSplitPair}>
+                {t.splitPair}
+              </button>
+            )}
           </div>
           <InlineMarkdownField
-            className="admin-input"
+            className="journal-quiet-caption"
             placeholder={t.pairCaptionPlaceholder}
             html={block.caption}
             onChange={(caption) => onChange({ ...block, caption })}
@@ -347,7 +415,7 @@ export function BlockFields({
       )}
 
       {block.type === 'photo-grid' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div className="journal-canvas-grid">
           <div className="journal-grid-tiles">
             {block.assetIds.map((assetId, pIdx) => (
               <div key={pIdx} className="journal-grid-tile">
@@ -372,25 +440,47 @@ export function BlockFields({
                     <span>{t.pickGridSlot(pIdx + 1)}</span>
                   )}
                 </div>
-                {block.assetIds.length > 3 && (
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn-xs journal-grid-tile-remove"
-                    aria-label={t.removePhoto(pIdx + 1)}
-                    onClick={() =>
-                      onChange({
-                        ...block,
-                        assetIds: block.assetIds.filter((_, i) => i !== pIdx),
-                      })
-                    }
-                  >
-                    <IconX size={11} />
-                  </button>
-                )}
+                <div className="journal-grid-tile-controls">
+                  {pIdx > 0 && (
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-xs"
+                      aria-label={t.movePhotoLeft(pIdx + 1)}
+                      onClick={() => onChange(reorderGridPhotos(block, pIdx, pIdx - 1))}
+                    >
+                      ‹
+                    </button>
+                  )}
+                  {pIdx < block.assetIds.length - 1 && (
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-xs"
+                      aria-label={t.movePhotoRight(pIdx + 1)}
+                      onClick={() => onChange(reorderGridPhotos(block, pIdx, pIdx + 1))}
+                    >
+                      ›
+                    </button>
+                  )}
+                  {block.assetIds.length > 3 && (
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn-xs"
+                      aria-label={t.removePhoto(pIdx + 1)}
+                      onClick={() =>
+                        onChange({
+                          ...block,
+                          assetIds: block.assetIds.filter((_, i) => i !== pIdx),
+                        })
+                      }
+                    >
+                      <IconX size={11} />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="admin-btn admin-btn-xs"
@@ -420,7 +510,7 @@ export function BlockFields({
             <span style={{ fontSize: '0.75rem', opacity: 0.6 }}>{t.gridHint}</span>
           </div>
           <InlineMarkdownField
-            className="admin-input"
+            className="journal-quiet-caption"
             placeholder={t.gridCaptionPlaceholder}
             html={block.caption}
             onChange={(caption) => onChange({ ...block, caption })}
@@ -473,7 +563,7 @@ export function BlockFields({
               </button>
             </div>
           ))}
-          <div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="admin-btn admin-btn-xs"
@@ -485,6 +575,27 @@ export function BlockFields({
               }
             >
               <IconPlus size={12} /> {t.addFact}
+            </button>
+            <button
+              type="button"
+              className="admin-btn admin-btn-xs"
+              disabled={!storyAssetsMeta || storyAssetsMeta.length === 0}
+              onClick={() => {
+                if (!storyAssetsMeta?.length) return;
+                const autoRows = buildAutoFacts(storyAssetsMeta, dict.journal.autoComposeLabels);
+                if (autoRows.length === 0) return;
+                const existingLabels = new Set(
+                  block.items.map((it) => it.label.trim().toLowerCase()),
+                );
+                const kept = block.items.filter((it) => it.label.trim() || it.value.trim());
+                const merged = [
+                  ...kept,
+                  ...autoRows.filter((row) => !existingLabels.has(row.label.toLowerCase())),
+                ];
+                onChange({ ...block, items: merged.length > 0 ? merged : autoRows });
+              }}
+            >
+              <IconSparkles size={12} /> {t.fillFactsFromPhotos}
             </button>
           </div>
         </div>
@@ -563,7 +674,7 @@ export function BlockFields({
             </label>
           </div>
           <InlineMarkdownField
-            className="admin-input"
+            className="journal-quiet-caption"
             placeholder={t.albumCaptionPlaceholder}
             html={block.caption}
             onChange={(caption) => onChange({ ...block, caption: caption || undefined })}
@@ -575,8 +686,42 @@ export function BlockFields({
       {block.type === 'map' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {mapEnabled === false && <p className="journal-block-warning">{t.mapOff}</p>}
+          {mapEnabled !== false && (
+            <div className="journal-editor-map-wrap">
+              <LeafletMap
+                className="journal-editor-map"
+                embedded
+                fitMaxZoom={13}
+                tileConfig={mapTiles}
+                line={block.line}
+                markers={resolveClientMapPins(
+                  block.items,
+                  entryPhotoIds ?? collectAssetIds([]),
+                  assetMeta ?? {},
+                ).map((pin, i) => ({
+                  lat: pin.lat,
+                  lng: pin.lng,
+                  html: `<div class="map-marker">${i + 1}</div>`,
+                  ...(pin.label
+                    ? {
+                        label: pin.label,
+                        popupHtml: `<div class="map-popup"><div class="map-popup__body"><h3 class="map-popup__city">${escapeHtml(pin.label)}</h3></div></div>`,
+                      }
+                    : {}),
+                }))}
+                onMapClick={(lat, lng) =>
+                  onChange({
+                    ...block,
+                    items: [...block.items, { kind: 'point', lat, lng }],
+                  })
+                }
+              />
+              <span className="journal-editor-map-hint">{t.mapClickHint}</span>
+            </div>
+          )}
+
           <InlineMarkdownField
-            className="admin-input"
+            className="journal-quiet-caption"
             placeholder={t.mapCaptionPlaceholder}
             html={block.caption}
             onChange={(caption) => onChange({ ...block, caption })}

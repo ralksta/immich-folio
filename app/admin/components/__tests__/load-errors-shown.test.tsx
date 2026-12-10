@@ -190,6 +190,8 @@ describe('an album block’s photos', () => {
     expect(await screen.findByText(/HTTP 502.*Immich is unreachable/)).toBeTruthy();
 
     answer = assets();
+    const insertButtons = screen.getAllByRole('button', { name: 'Insert block here' });
+    fireEvent.click(insertButtons[insertButtons.length - 1]);
     fireEvent.click(screen.getByRole('button', { name: '+ Text' }));
     expect(await screen.findByText('2 photos in album')).toBeTruthy();
     expect(screen.queryByText(/HTTP 502/)).toBeNull();
@@ -211,7 +213,9 @@ describe('an album block’s photos', () => {
     });
     renderEditor();
 
-    fireEvent.click(await screen.findByRole('button', { name: '+ Text' }));
+    const insertButtons = await screen.findAllByRole('button', { name: 'Insert block here' });
+    fireEvent.click(insertButtons[insertButtons.length - 1]);
+    fireEvent.click(screen.getByRole('button', { name: '+ Text' }));
     release();
     expect(await screen.findByText('2 photos in album')).toBeTruthy();
     expect(fetchMock.mock.calls.filter(([u]) => String(u) === assetsUrl)).toHaveLength(1);

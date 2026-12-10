@@ -169,6 +169,8 @@ export const pages: AdminDictionary['pages'] = {
     uuidTitle: 'UUID van het Immich-album',
     copyUuid: 'UUID kopiëren',
     copyUuidAria: 'UUID van het Immich-album kopiëren',
+    createJournal: 'Journal maken',
+    createJournalTitle: 'Van dit album een journalverhaal maken',
     done: 'Klaar',
   },
 

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { DEFAULT_ALBUM_SORT } from '@/lib/albumSort';
 import { slugFieldValue } from '@/lib/journal';
 import {
+  IconBook,
   IconCamera,
   IconCopy,
   IconGripVertical,
@@ -439,6 +440,13 @@ export default function AlbumDrawer({
               <IconCopy size={12} />
             </button>
           </div>
+          <a
+            href={`/admin/journal?fromAlbum=${encodeURIComponent(album.id)}`}
+            className="admin-btn admin-btn-sm admin-btn-secondary"
+            title={t.createJournalTitle}
+          >
+            <IconBook size={14} /> {t.createJournal}
+          </a>
           <button
             className="admin-btn admin-btn-primary"
             onClick={() => onClose()}

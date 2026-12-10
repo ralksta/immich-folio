@@ -112,6 +112,7 @@ describe('journal editor: text blocks as markdown (A-5)', () => {
 
   it('renders typed markdown in the live preview before any save', async () => {
     const text = await renderJournal();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
     fireEvent.change(text, { target: { value: 'Now **strong** text.' } });
     const preview = document.querySelector('.journal-preview-frame')!;
     expect(preview.innerHTML).toContain('<strong>strong</strong>');
@@ -149,13 +150,17 @@ describe('journal editor: text blocks as markdown (A-5)', () => {
 describe('journal editor: mode toggles (A-18)', () => {
   // Rendered as admin-btn-xs, the active mode carried admin-btn-primary, whose
   // background the size class overrode: both modes looked the same.
-  it('mark the active mode, starting on Visual Blocks and Desktop', async () => {
+  it('mark the active mode, starting on Visual Blocks and Focus, and Desktop when Preview opens', async () => {
     await renderJournal();
     const pressed = (name: string) =>
       screen.getByRole('button', { name }).getAttribute('aria-pressed');
 
     expect(pressed('Visual Blocks')).toBe('true');
     expect(pressed('Raw Markdown')).toBe('false');
+    expect(pressed('Focus')).toBe('true');
+    expect(pressed('Preview')).toBe('false');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
     expect(pressed('Desktop')).toBe('true');
     expect(pressed('Mobile')).toBe('false');
 

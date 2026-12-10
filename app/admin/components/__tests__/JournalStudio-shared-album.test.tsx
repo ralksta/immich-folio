@@ -62,7 +62,7 @@ describe('JournalStudio shared album creation', () => {
             { status: 200 },
           );
         }
-        if (url === '/api/admin/albums/shared-album/assets') {
+        if (url === '/api/admin/albums/shared-album/assets?meta=1') {
           return new Response(
             JSON.stringify({
               assets: [
@@ -104,7 +104,7 @@ describe('JournalStudio shared album creation', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Shared trip/ }));
 
     fireEvent.click(await screen.findByRole('button', { name: /^selected\.jpg/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Add photo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 photo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create & Open Studio' }));
 
     await waitFor(() => expect(createdContent).toBeTruthy());

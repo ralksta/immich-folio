@@ -1,13 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { JournalEntrySummary, JournalBlock } from '@/lib/journal';
 import { serializeJournalMarkdown, sanitizeSlug, slugFieldValue } from '@/lib/journal';
 import { JOURNAL_TEMPLATES } from '@/lib/journalTemplates';
+import {
+  composeJournalFromAssets,
+  type AdminAssetMeta,
+  type AutoComposeOptions,
+} from '@/lib/journalAutoCompose';
 import { IconTrash, IconLink, IconPlus, IconClock, IconCalendar, IconLock } from '../Icons';
 import './journal-studio.css';
 import { JournalEditor } from './JournalEditor';
+import { AlbumLighttableModal } from './AlbumLighttableModal';
 import { useNotify } from '../Notifications';
 import { useAdminFetch } from '../useAdminFetch';
 import { useContentRestored } from '../contentRestored';
@@ -16,7 +22,6 @@ import PageHeader from '../PageHeader';
 import { useConfirm } from '../ConfirmDialog';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import AlbumPicker from '../AlbumPicker';
-import AssetPicker from '../AssetPicker';
 import { useAdminDictionary } from '../AdminI18n';
 import type { MapTilesConfig } from '@/lib/mapTiles';
 
@@ -36,6 +41,8 @@ interface JournalStudioProps {
   /** `config.map`, passed by the server route: a map block renders only when the site has a map. */
   mapEnabled?: boolean;
   mapTiles?: MapTilesConfig;
+  /** Preselected Immich album ID when arriving via "Create Journal" from AlbumDrawer. */
+  initialAlbumId?: string;
 }
 
 const BLOCK_BADGE_LABELS: Partial<Record<JournalBlock['type'], string>> = {
@@ -58,7 +65,12 @@ function templateBlockBadges(blocks: JournalBlock[]): string[] {
   return [...seen];
 }
 
-export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: JournalStudioProps) {
+export function JournalStudio({
+  slug: activeSlug,
+  mapEnabled,
+  mapTiles,
+  initialAlbumId,
+}: JournalStudioProps) {
   const dict = useAdminDictionary();
   const t = dict.journal.studio;
   const tc = t.create;
@@ -76,29 +88,56 @@ export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: Journa
   });
 
   // New Entry Modal
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(() => Boolean(initialAlbumId));
   const [newTitle, setNewTitle] = useState('');
   const [newSlug, setNewSlug] = useState('');
   const [creating, setCreating] = useState(false);
   /** null = start blank, matching the previous (only) behavior. */
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
-  const [createTab, setCreateTab] = useState<'start' | 'albums'>('start');
+  const [createTab, setCreateTab] = useState<'start' | 'albums'>(() =>
+    initialAlbumId ? 'albums' : 'start',
+  );
   const [albumList, setAlbumList] = useState<SharedAlbum[] | null>(null);
   const [loadingAlbums, setLoadingAlbums] = useState(false);
-  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(null);
-  const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string | null>(
+    () => initialAlbumId ?? null,
+  );
+  const [selectedAssets, setSelectedAssets] = useState<AdminAssetMeta[]>([]);
+  const [composeOptions, setComposeOptions] = useState<Partial<AutoComposeOptions>>({});
   const [showAlbumPicker, setShowAlbumPicker] = useState(false);
-  const [showAssetPicker, setShowAssetPicker] = useState(false);
+  const [showLighttable, setShowLighttable] = useState(() => Boolean(initialAlbumId));
   const closeCreateModal = () => {
     setShowCreateModal(false);
     setSelectedTemplateId(null);
     setCreateTab('start');
     setSelectedAlbumId(null);
-    setSelectedAssetIds([]);
+    setSelectedAssets([]);
+    setComposeOptions({});
     setShowAlbumPicker(false);
-    setShowAssetPicker(false);
+    setShowLighttable(false);
   };
   const createCardRef = useModalDialog(closeCreateModal, showCreateModal);
+
+  useEffect(() => {
+    if (!initialAlbumId || albumList !== null) return;
+    let live = true;
+    fetch('/api/admin/albums')
+      .then((res) => (res.ok ? (res.json() as Promise<{ albums?: SharedAlbum[] }>) : null))
+      .then((data) => {
+        if (!live || !data) return;
+        const listData = data.albums ?? [];
+        setAlbumList(listData);
+        const match = listData.find((a) => a.id === initialAlbumId);
+        if (match) {
+          setNewTitle((prev) => (prev ? prev : match.albumName));
+          setNewSlug((prev) => (prev ? prev : sanitizeSlug(match.albumName)));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [initialAlbumId, albumList]);
 
   const openAlbumPicker = async () => {
     if (albumList === null) {
@@ -128,23 +167,31 @@ export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: Journa
       const template = selectedTemplateId
         ? JOURNAL_TEMPLATES.find((tpl) => tpl.id === selectedTemplateId)
         : undefined;
-      const selectedPhotoBlocks = selectedAssetIds.map((assetId) => ({
-        type: 'photo' as const,
-        assetId,
-        layout: 'contained' as const,
-      }));
-      const content =
-        template || selectedPhotoBlocks.length > 0
-          ? serializeJournalMarkdown({
-              frontmatter: {
-                title: newTitle.trim(),
-                date: new Date().toISOString().slice(0, 10),
-                draft: true,
-              },
-              blocks: [...(template?.blocks ?? []), ...selectedPhotoBlocks],
-              referencedAssetIds: [],
-            })
-          : undefined;
+      const selectedAlbum = selectedAlbumId
+        ? albumList?.find((album) => album.id === selectedAlbumId)
+        : undefined;
+      let content: string | undefined;
+      if (selectedAssets.length > 0) {
+        const composed = composeJournalFromAssets(selectedAssets, {
+          ...composeOptions,
+          title: newTitle.trim(),
+          subtitle: selectedAlbum?.description || undefined,
+          preferredCoverAssetId: selectedAlbum?.thumbnailAssetId,
+          mapEnabled,
+          labels: dict.journal.autoComposeLabels,
+        });
+        content = serializeJournalMarkdown(composed);
+      } else if (template) {
+        content = serializeJournalMarkdown({
+          frontmatter: {
+            title: newTitle.trim(),
+            date: new Date().toISOString().slice(0, 10),
+            draft: true,
+          },
+          blocks: template.blocks,
+          referencedAssetIds: [],
+        });
+      }
 
       const res = await fetch('/api/admin/journal', {
         method: 'POST',
@@ -164,7 +211,8 @@ export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: Journa
         setSelectedTemplateId(null);
         setCreateTab('start');
         setSelectedAlbumId(null);
-        setSelectedAssetIds([]);
+        setSelectedAssets([]);
+        setComposeOptions({});
         fetchEntries();
         if (data.entry?.slug) {
           router.push(`/admin/journal/${data.entry.slug}`);
@@ -503,22 +551,22 @@ export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: Journa
                         <button
                           type="button"
                           className="admin-btn admin-btn-secondary"
-                          onClick={() => setShowAssetPicker(true)}
+                          onClick={() => setShowLighttable(true)}
                         >
-                          {selectedAssetIds.length
-                            ? tc.choosePhotosSelected(selectedAssetIds.length)
+                          {selectedAssets.length
+                            ? tc.choosePhotosSelected(selectedAssets.length)
                             : tc.choosePhotos}
                         </button>
-                        {selectedAssetIds.length > 0 && (
+                        {selectedAssets.length > 0 && (
                           <div
                             className="journal-create-photo-selection"
                             aria-label={tc.selectedPhotos}
                           >
-                            {selectedAssetIds.map((assetId) => (
+                            {selectedAssets.map((asset) => (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
-                                key={assetId}
-                                src={`/api/admin/thumbnail/${encodeURIComponent(assetId)}`}
+                                key={asset.id}
+                                src={`/api/admin/thumbnail/${encodeURIComponent(asset.id)}`}
                                 alt=""
                                 loading="lazy"
                               />
@@ -558,25 +606,33 @@ export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: Journa
           usedAlbumIds={new Set()}
           onSelect={(albumId) => {
             setSelectedAlbumId(albumId);
-            setSelectedAssetIds([]);
+            setSelectedAssets([]);
+            const match = albumList.find((a) => a.id === albumId);
+            if (match && !newTitle.trim()) {
+              setNewTitle(match.albumName);
+              setNewSlug(sanitizeSlug(match.albumName));
+            }
             setShowAlbumPicker(false);
-            setShowAssetPicker(true);
+            setShowLighttable(true);
           }}
           onClose={() => setShowAlbumPicker(false)}
         />
       )}
-      {showAssetPicker && selectedAlbumId && (
-        <AssetPicker
+      {showLighttable && selectedAlbumId && (
+        <AlbumLighttableModal
           key={selectedAlbumId}
-          title={tc.pickerTitle}
           albumId={selectedAlbumId}
-          albumOnly
-          onSelectMany={(assetIds) => {
-            setSelectedAssetIds(assetIds);
-            setShowAssetPicker(false);
+          albumName={albumList?.find((a) => a.id === selectedAlbumId)?.albumName}
+          title={tc.pickerTitle}
+          initialSelectedAssetIds={selectedAssets.map((a) => a.id)}
+          initialOptions={composeOptions}
+          mapEnabled={mapEnabled}
+          onConfirm={({ assets, options }) => {
+            setSelectedAssets(assets);
+            setComposeOptions(options);
+            setShowLighttable(false);
           }}
-          initialSelectedAssetIds={selectedAssetIds}
-          onClose={() => setShowAssetPicker(false)}
+          onClose={() => setShowLighttable(false)}
         />
       )}
     </div>

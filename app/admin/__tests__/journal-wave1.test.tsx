@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
 import {
   COALESCE_MS,
   MAX_HISTORY,
@@ -285,7 +285,7 @@ describe('JournalEditor Wave 1 workflows', () => {
     const insertButtons = screen.getAllByRole('button', { name: 'Insert block here' });
     fireEvent.click(insertButtons[1]);
     const insertMenu = screen.getByRole('menu', { name: 'Insert block here' });
-    fireEvent.click(insertMenu.querySelectorAll('button')[1]);
+    fireEvent.click(within(insertMenu).getByRole('button', { name: '+ Heading' }));
     await waitFor(() => expect(screen.getByPlaceholderText('Heading...')).toBeTruthy());
   });
 });

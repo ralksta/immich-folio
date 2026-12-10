@@ -1,32 +1,37 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import type { ParsedJournal, JournalBlock } from '@/lib/journal';
 import {
   parseJournalMarkdown,
   serializeJournalMarkdown,
   collectAssetIds,
   findFirstPhotoAssetId,
+  inlineHtmlToMarkdown,
 } from '@/lib/journal';
+import {
+  shuffleStoryPhotoRhythm,
+  type AdminAssetMeta,
+  type RhythmStyle,
+} from '@/lib/journalAutoCompose';
 import {
   IconFileText,
   IconSparkles,
   IconQuote,
   IconCamera,
-  IconArrowLeftRight,
   IconTrash,
   IconChevronUp,
   IconChevronDown,
   IconGear,
   IconLink,
   IconCheck,
-  IconGrid,
   IconColumns,
   IconMap,
   IconFolder,
   IconPlus,
   IconUndo,
   IconRedo,
+  IconEye,
 } from '../Icons';
 import AssetPicker from '../AssetPicker';
 import AlbumPicker from '../AlbumPicker';
@@ -47,11 +52,19 @@ import { StorySettingsModal } from './StorySettingsModal';
 import { PageSettingsPanel } from './PageSettingsPanel';
 import { JournalPreview } from './JournalPreview';
 import {
+  SlashCommandMenu,
+  buildSlashCommands,
+  filterSlashCommands,
+  type SlashCommandId,
+} from './SlashCommandMenu';
+import {
   createBlock,
   createPhotoBlocks,
-  fillAssetSlots,
+  createUnifiedPhotoBlock,
   insertBlocksAt,
   moveBlock,
+  pairWithNextPhoto,
+  splitPhotoPair,
 } from './blockOps';
 import {
   canRedo,
@@ -82,6 +95,8 @@ interface JournalEditorProps {
   kind?: 'journal' | 'page';
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function JournalEditor({
   slug,
   mapEnabled,
@@ -99,6 +114,7 @@ export function JournalEditor({
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [editorMode, setEditorMode] = useState<'blocks' | 'markdown'>('blocks');
+  const [sidePanel, setSidePanel] = useState<'focus' | 'preview'>('focus');
 
   // Draggable divider between authoring pane and preview.
   const {
@@ -129,10 +145,17 @@ export function JournalEditor({
   /** Snapshot matching `serverMarkdown.current`, so undoing all edits returns to clean state. */
   const cleanSnapshotRef = useRef<EditorSnapshot | null>(null);
 
-  // In-place insert popover state & auto-focus tracking
+  // In-place insert popover, slash menu & auto-focus tracking
   const [openInsertIdx, setOpenInsertIdx] = useState<number | null>(null);
+  const [slashActiveIndex, setSlashActiveIndex] = useState(0);
+  const [slashDismissedId, setSlashDismissedId] = useState<string | null>(null);
+  const [showRhythmMenu, setShowRhythmMenu] = useState(false);
   const blocksListRef = useRef<HTMLDivElement>(null);
   const pendingFocusIdRef = useRef<string | null>(null);
+
+  // Cached Immich metadata per asset UUID
+  const [assetMeta, setAssetMeta] = useState<Record<string, AdminAssetMeta>>({});
+  const metaRequestedRef = useRef(new Set<string>());
 
   // Settings / Metadata Modal
   const [showMetaModal, setShowMetaModal] = useState(false);
@@ -210,6 +233,41 @@ export function JournalEditor({
     };
   }, [loadKey, apiUrl, isPage, loadDraft, dict.shell, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Fetch Immich metadata for referenced story photos (for aspect ratios, Auto-Facts, live map pins).
+  useEffect(() => {
+    const candidates = Array.from(
+      new Set([
+        ...parsed.referencedAssetIds,
+        ...(parsed.frontmatter.coverAssetId ? [parsed.frontmatter.coverAssetId] : []),
+      ]),
+    ).filter((id) => UUID_RE.test(id) && !metaRequestedRef.current.has(id));
+    if (candidates.length === 0) return;
+
+    const batch = candidates.slice(0, 100);
+    for (const id of batch) metaRequestedRef.current.add(id);
+
+    let live = true;
+    fetch('/api/admin/assets/meta', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: batch }),
+    })
+      .then((res) =>
+        res.ok ? (res.json() as Promise<{ assets?: Record<string, AdminAssetMeta> }>) : null,
+      )
+      .then((data) => {
+        if (!live || !data?.assets) return;
+        setAssetMeta((prev) => ({ ...prev, ...data.assets }));
+      })
+      .catch(() => {
+        // Metadata enrichment is progressive; tests/offline keep working without it.
+      });
+
+    return () => {
+      live = false;
+    };
+  }, [parsed.referencedAssetIds, parsed.frontmatter.coverAssetId]);
+
   // Focus newly inserted or split block's primary input once rendered.
   useEffect(() => {
     const targetId = pendingFocusIdRef.current;
@@ -222,17 +280,23 @@ export function JournalEditor({
     field?.focus();
   }, [blockIds]);
 
-  // Close the in-place insert popover on Escape or outside click.
+  // Close the in-place insert popover or rhythm menu on Escape or outside click.
   useEffect(() => {
-    if (openInsertIdx === null) return;
+    if (openInsertIdx === null && !showRhythmMenu) return;
     const onPointerDown = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
-      if (!target?.closest('.journal-insert-slot.is-open')) {
+      if (openInsertIdx !== null && !target?.closest('.journal-insert-slot.is-open')) {
         setOpenInsertIdx(null);
+      }
+      if (showRhythmMenu && !target?.closest('.journal-rhythm-wrap')) {
+        setShowRhythmMenu(false);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenInsertIdx(null);
+      if (e.key === 'Escape') {
+        setOpenInsertIdx(null);
+        setShowRhythmMenu(false);
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     window.addEventListener('keydown', onKeyDown);
@@ -240,7 +304,7 @@ export function JournalEditor({
       document.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [openInsertIdx]);
+  }, [openInsertIdx, showRhythmMenu]);
 
   const commitSnapshot = (
     frontmatter: ParsedJournal['frontmatter'],
@@ -418,7 +482,7 @@ export function JournalEditor({
     null,
   );
 
-  // Keyboard shortcuts: Cmd/Ctrl+S (Save) and Cmd/Ctrl+Z / Shift+Z / Ctrl+Y (Undo/Redo in blocks mode)
+  // Keyboard shortcuts: Cmd/Ctrl+S (Save), Cmd/Ctrl+Z / Shift+Z / Ctrl+Y (Undo/Redo), Cmd/Ctrl+Shift+P (Preview)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
@@ -426,6 +490,11 @@ export function JournalEditor({
       if (key === 's') {
         e.preventDefault();
         saveRef.current();
+        return;
+      }
+      if (key === 'p' && e.shiftKey) {
+        e.preventDefault();
+        setSidePanel((prev) => (prev === 'preview' ? 'focus' : 'preview'));
         return;
       }
       if (editorMode === 'blocks' && !showMetaModal && !assetPickerTarget && !albumPickerTarget) {
@@ -504,9 +573,6 @@ export function JournalEditor({
         blockIds,
       }),
     );
-    // An edit like any other until the save lands: a failed or refused save
-    // must leave the flipped flag unsaved, not shown as "Saved" (a success
-    // clears it again).
     setDirty(true);
     handleSave(serialized);
   };
@@ -527,57 +593,54 @@ export function JournalEditor({
     }
   };
 
+  const replaceBlockAtIndex = (
+    index: number,
+    replacement: JournalBlock[],
+    options?: { focusFirst?: boolean },
+  ) => {
+    const newIds = allocIds(replacement.length);
+    const nextBlocks = [
+      ...parsed.blocks.slice(0, index),
+      ...replacement,
+      ...parsed.blocks.slice(index + 1),
+    ];
+    const nextIds = [...blockIds.slice(0, index), ...newIds, ...blockIds.slice(index + 1)];
+    handleBlocksChange(nextBlocks, { ids: nextIds, coalesce: false });
+    if (options?.focusFirst && newIds[0]) {
+      pendingFocusIdRef.current = newIds[0];
+    }
+  };
+
   const handleAddBlockAt = (type: JournalBlock['type'], at: number) => {
     insertBlocksAtIndex(at, [createBlock(type)], { focusFirst: true });
   };
 
-  const openPhotoInsertPicker = (kindToPick: 'photo' | 'photos' | 'pair' | 'grid', at: number) => {
+  const openPhotoInsertPicker = (
+    kindToPick: 'unified' | 'series',
+    at: number,
+    replaceIndex?: number,
+  ) => {
     setOpenInsertIdx(null);
-    if (kindToPick === 'photo') {
-      setAssetPickerTarget({
-        title: pickerTitles.storyPhoto,
-        enableAlbumSelection: true,
-        onSelect: (id) =>
-          insertBlocksAtIndex(at, [
-            { type: 'photo', assetId: id, caption: '', layout: 'contained' },
-          ]),
-      });
-    } else if (kindToPick === 'photos') {
-      setAssetPickerTarget({
-        title: pickerTitles.photos,
-        enableAlbumSelection: true,
-        onSelectMany: (ids) => insertBlocksAtIndex(at, createPhotoBlocks(ids)),
-      });
-    } else if (kindToPick === 'pair') {
-      setAssetPickerTarget({
-        title: pickerTitles.pair,
-        max: 2,
-        min: 2,
-        enableAlbumSelection: true,
-        onSelectMany: (ids) =>
-          insertBlocksAtIndex(at, [
-            {
-              type: 'photo-pair',
-              assetIds: [ids[0] ?? '', ids[1] ?? ''],
-              caption: '',
-            },
-          ]),
-      });
-    } else {
-      setAssetPickerTarget({
-        title: pickerTitles.grid,
-        min: 3,
-        enableAlbumSelection: true,
-        onSelectMany: (ids) =>
-          insertBlocksAtIndex(at, [
-            {
-              type: 'photo-grid',
-              assetIds: fillAssetSlots(['', '', ''], ids),
-              caption: '',
-            },
-          ]),
-      });
-    }
+    setAssetPickerTarget({
+      title: kindToPick === 'series' ? pickerTitles.photos : pickerTitles.unifiedPhotos,
+      min: 1,
+      enableAlbumSelection: true,
+      onSelectMany: (ids) => {
+        const blocksToInsert =
+          kindToPick === 'series'
+            ? createPhotoBlocks(ids)
+            : (() => {
+                const block = createUnifiedPhotoBlock(ids);
+                return block ? [block] : [];
+              })();
+        if (blocksToInsert.length === 0) return;
+        if (replaceIndex !== undefined) {
+          replaceBlockAtIndex(replaceIndex, blocksToInsert);
+        } else {
+          insertBlocksAtIndex(at, blocksToInsert);
+        }
+      },
+    });
   };
 
   const handleMoveBlock = (index: number, direction: 'up' | 'down') => {
@@ -609,6 +672,11 @@ export function JournalEditor({
     const isTextEdit =
       prev?.type === updated.type &&
       (updated.type === 'paragraph' || updated.type === 'heading' || updated.type === 'quote');
+    if (updated.type === 'paragraph' && !inlineHtmlToMarkdown(updated.html).startsWith('/')) {
+      const id = blockIds[index];
+      if (slashDismissedId === id) setSlashDismissedId(null);
+    }
+    setSlashActiveIndex(0);
     handleBlocksChange(blocks, { ids: blockIds, coalesce: isTextEdit });
   };
 
@@ -634,6 +702,65 @@ export function JournalEditor({
     pendingFocusIdRef.current = targetFocusId;
   };
 
+  const handlePairWithNext = (index: number) => {
+    const merged = pairWithNextPhoto(parsed.blocks, index);
+    if (!merged) return;
+    const [newId] = allocIds(1);
+    const nextIds = [...blockIds.slice(0, index), newId, ...blockIds.slice(index + 2)];
+    handleBlocksChange(merged, { ids: nextIds, coalesce: false });
+  };
+
+  const handleSplitPair = (index: number) => {
+    const split = splitPhotoPair(parsed.blocks, index);
+    if (!split) return;
+    const newIds = allocIds(2);
+    const nextIds = [...blockIds.slice(0, index), ...newIds, ...blockIds.slice(index + 1)];
+    handleBlocksChange(split, { ids: nextIds, coalesce: false });
+  };
+
+  const handleShuffleRhythm = (style: RhythmStyle) => {
+    const nextBlocks = shuffleStoryPhotoRhythm(parsed.blocks, assetMeta, style);
+    const nextIds = allocIds(nextBlocks.length);
+    handleBlocksChange(nextBlocks, { ids: nextIds, coalesce: false });
+    setShowRhythmMenu(false);
+  };
+
+  const slashLabels = useMemo(
+    () => ({
+      photo: t.slashPhoto,
+      heading: t.slashHeading,
+      quote: t.slashQuote,
+      facts: t.slashFacts,
+      album: t.slashAlbum,
+      map: t.slashMap,
+      empty: t.slashEmpty,
+    }),
+    [t],
+  );
+
+  const handleSlashSelect = (index: number, commandId: SlashCommandId) => {
+    setSlashActiveIndex(0);
+    setSlashDismissedId(null);
+    if (commandId === 'photo-unified') {
+      openPhotoInsertPicker('unified', index, index);
+      return;
+    }
+    const typeMap: Record<Exclude<SlashCommandId, 'photo-unified'>, JournalBlock['type']> = {
+      heading: 'heading',
+      quote: 'quote',
+      facts: 'facts',
+      album: 'album',
+      map: 'map',
+    };
+    replaceBlockAtIndex(index, [createBlock(typeMap[commandId])], { focusFirst: true });
+  };
+
+  const storyPhotoIds = useMemo(() => collectAssetIds(parsed.blocks), [parsed.blocks]);
+  const storyAssetsMeta = useMemo(
+    () => storyPhotoIds.map((id) => assetMeta[id]).filter((m): m is AdminAssetMeta => Boolean(m)),
+    [storyPhotoIds, assetMeta],
+  );
+
   const renderInsertSlot = (at: number) => {
     const isOpen = openInsertIdx === at;
     return (
@@ -652,6 +779,20 @@ export function JournalEditor({
         </div>
         {isOpen && (
           <div className="journal-insert-menu" role="menu" aria-label={t.insertBlockHere}>
+            <button
+              type="button"
+              className="admin-btn admin-btn-xs admin-btn-primary"
+              onClick={() => openPhotoInsertPicker('unified', at)}
+            >
+              <IconCamera size={12} /> {t.addPhotoUnified}
+            </button>
+            <button
+              type="button"
+              className="admin-btn admin-btn-xs"
+              onClick={() => openPhotoInsertPicker('series', at)}
+            >
+              <IconCamera size={12} /> {t.addPhotos}
+            </button>
             <button
               type="button"
               className="admin-btn admin-btn-xs"
@@ -682,35 +823,7 @@ export function JournalEditor({
             </button>
             <button
               type="button"
-              className="admin-btn admin-btn-xs admin-btn-primary"
-              onClick={() => openPhotoInsertPicker('photo', at)}
-            >
-              <IconCamera size={12} /> {t.addPhoto}
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-btn-xs admin-btn-primary"
-              onClick={() => openPhotoInsertPicker('photos', at)}
-            >
-              <IconCamera size={12} /> {t.addPhotos}
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-btn-xs admin-btn-primary"
-              onClick={() => openPhotoInsertPicker('pair', at)}
-            >
-              <IconArrowLeftRight size={12} /> {t.addPair}
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-btn-xs admin-btn-primary"
-              onClick={() => openPhotoInsertPicker('grid', at)}
-            >
-              <IconGrid size={12} /> {t.addGrid}
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-btn-xs admin-btn-primary"
+              className="admin-btn admin-btn-xs"
               onClick={() => handleAddBlockAt('album', at)}
             >
               <IconFolder size={12} /> {t.addAlbum}
@@ -761,6 +874,167 @@ export function JournalEditor({
     );
   }
 
+  const authoringContent =
+    editorMode === 'markdown' ? (
+      <textarea
+        className="journal-raw-markdown-editor"
+        value={rawMarkdown}
+        onChange={(e) => handleMarkdownChange(e.target.value)}
+        placeholder={t.markdownPlaceholder}
+      />
+    ) : (
+      <div className="journal-canvas-column">
+        <SortableBlockList
+          count={parsed.blocks.length}
+          ids={blockIds}
+          onReorder={handleReorderBlock}
+        >
+          <div className="journal-blocks-list" ref={blocksListRef}>
+            {renderInsertSlot(0)}
+            {parsed.blocks.map((block, idx) => {
+              const blockId = blockIds[idx] ?? `blk-${idx}`;
+              const nextBlock = parsed.blocks[idx + 1];
+              const canPairWithNext = block.type === 'photo' && nextBlock?.type === 'photo';
+              const rawParagraph =
+                block.type === 'paragraph' ? inlineHtmlToMarkdown(block.html) : '';
+              const slashOpen =
+                block.type === 'paragraph' &&
+                rawParagraph.startsWith('/') &&
+                !rawParagraph.includes('\n') &&
+                slashDismissedId !== blockId;
+              const slashQuery = slashOpen ? rawParagraph.slice(1) : '';
+
+              return (
+                <div key={blockId} data-block-id={blockId}>
+                  <SortableBlockCard
+                    index={idx}
+                    id={blockId}
+                    variant="quiet"
+                    badge={<BlockBadge type={block.type} />}
+                    actions={
+                      <div className="essay-block-actions">
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-xs"
+                          disabled={idx === 0}
+                          aria-label={t.moveUp}
+                          onClick={() => handleMoveBlock(idx, 'up')}
+                        >
+                          <IconChevronUp size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-xs"
+                          disabled={idx === parsed.blocks.length - 1}
+                          aria-label={t.moveDown}
+                          onClick={() => handleMoveBlock(idx, 'down')}
+                        >
+                          <IconChevronDown size={12} />
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn-xs admin-btn-danger"
+                          aria-label={t.deleteBlock}
+                          onClick={() => handleDeleteBlock(idx)}
+                        >
+                          <IconTrash size={12} />
+                        </button>
+                      </div>
+                    }
+                  >
+                    <BlockFields
+                      block={block}
+                      onChange={(updated) => handleUpdateBlock(idx, updated)}
+                      onPickAsset={setAssetPickerTarget}
+                      onPickAlbum={openAlbumPicker}
+                      albumAssets={albumAssets}
+                      albumErrors={albumErrors}
+                      albumList={albumList}
+                      mapEnabled={mapEnabled}
+                      mapTiles={mapTiles}
+                      assetMeta={assetMeta}
+                      storyAssetsMeta={storyAssetsMeta}
+                      entryPhotoIds={storyPhotoIds}
+                      coverAssetId={parsed.frontmatter.coverAssetId}
+                      onSetCover={(assetId) =>
+                        handleFrontmatterChange({
+                          coverAssetId:
+                            parsed.frontmatter.coverAssetId === assetId ? undefined : assetId,
+                        })
+                      }
+                      canPairWithNext={canPairWithNext}
+                      onPairWithNext={canPairWithNext ? () => handlePairWithNext(idx) : undefined}
+                      onSplitPair={
+                        block.type === 'photo-pair' ? () => handleSplitPair(idx) : undefined
+                      }
+                      onSplitParagraph={
+                        block.type === 'paragraph'
+                          ? (beforeHtml, afterHtml) =>
+                              handleSplitParagraph(idx, beforeHtml, afterHtml)
+                          : undefined
+                      }
+                      onBackspaceEmpty={
+                        block.type === 'paragraph' ||
+                        block.type === 'heading' ||
+                        block.type === 'quote'
+                          ? () => handleBackspaceEmpty(idx)
+                          : undefined
+                      }
+                      onParagraphKeyDown={
+                        slashOpen
+                          ? (e) => {
+                              const matches = filterSlashCommands(
+                                buildSlashCommands(slashLabels, isPage),
+                                slashQuery,
+                              );
+                              if (e.key === 'Escape') {
+                                e.preventDefault();
+                                setSlashDismissedId(blockId);
+                              } else if (e.key === 'ArrowDown') {
+                                e.preventDefault();
+                                setSlashActiveIndex((i) => i + 1);
+                              } else if (e.key === 'ArrowUp') {
+                                e.preventDefault();
+                                setSlashActiveIndex((i) => i - 1);
+                              } else if (
+                                e.key === 'Enter' &&
+                                !e.shiftKey &&
+                                !e.metaKey &&
+                                !e.ctrlKey &&
+                                !e.altKey &&
+                                matches.length > 0
+                              ) {
+                                e.preventDefault();
+                                const len = matches.length;
+                                const chosen = matches[((slashActiveIndex % len) + len) % len];
+                                handleSlashSelect(idx, chosen.id);
+                              }
+                            }
+                          : undefined
+                      }
+                      slashMenu={
+                        slashOpen ? (
+                          <SlashCommandMenu
+                            query={slashQuery}
+                            activeIndex={slashActiveIndex}
+                            isPage={isPage}
+                            labels={slashLabels}
+                            onHover={setSlashActiveIndex}
+                            onSelect={(cmdId) => handleSlashSelect(idx, cmdId)}
+                          />
+                        ) : undefined
+                      }
+                    />
+                  </SortableBlockCard>
+                  {renderInsertSlot(idx + 1)}
+                </div>
+              );
+            })}
+          </div>
+        </SortableBlockList>
+      </div>
+    );
+
   return (
     <div className="journal-editor-container">
       {/* Top Bar */}
@@ -783,9 +1057,6 @@ export function JournalEditor({
             onChange={(e) => handleFrontmatterChange({ title: e.target.value }, { coalesce: true })}
           />
 
-          {/* The admin's segmented control (QA A-18). As `admin-btn-xs` buttons the
-              active one never showed: `.admin-btn-xs` sets its own background
-              after `.admin-btn-primary`, so both modes looked identical. */}
           <div
             className="segmented-control segmented-control--sm"
             role="group"
@@ -825,6 +1096,68 @@ export function JournalEditor({
         </div>
 
         <div className="journal-editor-topbar-right">
+          <div
+            className="segmented-control segmented-control--sm"
+            role="group"
+            aria-label={t.sidePanelLabel}
+          >
+            <button
+              type="button"
+              className={`segment-btn ${sidePanel === 'focus' ? 'active' : ''}`}
+              aria-pressed={sidePanel === 'focus'}
+              onClick={() => setSidePanel('focus')}
+            >
+              {t.panelFocus}
+            </button>
+            <button
+              type="button"
+              className={`segment-btn ${sidePanel === 'preview' ? 'active' : ''}`}
+              aria-pressed={sidePanel === 'preview'}
+              title={`${t.panelPreview} (⌘⇧P)`}
+              onClick={() => setSidePanel('preview')}
+            >
+              <IconEye size={13} /> {t.panelPreview}
+            </button>
+          </div>
+
+          {editorMode === 'blocks' && storyPhotoIds.length >= 2 && (
+            <div className="journal-rhythm-wrap">
+              <button
+                type="button"
+                className="admin-btn admin-btn-sm admin-btn-secondary"
+                aria-expanded={showRhythmMenu}
+                onClick={() => setShowRhythmMenu((v) => !v)}
+              >
+                <IconSparkles size={13} /> {t.shuffleRhythm}
+              </button>
+              {showRhythmMenu && (
+                <div className="journal-rhythm-menu" role="menu">
+                  <button
+                    type="button"
+                    className="journal-slash-item"
+                    onClick={() => handleShuffleRhythm('editorial')}
+                  >
+                    {t.rhythmEditorial}
+                  </button>
+                  <button
+                    type="button"
+                    className="journal-slash-item"
+                    onClick={() => handleShuffleRhythm('magazine')}
+                  >
+                    {t.rhythmMagazine}
+                  </button>
+                  <button
+                    type="button"
+                    className="journal-slash-item"
+                    onClick={() => handleShuffleRhythm('cinema')}
+                  >
+                    {t.rhythmCinema}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
           {editorMode === 'blocks' && (
             <div className="journal-history-actions">
               <button
@@ -906,203 +1239,43 @@ export function JournalEditor({
         onDismiss={draft.dismiss}
       />
 
-      {/* Split Screen */}
-      <div
-        className={`journal-editor-split${dragging ? ' is-dragging' : ''}`}
-        ref={splitRef}
-        style={{ ['--journal-split-left' as string]: `${splitPct}%` }}
-      >
-        {/* Left: Authoring Pane */}
-        <div className="journal-editor-pane-left">
-          {editorMode === 'markdown' ? (
-            <textarea
-              className="journal-raw-markdown-editor"
-              value={rawMarkdown}
-              onChange={(e) => handleMarkdownChange(e.target.value)}
-              placeholder={t.markdownPlaceholder}
-            />
-          ) : (
-            <div>
-              {/* Add Block Toolbar */}
-              <div className="essay-toolbar-sticky">
-                <span className="essay-toolbar-label">{t.addBlock}</span>
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-xs"
-                  onClick={() => handleAddBlockAt('paragraph', parsed.blocks.length)}
-                >
-                  <IconFileText size={13} /> {t.addText}
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-xs"
-                  onClick={() => handleAddBlockAt('heading', parsed.blocks.length)}
-                >
-                  <IconSparkles size={13} /> {t.addHeading}
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-xs"
-                  onClick={() => handleAddBlockAt('quote', parsed.blocks.length)}
-                >
-                  <IconQuote size={13} /> {t.addQuote}
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-xs"
-                  onClick={() => handleAddBlockAt('facts', parsed.blocks.length)}
-                >
-                  <IconColumns size={13} /> {t.addFacts}
-                </button>
-                <div className="essay-toolbar-divider" />
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-xs admin-btn-primary"
-                  onClick={() => openPhotoInsertPicker('photo', parsed.blocks.length)}
-                >
-                  <IconCamera size={13} /> {t.addPhoto}
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-xs admin-btn-primary"
-                  onClick={() => openPhotoInsertPicker('photos', parsed.blocks.length)}
-                >
-                  <IconCamera size={13} /> {t.addPhotos}
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-xs admin-btn-primary"
-                  onClick={() => openPhotoInsertPicker('pair', parsed.blocks.length)}
-                >
-                  <IconArrowLeftRight size={13} /> {t.addPair}
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-xs admin-btn-primary"
-                  onClick={() => openPhotoInsertPicker('grid', parsed.blocks.length)}
-                >
-                  <IconGrid size={13} /> {t.addGrid}
-                </button>
-                <button
-                  type="button"
-                  className="admin-btn admin-btn-xs admin-btn-primary"
-                  onClick={() => handleAddBlockAt('album', parsed.blocks.length)}
-                >
-                  <IconFolder size={13} /> {t.addAlbum}
-                </button>
-                {/* No map block on content pages in v1 (#722). */}
-                {!isPage && (
-                  <button
-                    type="button"
-                    className="admin-btn admin-btn-xs"
-                    onClick={() => handleAddBlockAt('map', parsed.blocks.length)}
-                  >
-                    <IconMap size={13} /> {t.addMap}
-                  </button>
-                )}
-              </div>
-
-              {/* Blocks List */}
-              <SortableBlockList
-                count={parsed.blocks.length}
-                ids={blockIds}
-                onReorder={handleReorderBlock}
-              >
-                <div className="journal-blocks-list" ref={blocksListRef}>
-                  {renderInsertSlot(0)}
-                  {parsed.blocks.map((block, idx) => {
-                    const blockId = blockIds[idx] ?? `blk-${idx}`;
-                    return (
-                      <div key={blockId} data-block-id={blockId}>
-                        <SortableBlockCard
-                          index={idx}
-                          id={blockId}
-                          badge={<BlockBadge type={block.type} />}
-                          actions={
-                            <div className="essay-block-actions">
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn-xs"
-                                disabled={idx === 0}
-                                aria-label={t.moveUp}
-                                onClick={() => handleMoveBlock(idx, 'up')}
-                              >
-                                <IconChevronUp size={12} />
-                              </button>
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn-xs"
-                                disabled={idx === parsed.blocks.length - 1}
-                                aria-label={t.moveDown}
-                                onClick={() => handleMoveBlock(idx, 'down')}
-                              >
-                                <IconChevronDown size={12} />
-                              </button>
-                              <button
-                                type="button"
-                                className="admin-btn admin-btn-xs admin-btn-danger"
-                                aria-label={t.deleteBlock}
-                                onClick={() => handleDeleteBlock(idx)}
-                              >
-                                <IconTrash size={12} />
-                              </button>
-                            </div>
-                          }
-                        >
-                          <BlockFields
-                            block={block}
-                            onChange={(updated) => handleUpdateBlock(idx, updated)}
-                            onPickAsset={setAssetPickerTarget}
-                            onPickAlbum={openAlbumPicker}
-                            albumAssets={albumAssets}
-                            albumErrors={albumErrors}
-                            albumList={albumList}
-                            mapEnabled={mapEnabled}
-                            onSplitParagraph={
-                              block.type === 'paragraph'
-                                ? (beforeHtml, afterHtml) =>
-                                    handleSplitParagraph(idx, beforeHtml, afterHtml)
-                                : undefined
-                            }
-                            onBackspaceEmpty={
-                              block.type === 'paragraph' ||
-                              block.type === 'heading' ||
-                              block.type === 'quote'
-                                ? () => handleBackspaceEmpty(idx)
-                                : undefined
-                            }
-                          />
-                        </SortableBlockCard>
-                        {renderInsertSlot(idx + 1)}
-                      </div>
-                    );
-                  })}
-                </div>
-              </SortableBlockList>
-            </div>
-          )}
+      {/* Single-Pane Editorial Canvas OR Split Preview */}
+      {sidePanel === 'focus' ? (
+        <div className="journal-editor-single">
+          <div className="journal-editor-pane-left journal-editor-canvas">{authoringContent}</div>
         </div>
-
-        {/* Draggable divider */}
+      ) : (
         <div
-          className="journal-editor-resizer"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={t.resize}
-          aria-valuenow={Math.round(splitPct)}
-          aria-valuemin={SPLIT_MIN}
-          aria-valuemax={SPLIT_MAX}
-          tabIndex={0}
-          onMouseDown={onResizerMouseDown}
-          onDoubleClick={onResizerDoubleClick}
-          onKeyDown={onResizerKeyDown}
+          className={`journal-editor-split${dragging ? ' is-dragging' : ''}`}
+          ref={splitRef}
+          style={{ ['--journal-split-left' as string]: `${splitPct}%` }}
         >
-          <span className="journal-editor-resizer-grip" aria-hidden="true" />
-        </div>
+          <div className="journal-editor-pane-left journal-editor-canvas">{authoringContent}</div>
 
-        {/* Right: Live Preview Pane */}
-        <JournalPreview parsed={parsed} albumAssets={albumAssets} mapTiles={mapTiles} />
-      </div>
+          <div
+            className="journal-editor-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={t.resize}
+            aria-valuenow={Math.round(splitPct)}
+            aria-valuemin={SPLIT_MIN}
+            aria-valuemax={SPLIT_MAX}
+            tabIndex={0}
+            onMouseDown={onResizerMouseDown}
+            onDoubleClick={onResizerDoubleClick}
+            onKeyDown={onResizerKeyDown}
+          >
+            <span className="journal-editor-resizer-grip" aria-hidden="true" />
+          </div>
+
+          <JournalPreview
+            parsed={parsed}
+            albumAssets={albumAssets}
+            assetMeta={assetMeta}
+            mapTiles={mapTiles}
+          />
+        </div>
+      )}
 
       {/* Page settings: a side panel, so editing never means going back (#722). */}
       {showMetaModal && isPage && (

@@ -74,10 +74,18 @@ interface SortableBlockCardProps {
   id?: string;
   badge: ReactNode;
   actions: ReactNode;
+  variant?: 'card' | 'quiet';
   children: ReactNode;
 }
 
-export function SortableBlockCard({ index, id, badge, actions, children }: SortableBlockCardProps) {
+export function SortableBlockCard({
+  index,
+  id,
+  badge,
+  actions,
+  variant = 'card',
+  children,
+}: SortableBlockCardProps) {
   const {
     attributes,
     listeners,
@@ -88,6 +96,38 @@ export function SortableBlockCard({ index, id, badge, actions, children }: Sorta
     isDragging,
   } = useSortable({ id: id ?? idAt(index) });
   const t = useAdminDictionary().pickers.sortable;
+
+  if (variant === 'quiet') {
+    return (
+      <div
+        ref={setNodeRef}
+        className={`journal-quiet-block${isDragging ? ' is-dragging' : ''}`}
+        style={{
+          transform: CSS.Translate.toString(transform),
+          transition,
+        }}
+      >
+        <div className="journal-quiet-gutter">
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            className="essay-block-grip"
+            aria-label={t.dragToReorder}
+            title={t.dragToReorder}
+            {...attributes}
+            {...listeners}
+          >
+            <IconGripVertical size={14} />
+          </button>
+        </div>
+        <div className="journal-quiet-chrome">
+          {badge}
+          {actions}
+        </div>
+        <div className="journal-quiet-body">{children}</div>
+      </div>
+    );
+  }
 
   return (
     <div

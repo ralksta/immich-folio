@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { JournalEditor } from '../journal/JournalEditor';
+import { resetLastPickerSource } from '../AssetPicker';
 import { ConfirmProvider } from '../ConfirmDialog';
 import { NotificationProvider } from '../Notifications';
 
@@ -12,6 +13,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  resetLastPickerSource();
   window.matchMedia = ((query: string) => ({
     matches: query.includes('reduce'),
     media: query,
@@ -93,6 +95,9 @@ function renderJournalEditor() {
     if (url.startsWith('/api/admin/assets?')) {
       return new Response(JSON.stringify({ assets: [], nextPage: null }), { status: 200 });
     }
+    if (url === '/api/admin/assets/meta') {
+      return new Response(JSON.stringify({ assets: {} }), { status: 200 });
+    }
     throw new Error(`Unexpected fetch: ${url}`);
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -114,6 +119,12 @@ function renderJournalEditor() {
   return fetchMock;
 }
 
+async function openInsertAndClick(buttonPattern: RegExp) {
+  const slots = await screen.findAllByRole('button', { name: 'Insert block here' });
+  fireEvent.click(slots[slots.length - 1]);
+  fireEvent.click(screen.getByRole('button', { name: buttonPattern }));
+}
+
 async function selectSharedAlbum() {
   fireEvent.click(await screen.findByRole('button', { name: 'Albums' }));
   expect(await screen.findByRole('button', { name: /^Private trip/ })).toBeTruthy();
@@ -124,7 +135,7 @@ describe('JournalEditor shared album photo selection', () => {
   it('adds individually selected album photos as photo blocks with + Photos', async () => {
     const fetchMock = renderJournalEditor();
 
-    fireEvent.click(await screen.findByRole('button', { name: /^\+ Photos$/ }));
+    await openInsertAndClick(/^\+ Photos$/);
     await selectSharedAlbum();
     expect(screen.queryByRole('button', { name: /^Private trip/ })).toBeNull();
 
@@ -142,12 +153,13 @@ describe('JournalEditor shared album photo selection', () => {
     expect(screen.queryByRole('dialog', { name: 'Add Photos (one block each)' })).toBeNull();
   });
 
-  it('adds one selected shared-album photo as a photo block with + Photo', async () => {
+  it('adds one selected shared-album photo as a photo block with + Photo(s)', async () => {
     renderJournalEditor();
 
-    fireEvent.click(await screen.findByRole('button', { name: /^\+ Photo$/ }));
+    await openInsertAndClick(/^\+ Photo\(s\)$/);
     await selectSharedAlbum();
     fireEvent.click(await screen.findByRole('button', { name: /^selected\.jpg/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add photo' }));
 
     const photoBlock = await screen.findByRole('button', { name: 'Change photo' });
     expect(photoBlock.querySelector('img')?.getAttribute('src')).toBe(
@@ -158,33 +170,30 @@ describe('JournalEditor shared album photo selection', () => {
   it('Escape closes only the album picker when it is stacked over the asset picker', async () => {
     renderJournalEditor();
 
-    fireEvent.click(await screen.findByRole('button', { name: /^\+ Photo$/ }));
+    await openInsertAndClick(/^\+ Photo\(s\)$/);
     fireEvent.click(screen.getByRole('button', { name: 'Albums' }));
     expect(await screen.findByRole('dialog', { name: 'Select Album' })).toBeTruthy();
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Select Album' })).toBeNull();
-    expect(screen.getByRole('dialog', { name: 'Select Photo for the Entry' })).toBeTruthy();
+    expect(
+      screen.getByRole('dialog', { name: 'Add Photo(s) (1 = Photo, 2 = Pair, 3+ = Grid)' }),
+    ).toBeTruthy();
 
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('dialog', { name: 'Select Photo for the Entry' })).toBeNull();
+    expect(
+      screen.queryByRole('dialog', { name: 'Add Photo(s) (1 = Photo, 2 = Pair, 3+ = Grid)' }),
+    ).toBeNull();
     expect(screen.queryByRole('button', { name: 'Pick a photo' })).toBeNull();
   });
 
-  it('requires exactly two selected shared-album photos for + 2-Photo Pair', async () => {
+  it('creates a photo-pair when two shared-album photos are selected in + Photo(s)', async () => {
     renderJournalEditor();
 
-    fireEvent.click(await screen.findByRole('button', { name: /^\+ 2-Photo Pair$/ }));
+    await openInsertAndClick(/^\+ Photo\(s\)$/);
     await selectSharedAlbum();
     fireEvent.click(await screen.findByRole('button', { name: /^selected\.jpg/ }));
-    expect((screen.getByRole('button', { name: 'Add photo' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    );
     fireEvent.click(screen.getByRole('button', { name: /^second\.jpg/ }));
-
-    expect(
-      (screen.getByRole('button', { name: /^third\.jpg/ }) as HTMLButtonElement).disabled,
-    ).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Add 2 photos' }));
 
     const firstSlot = await screen.findByRole('button', { name: 'Change photo 1 of the pair' });
@@ -197,16 +206,13 @@ describe('JournalEditor shared album photo selection', () => {
     );
   });
 
-  it('adds selected shared-album photos to a grid with + Photo Grid', async () => {
+  it('creates a photo-grid when three shared-album photos are selected in + Photo(s)', async () => {
     renderJournalEditor();
 
-    fireEvent.click(await screen.findByRole('button', { name: /^\+ Photo Grid$/ }));
+    await openInsertAndClick(/^\+ Photo\(s\)$/);
     await selectSharedAlbum();
     fireEvent.click(await screen.findByRole('button', { name: /^selected\.jpg/ }));
     fireEvent.click(screen.getByRole('button', { name: /^second\.jpg/ }));
-    expect(
-      (screen.getByRole('button', { name: 'Add 2 photos' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: /^third\.jpg/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add 3 photos' }));
 

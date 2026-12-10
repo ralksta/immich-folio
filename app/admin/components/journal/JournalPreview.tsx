@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ParsedJournal } from '@/lib/journal';
 import { collectAssetIds } from '@/lib/journal';
 import { expandAlbumBlocks, type AlbumAssetRef } from '@/lib/journalAlbum';
+import { resolveClientMapPins, type AdminAssetMeta } from '@/lib/journalAutoCompose';
 import { EssayView } from '@/app/[...path]/EssayView';
 import type { PhotoItem } from '@/app/[...path]/PhotoGrid';
 import { IconEye } from '../Icons';
@@ -14,23 +15,25 @@ interface JournalPreviewProps {
   parsed: ParsedJournal;
   /** Assets of the albums referenced by album blocks, as loaded so far. */
   albumAssets: Record<string, AlbumAssetRef[]>;
+  /** Cached Immich metadata (aspect ratios and privacy-quantised map coordinates). */
+  assetMeta?: Record<string, AdminAssetMeta>;
   mapTiles?: MapTilesConfig;
 }
 
 /**
  * The editor's live preview: the entry rendered through the public
  * `EssayView`, with a desktop/mobile frame (#555). Album blocks are expanded
- * the way the page expands them, and photo proportions are measured from the
- * admin thumbnails.
+ * the way the page expands them, photo proportions come from `assetMeta` or
+ * thumbnail probing, and map pins resolve live from quantised `assetMeta`.
  */
-export function JournalPreview({ parsed, albumAssets, mapTiles }: JournalPreviewProps) {
+export function JournalPreview({ parsed, albumAssets, assetMeta, mapTiles }: JournalPreviewProps) {
   const t = useAdminDictionary().journal.preview;
   const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
 
-  /** Real width/height ratios of the referenced photos, measured from thumbnails. */
-  const [assetRatios, setAssetRatios] = useState<Record<string, number>>({});
+  /** Fallback ratios measured from thumbnails for assets not yet in `assetMeta`. */
+  const [probedRatios, setProbedRatios] = useState<Record<string, number>>({});
 
-  const previewBlocks = useMemo(
+  const expandedBlocks = useMemo(
     () => expandAlbumBlocks(parsed.blocks, (id) => albumAssets[id]).blocks,
     [parsed.blocks, albumAssets],
   );
@@ -39,37 +42,41 @@ export function JournalPreview({ parsed, albumAssets, mapTiles }: JournalPreview
       Array.from(
         new Set([
           ...(parsed.frontmatter.coverAssetId ? [parsed.frontmatter.coverAssetId] : []),
-          ...collectAssetIds(previewBlocks),
+          ...collectAssetIds(expandedBlocks),
         ]),
       ),
-    [previewBlocks, parsed.frontmatter.coverAssetId],
+    [expandedBlocks, parsed.frontmatter.coverAssetId],
   );
 
-  /*
-   * The preview used to hard-code 3:2 for every photo, so the studio showed a
-   * cropped, uniform grid while the published page laid the photos out by their
-   * real proportions. There is no admin endpoint that reports asset dimensions,
-   * so the thumbnails are measured once as they load.
-   */
+  const previewBlocks = useMemo(() => {
+    const entryPhotoIds = collectAssetIds(expandedBlocks);
+    return expandedBlocks.map((block) =>
+      block.type === 'map'
+        ? {
+            ...block,
+            pins: resolveClientMapPins(block.items, entryPhotoIds, assetMeta ?? {}),
+          }
+        : block,
+    );
+  }, [expandedBlocks, assetMeta]);
+
   const measuredRef = useRef(new Set<string>());
 
   useEffect(() => {
     let cancelled = false;
     for (const id of previewIds) {
-      if (!id || measuredRef.current.has(id)) continue;
+      if (!id || assetMeta?.[id]?.aspectRatio || measuredRef.current.has(id)) continue;
       measuredRef.current.add(id);
 
       const probe = new window.Image();
       probe.onload = () => {
         if (cancelled || !probe.naturalHeight) return;
-        setAssetRatios((prev) => ({
+        setProbedRatios((prev) => ({
           ...prev,
           [id]: probe.naturalWidth / probe.naturalHeight,
         }));
       };
       probe.onerror = () => {
-        // Unresolvable reference — keep the fallback ratio, the block editor
-        // already flags it.
         measuredRef.current.delete(id);
       };
       probe.src = `/api/admin/thumbnail/${id}`;
@@ -77,7 +84,7 @@ export function JournalPreview({ parsed, albumAssets, mapTiles }: JournalPreview
     return () => {
       cancelled = true;
     };
-  }, [previewIds]);
+  }, [previewIds, assetMeta]);
 
   // Mock PhotoItems for preview
   const previewAssets: PhotoItem[] = previewIds.map((id) => ({
@@ -86,8 +93,7 @@ export function JournalPreview({ parsed, albumAssets, mapTiles }: JournalPreview
     thumbUrl: `/api/admin/thumbnail/${id}`,
     previewUrl: `/api/admin/thumbnail/${id}`,
     exifUrl: `/api/exif/${id}`,
-    // Falls back to 3:2 only until the real ratio has been measured.
-    aspectRatio: assetRatios[id] ?? 1.5,
+    aspectRatio: assetMeta?.[id]?.aspectRatio ?? probedRatios[id] ?? 1.5,
   }));
 
   return (

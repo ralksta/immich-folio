@@ -158,6 +158,8 @@ export const pages = {
     uuidTitle: 'Immich album UUID',
     copyUuid: 'Copy UUID',
     copyUuidAria: 'Copy Immich album UUID',
+    createJournal: 'Create Journal',
+    createJournalTitle: 'Turn this album into a journal entry',
     done: 'Done',
   },
 

@@ -166,10 +166,26 @@ export const journal: AdminDictionary['journal'] = {
     redo: 'Opnieuw uitvoeren',
     blockDeleted: 'Blok verwijderd',
     insertBlockHere: 'Blok hier invoegen',
+    addPhotoUnified: '+ Foto’s',
+    sidePanelLabel: 'Editorweergave',
+    panelFocus: 'Bewerken',
+    panelPreview: 'Voorbeeld',
+    shuffleRhythm: 'Ritme',
+    rhythmEditorial: 'Redactioneel',
+    rhythmMagazine: 'Magazine-mix',
+    rhythmCinema: 'Cinema (Paginabreed)',
+    slashPhoto: 'Foto’s (1, Paar of Raster)',
+    slashHeading: 'Kop',
+    slashQuote: 'Citaat',
+    slashFacts: 'Feiten',
+    slashAlbum: 'Immich-album',
+    slashMap: 'Kaart',
+    slashEmpty: 'Geen passend blok',
   },
 
   /** Titles of the photo picker, by what it is opened for. */
   pickerTitles: {
+    unifiedPhotos: 'Foto’s toevoegen (1 = Foto, 2 = Paar, 3+ = Raster)',
     storyPhoto: 'Foto voor het journalverhaal kiezen',
     photos: 'Foto’s toevoegen (elk een eigen blok)',
     pair: 'Foto’s voor het paar kiezen',
@@ -212,6 +228,14 @@ export const journal: AdminDictionary['journal'] = {
     layoutWide: 'Breed (verbrede breedte)',
     layoutFullbleed: 'Paginabreed (van rand tot rand)',
     changePhotoButton: 'Foto wijzigen',
+    pillContained: 'Smal',
+    pillWide: 'Breed',
+    pillFullbleed: 'Vol',
+    setCover: 'Omslag',
+    pairWithNext: 'Koppelen',
+    splitPair: 'Splitsen in 2',
+    replacePhoto: 'Vervangen',
+    useImmichCaption: 'Immich-tekst gebruiken',
     captionPlaceholder: 'Bijschrift (optioneel)',
     changePairPhoto: (n: number) => `Foto ${n} van het paar wijzigen`,
     pickPairPhoto: (n: number) => `Foto ${n} van het paar kiezen`,
@@ -223,6 +247,8 @@ export const journal: AdminDictionary['journal'] = {
     thumb: 'Miniatuur',
     pickGridSlot: (n: number) => `+ Nr. ${n} kiezen`,
     removePhoto: (n: number) => `Foto ${n} verwijderen`,
+    movePhotoLeft: (n: number) => `Foto ${n} naar links`,
+    movePhotoRight: (n: number) => `Foto ${n} naar rechts`,
     addPhoto: 'Foto toevoegen',
     pickSeveral: 'Meerdere kiezen',
     gridHint: 'Drie of meer foto’s, ingedeeld in rijen van drie.',
@@ -231,6 +257,7 @@ export const journal: AdminDictionary['journal'] = {
     factValuePlaceholder: 'Waarde, bijv. 21 km',
     removeFact: (n: number) => `Feit ${n} verwijderen`,
     addFact: 'Feit toevoegen',
+    fillFactsFromPhotos: 'Vullen vanuit foto’s',
     changeAlbum: 'Ander album kiezen',
     pickAlbum: 'Album kiezen',
     albumPhotoCount: (n: number) => `${n} ${n === 1 ? 'foto' : 'foto’s'} in het album`,
@@ -266,6 +293,7 @@ export const journal: AdminDictionary['journal'] = {
     addPhotoPin: 'Fotospeld',
     addAllPhotos: 'Alle foto’s met locatie',
     connectLine: 'Spelden met een lijn verbinden',
+    mapClickHint: 'Klik op de kaart om een stop toe te voegen.',
     mapHint:
       'Getypte punten verschijnen meteen in het voorbeeld. Fotospelden worden op de live pagina geplaatst op basis van de gps-gegevens van de foto, binnen de locatieprecisie van het album.',
   },
@@ -302,5 +330,52 @@ export const journal: AdminDictionary['journal'] = {
     widthLabel: 'Breedte van het voorbeeld',
     desktop: 'Desktop',
     mobile: 'Mobiel',
+  },
+
+  autoComposeLabels: {
+    dayPrefix: 'Dag',
+    morning: 'Ochtend',
+    afternoon: 'Middag',
+    evening: 'Avond',
+    date: 'Periode',
+    places: 'Plaatsen',
+    gear: 'Apparatuur',
+    distance: 'Afstand',
+    photos: 'Foto’s',
+  },
+
+  lighttable: {
+    title: (albumName?: string) => (albumName ? `Lichttafel: ${albumName}` : 'Album-lichttafel'),
+    albumStats: (total: number, favs: number) =>
+      favs > 0 ? `${total} foto’s · ${favs} favorieten` : `${total} foto’s`,
+    filterAll: (n: number) => `Alle (${n})`,
+    filterFavorites: (n: number) => `Favorieten (${n})`,
+    filterByDay: 'Filteren op dag',
+    allDays: (n: number) => `Alle ${n} dagen`,
+    dayOption: (n: number, date: string) => `Dag ${n} (${date})`,
+    searchPlaceholder: 'Filteren op naam, plaats of beschrijving…',
+    selectVisible: (n: number) => `Zichtbare kiezen (${n})`,
+    clear: 'Wissen',
+    gridLabel: 'Albumfoto’s',
+    noMatch: 'Geen foto’s gevonden voor dit filter.',
+    toggleRhythm: 'Auto-ritme',
+    toggleChapters: 'Dag-/plaatshoofdstukken',
+    toggleFacts: 'Feiten',
+    toggleMap: 'Kaart',
+    toggleDescriptions: (n: number) => `Immich-bijschriften (${n})`,
+    summaryText: (s: {
+      photoCount: number;
+      chapterCount: number;
+      placeCount: number;
+      hasMap: boolean;
+    }) => {
+      const parts = [`${s.photoCount} ${s.photoCount === 1 ? 'foto' : 'foto’s'}`];
+      if (s.chapterCount > 0) parts.push(`${s.chapterCount} hoofdstukken`);
+      if (s.placeCount > 0) parts.push(`${s.placeCount} plaatsen`);
+      if (s.hasMap) parts.push('Kaart');
+      return parts.join(' · ');
+    },
+    pickPrompt: 'Kies de foto’s die je in je verhaal wilt opnemen.',
+    confirm: (n: number) => (n === 1 ? '1 foto toevoegen' : `${n} foto’s gebruiken`),
   },
 };

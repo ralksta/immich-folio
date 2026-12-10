@@ -57,6 +57,87 @@ export function swapPairPhotos(
   };
 }
 
+/**
+ * Create a single block from a multi-pick: 1 photo -> photo, 2 -> pair,
+ * 3+ -> grid. Returns null for empty selection.
+ */
+export function createUnifiedPhotoBlock(assetIds: readonly string[]): JournalBlock | null {
+  const ids = assetIds.filter(Boolean);
+  if (ids.length === 0) return null;
+  if (ids.length === 1) {
+    return { type: 'photo', assetId: ids[0], caption: '', layout: 'contained' };
+  }
+  if (ids.length === 2) {
+    return { type: 'photo-pair', assetIds: [ids[0], ids[1]], caption: '' };
+  }
+  return { type: 'photo-grid', assetIds: ids, caption: '' };
+}
+
+/**
+ * Merge two adjacent `photo` blocks at `index` and `index + 1` into one
+ * `photo-pair`, keeping any non-empty captions cleanly joined.
+ */
+export function pairWithNextPhoto(
+  blocks: readonly JournalBlock[],
+  index: number,
+): JournalBlock[] | null {
+  const first = blocks[index];
+  const second = blocks[index + 1];
+  if (!first || !second || first.type !== 'photo' || second.type !== 'photo') return null;
+  const caption = [first.caption?.trim(), second.caption?.trim()].filter(Boolean).join(' · ');
+  const pair: JournalBlock = {
+    type: 'photo-pair',
+    assetIds: [first.assetId, second.assetId],
+    caption,
+  };
+  return [...blocks.slice(0, index), pair, ...blocks.slice(index + 2)];
+}
+
+/**
+ * Split a `photo-pair` block at `index` into two separate `photo` blocks.
+ */
+export function splitPhotoPair(
+  blocks: readonly JournalBlock[],
+  index: number,
+): JournalBlock[] | null {
+  const block = blocks[index];
+  if (!block || block.type !== 'photo-pair') return null;
+  const first: JournalBlock = {
+    type: 'photo',
+    assetId: block.assetIds[0] ?? '',
+    caption: block.caption ?? '',
+    layout: 'contained',
+  };
+  const second: JournalBlock = {
+    type: 'photo',
+    assetId: block.assetIds[1] ?? '',
+    caption: '',
+    layout: 'contained',
+  };
+  return [...blocks.slice(0, index), first, second, ...blocks.slice(index + 1)];
+}
+
+/** Reorder a photo slot within a `photo-grid` block. */
+export function reorderGridPhotos(
+  block: Extract<JournalBlock, { type: 'photo-grid' }>,
+  from: number,
+  to: number,
+): Extract<JournalBlock, { type: 'photo-grid' }> {
+  if (
+    from === to ||
+    from < 0 ||
+    to < 0 ||
+    from >= block.assetIds.length ||
+    to >= block.assetIds.length
+  ) {
+    return block;
+  }
+  const next = [...block.assetIds];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return { ...block, assetIds: next };
+}
+
 /** The block inserted for each type — text blocks start empty with placeholders instead of dummy text. */
 export function createBlock(type: JournalBlock['type']): JournalBlock {
   switch (type) {

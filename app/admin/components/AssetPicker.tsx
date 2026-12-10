@@ -173,11 +173,12 @@ export default function AssetPicker({
         setLoadError(r.error);
       } else {
         const data = r.data;
+        const incoming = data.assets ?? [];
         setAssets((prev) => {
-          if (!append) return data.assets;
+          if (!append) return incoming;
           // Merged filename + description pages can overlap across pages.
           const seen = new Set(prev.map((a) => a.id));
-          return [...prev, ...data.assets.filter((a) => !seen.has(a.id))];
+          return [...prev, ...incoming.filter((a) => !seen.has(a.id))];
         });
         setHasMore(data.nextPage !== null);
         setPage(pageNum);

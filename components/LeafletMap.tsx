@@ -49,6 +49,8 @@ interface LeafletMapProps {
   tileConfig?: MapTilesConfig;
   onReady?: () => void;
   onError?: (err: unknown) => void;
+  /** Optional click callback for interactive pin placement in the editor. */
+  onMapClick?: (lat: number, lng: number) => void;
 }
 
 export { escapeHtml } from '@/lib/escapeHtml';
@@ -70,6 +72,7 @@ export function LeafletMap({
   tileConfig,
   onReady,
   onError,
+  onMapClick,
 }: LeafletMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -87,6 +90,7 @@ export function LeafletMap({
   const markersRef = useRef(markers);
   const onReadyRef = useRef(onReady);
   const onErrorRef = useRef(onError);
+  const onMapClickRef = useRef(onMapClick);
 
   // The refs follow the latest render. An effect rather than assignments
   // during render, which React may run and then throw away; declared before
@@ -96,6 +100,7 @@ export function LeafletMap({
     markersRef.current = markers;
     onReadyRef.current = onReady;
     onErrorRef.current = onError;
+    onMapClickRef.current = onMapClick;
   });
 
   useEffect(() => {
@@ -200,6 +205,9 @@ export function LeafletMap({
 
       // Force Leaflet to recalculate the tile grid once laid out
       setTimeout(() => map.invalidateSize(), 100);
+      map.on('click', (e: L.LeafletMouseEvent) => {
+        onMapClickRef.current?.(Number(e.latlng.lat.toFixed(5)), Number(e.latlng.lng.toFixed(5)));
+      });
       onReadyRef.current?.();
     }
 

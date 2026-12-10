@@ -98,6 +98,18 @@ const ROUTES: {
     args: () => [new Request('http://localhost/api/admin/assets')],
   },
   {
+    name: 'POST /api/admin/assets/meta',
+    path: 'assets/meta',
+    load: () => import('../assets/meta/route'),
+    method: 'POST',
+    args: () => [
+      new Request('http://localhost/api/admin/assets/meta', {
+        method: 'POST',
+        body: JSON.stringify({ ids: [] }),
+      }),
+    ],
+  },
+  {
     name: 'GET /api/admin/thumbnail/[id]',
     path: 'thumbnail/[id]',
     load: () => import('../thumbnail/[id]/route'),

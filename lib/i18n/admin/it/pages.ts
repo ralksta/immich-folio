@@ -171,6 +171,8 @@ export const pages: AdminDictionary['pages'] = {
     uuidTitle: 'UUID dell’album Immich',
     copyUuid: 'Copia UUID',
     copyUuidAria: 'Copia l’UUID dell’album Immich',
+    createJournal: 'Crea diario',
+    createJournalTitle: 'Trasforma questo album in un articolo del diario',
     done: 'Fatto',
   },
 
