@@ -23,6 +23,31 @@
   padding: 96px 24px;
 }
 
+.empty-state--not-found {
+  padding: 56px 24px 96px;
+}
+
+.empty-state__visual {
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto 36px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-secondary);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.empty-state__visual--not-found {
+  background-image: url('../assets/not-found-dark.webp');
+}
+
+[data-theme='light'] .empty-state__visual--not-found {
+  background-image: url('../assets/not-found-light.webp');
+}
+
 .empty-state__text {
   font-size: 1.1rem;
   color: var(--text-secondary);

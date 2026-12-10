@@ -28,7 +28,8 @@ export function generateMetadata(): Metadata {
 export default function NotFound() {
   const t = getServerDictionary();
   return (
-    <div className="empty-state">
+    <div className="empty-state empty-state--not-found">
+      <div className="empty-state__visual empty-state__visual--not-found" aria-hidden="true" />
       <h1 className="empty-state__title">{t.error.notFoundTitle}</h1>
       <p className="empty-state__text">{t.error.notFoundText}</p>
       <div className="empty-state__actions">

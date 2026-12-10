@@ -13,6 +13,10 @@
 
 A self-hosted portfolio powered by [Immich](https://immich.app). It acts as a **secure reverse proxy** between your visitors and your private Immich instance: your Immich server stays on your local network, completely invisible to the outside world, while your albums are published as a gallery you control.
 
+<p align="center">
+  <img src="docs/assets/architecture-reverse-proxy.png" width="100%" alt="How Immich Folio works: visitors reach the public portfolio over the internet while Immich Folio talks to your private Immich server on the local network only" />
+</p>
+
 **Latest: v0.23.0** — configurable map tile providers at runtime, fixed local webfont caching across all 12 presets, and a broad UX, accessibility & light-mode polish pass. → [Release notes](https://github.com/ralksta/immich-folio/releases/latest)
 
 ## Features

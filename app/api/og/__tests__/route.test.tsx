@@ -134,4 +134,25 @@ describe('GET /api/og', () => {
     const text = await cardText(ogPhotoImageUrl('tok-hidden', 'Secret Album', 'Secret Sub'));
     expect(text).toEqual(['Jane Doe Photography']);
   });
+
+  it('embeds the darkroom backdrop data URI on typographic cards', async () => {
+    function imgSrcs(node: ReactNode): string[] {
+      if (!node || typeof node !== 'object') return [];
+      if (Array.isArray(node)) return node.flatMap(imgSrcs);
+      if ('type' in node && 'props' in node) {
+        const el = node as { type: unknown; props: { src?: string; children?: ReactNode } };
+        const own = el.type === 'img' && typeof el.props.src === 'string' ? [el.props.src] : [];
+        return [...own, ...imgSrcs(el.props.children)];
+      }
+      return [];
+    }
+
+    rendered = null;
+    const res = await GET(
+      new NextRequest(`http://localhost${ogImageUrl('Iceland 2024')}`) as never,
+    );
+    expect(res.status).toBe(200);
+    const srcs = imgSrcs(rendered);
+    expect(srcs.some((src) => src.startsWith('data:image/jpeg;base64,'))).toBe(true);
+  });
 });
