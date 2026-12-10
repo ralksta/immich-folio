@@ -330,6 +330,10 @@ answered by the CDN and never reaches your server or the Immich box behind it.
 On a home connection with a slow uplink, that is the difference between a
 gallery that crawls and one that does not.
 
+<p align="center">
+  <img src="assets/architecture-privacy-pipeline.png" width="100%" alt="Privacy and delivery pipeline: private Immich server on LAN, Immich Folio proxy encrypting asset tokens and scrubbing GPS/XMP metadata, optional pull CDN caching media, and clean public portfolio in the visitor's browser" />
+</p>
+
 **Setting up the CDN.** Create a pull zone (Bunny), a distribution
 (CloudFront) or a CNAME'd subdomain (Cloudflare) whose origin is your public
 Folio URL, then:

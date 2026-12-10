@@ -72,63 +72,66 @@ export default function PasswordGate({
   return (
     <div className={styles.gate}>
       <div className={styles.card}>
-        <h2 className={styles.title}>{title}</h2>
-        <p className={styles.subtitle}>
-          {type === 'site'
-            ? t.password.siteSubtitle
-            : type === 'page'
-              ? t.password.pageSubtitle
-              : type === 'journal'
-                ? t.password.journalSubtitle
-                : t.password.subtitle}
-        </p>
-
-        <form onSubmit={handleSubmit} className={styles.form}>
-          <input
-            id="password-input"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder={t.password.placeholder}
-            aria-label={t.password.placeholder}
-            className={styles.input}
-            autoFocus
-            required
-            disabled={loading}
-            aria-invalid={!!error}
-            aria-describedby={error ? 'password-error' : undefined}
-          />
-          <button type="submit" className={styles.button} disabled={loading}>
-            {loading ? (
-              <>
-                <svg
-                  aria-hidden="true"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className={styles.spinner}
-                >
-                  <circle cx="12" cy="12" r="10" strokeOpacity="0.25"></circle>
-                  <path d="M12 2a10 10 0 0 1 10 10"></path>
-                </svg>
-                {t.password.verifying}
-              </>
-            ) : (
-              t.password.submit
-            )}
-          </button>
-        </form>
-
-        {error && (
-          <p id="password-error" className={styles.error} role="alert" aria-live="polite">
-            {error}
+        <div className={styles.visual} aria-hidden="true" />
+        <div className={styles.content}>
+          <h2 className={styles.title}>{title}</h2>
+          <p className={styles.subtitle}>
+            {type === 'site'
+              ? t.password.siteSubtitle
+              : type === 'page'
+                ? t.password.pageSubtitle
+                : type === 'journal'
+                  ? t.password.journalSubtitle
+                  : t.password.subtitle}
           </p>
-        )}
+
+          <form onSubmit={handleSubmit} className={styles.form}>
+            <input
+              id="password-input"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t.password.placeholder}
+              aria-label={t.password.placeholder}
+              className={styles.input}
+              autoFocus
+              required
+              disabled={loading}
+              aria-invalid={!!error}
+              aria-describedby={error ? 'password-error' : undefined}
+            />
+            <button type="submit" className={styles.button} disabled={loading}>
+              {loading ? (
+                <>
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className={styles.spinner}
+                  >
+                    <circle cx="12" cy="12" r="10" strokeOpacity="0.25"></circle>
+                    <path d="M12 2a10 10 0 0 1 10 10"></path>
+                  </svg>
+                  {t.password.verifying}
+                </>
+              ) : (
+                t.password.submit
+              )}
+            </button>
+          </form>
+
+          {error && (
+            <p id="password-error" className={styles.error} role="alert" aria-live="polite">
+              {error}
+            </p>
+          )}
+        </div>
       </div>
       {legalLinks.length > 0 && (
         <nav className={styles.legal} aria-label={t.password.legalNavAria}>

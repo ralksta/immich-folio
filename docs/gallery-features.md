@@ -132,6 +132,10 @@ back to you as a link or an email, if they come back at all. A **client
 proofing link** is the handover version. Create one per client in
 **Admin → Proofing**:
 
+<p align="center">
+  <img src="assets/workflow-client-proofing.png" width="100%" alt="Client proofing workflow: create a private 192-bit link, client hearts favorites saved server-side, submit locks the selection and triggers a webhook, export for Lightroom or download a GPS-scrubbed ZIP" />
+</p>
+
 - **Client** — a name for your overview and the greeting on the page.
 - **Album** — any Immich album. It does not have to be in `gallery.yaml`; the
   link itself is what grants access to it.

@@ -52,4 +52,11 @@ describe('ContactForm fill-time stamp', () => {
     const body = await submitWithClientClock(SERVER_RENDERED_AT);
     expect(validateContact(body, SERVER_RENDERED_AT + 500)).toEqual({ ok: false, reason: 'spam' });
   });
+
+  it('renders the decorative confirmation visual when the message is sent', async () => {
+    await submitWithClientClock(SERVER_RENDERED_AT + 10 * MINUTE);
+    const visual = document.querySelector('.contact-form__done-visual');
+    expect(visual).toBeTruthy();
+    expect(visual?.getAttribute('aria-hidden')).toBe('true');
+  });
 });

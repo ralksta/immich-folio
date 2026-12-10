@@ -40,6 +40,12 @@ describe('error page', () => {
     expect(html).toContain('href="/"');
   });
 
+  it('renders a decorative lens-cap visual hidden from screen readers', () => {
+    const html = render(new Error('boom'));
+    expect(html).toContain('empty-state__visual--error');
+    expect(html).toContain('aria-hidden="true"');
+  });
+
   it('surfaces the Next.js digest so a report can be traced to a log line', () => {
     const html = render(Object.assign(new Error('boom'), { digest: 'abc123def' }));
     expect(html).toContain('abc123def');

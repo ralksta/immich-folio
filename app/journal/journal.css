@@ -180,6 +180,29 @@
 
 .journal-empty-state {
   text-align: center;
-  padding: 5rem 1rem;
-  opacity: 0.7;
+  padding: 3.5rem 1rem 5rem;
+}
+
+.journal-empty-state__visual {
+  width: 100%;
+  max-width: 520px;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto 28px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-secondary);
+  background-image: url('../assets/journal-empty-dark.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+[data-theme='light'] .journal-empty-state__visual {
+  background-image: url('../assets/journal-empty-light.webp');
+}
+
+.journal-empty-state p {
+  color: var(--text-secondary);
+  font-size: 1.05rem;
+  margin: 0;
 }

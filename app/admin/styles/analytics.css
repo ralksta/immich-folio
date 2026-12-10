@@ -234,6 +234,53 @@
   color: var(--admin-text-muted);
 }
 
+.admin-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+}
+
+.admin-empty-state--journal {
+  padding: 3.5rem 2rem;
+}
+
+.admin-empty-state__visual {
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto 1.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border);
+  background-color: #0c0c0c;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.admin-empty-state__visual--messages {
+  background-image: url('../../assets/admin-empty-messages.webp');
+}
+
+.admin-empty-state__visual--proofing {
+  background-image: url('../../assets/admin-empty-proofing.webp');
+}
+
+.admin-empty-state__visual--journal {
+  background-image: url('../../assets/admin-empty-journal.webp');
+}
+
+.admin-empty-state .analytics-empty {
+  padding: 0;
+}
+
+.admin-empty-state__text {
+  margin: 0.45rem 0 1.35rem;
+  font-size: 0.9rem;
+  color: var(--admin-text-secondary);
+}
+
 .admin-loading-container {
   display: flex;
   align-items: center;

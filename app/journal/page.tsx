@@ -109,6 +109,7 @@ export default async function JournalIndexPage() {
 
       {enrichedEntries.length === 0 ? (
         <div className="journal-empty-state">
+          <div className="journal-empty-state__visual" aria-hidden="true" />
           <p>{t.journal.empty}</p>
         </div>
       ) : (

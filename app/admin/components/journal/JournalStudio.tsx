@@ -229,9 +229,13 @@ export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: Journa
           hasData={!!list.data}
         />
       ) : entries.length === 0 ? (
-        <div style={{ padding: '5rem 2rem', textAlign: 'center', opacity: 0.6 }}>
+        <div className="admin-empty-state admin-empty-state--journal">
+          <div
+            className="admin-empty-state__visual admin-empty-state__visual--journal"
+            aria-hidden="true"
+          />
           <h3>{t.emptyTitle}</h3>
-          <p style={{ margin: '8px 0 1.5rem', fontSize: '0.9rem' }}>{t.emptyText}</p>
+          <p className="admin-empty-state__text">{t.emptyText}</p>
           <button
             type="button"
             className="admin-btn admin-btn-primary"

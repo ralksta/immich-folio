@@ -24,22 +24,23 @@ import { immich } from '@/lib/immich';
 
 const MAX_PHOTO_OG_BYTES = 8 * 1024 * 1024;
 
-let cachedBackdropUri: string | null | undefined;
+const cachedBackdropUri: Partial<Record<'dark' | 'light', string | null>> = {};
 
 /**
- * Loads the subtle darkroom backdrop from public/og-backdrop.jpg once per
- * process and returns it as a JPEG data URI for Satori. Falls back to `null`
- * (plain #0a0a0a background) if the asset is unavailable.
+ * Loads the subtle gallery backdrop from public/og-backdrop.jpg (dark) or
+ * public/og-backdrop-light.jpg (light) once per process and returns it as a
+ * JPEG data URI for Satori. Falls back to `null` if the asset is unavailable.
  */
-function getOgBackdropDataUri(): string | null {
-  if (cachedBackdropUri !== undefined) return cachedBackdropUri;
+function getOgBackdropDataUri(mode: 'dark' | 'light' = 'dark'): string | null {
+  if (cachedBackdropUri[mode] !== undefined) return cachedBackdropUri[mode] ?? null;
+  const filename = mode === 'light' ? 'og-backdrop-light.jpg' : 'og-backdrop.jpg';
   try {
-    const buf = fs.readFileSync(path.join(process.cwd(), 'public', 'og-backdrop.jpg'));
-    cachedBackdropUri = `data:image/jpeg;base64,${buf.toString('base64')}`;
+    const buf = fs.readFileSync(path.join(process.cwd(), 'public', filename));
+    cachedBackdropUri[mode] = `data:image/jpeg;base64,${buf.toString('base64')}`;
   } catch {
-    cachedBackdropUri = null;
+    cachedBackdropUri[mode] = null;
   }
-  return cachedBackdropUri;
+  return cachedBackdropUri[mode] ?? null;
 }
 
 async function readStreamUpTo(
@@ -86,8 +87,9 @@ const OG_RPM = 30;
 
 export async function GET(request: NextRequest) {
   const ip = getClientIp(request);
-  const { theme, siteTitle, authSecret, sitePassword } = getConfig();
+  const { theme, siteTitle, authSecret, sitePassword, colorMode } = getConfig();
   const isPrivate = Boolean(sitePassword);
+  const isLight = colorMode === 'light';
 
   const { success, resetAt } = checkRateLimit(`og:${ip}`, OG_RPM);
   if (!success) {
@@ -105,7 +107,7 @@ export async function GET(request: NextRequest) {
   const locked = siteLockResponse(request);
   if (locked) return locked;
 
-  const backdropUri = getOgBackdropDataUri();
+  const backdropUri = getOgBackdropDataUri('dark');
 
   // Single-photo social card (?photo=<token>&title=…&sig=…): renders the
   // photograph inside a 1200×630 editorial card (uncropped for portrait).
@@ -234,6 +236,9 @@ export async function GET(request: NextRequest) {
     signed?.title || (photoCard && photoPublished ? photoCard.title : '') || siteTitle || '';
   const subtitle = signed?.subtitle ?? (photoCard && photoPublished ? photoCard.subtitle : '');
 
+  const typoBackdropUri = getOgBackdropDataUri(isLight ? 'light' : 'dark');
+  const typoAccent = (isLight ? theme.accentLight : theme.accentDark) ?? theme.accent;
+
   return new ImageResponse(
     <div
       style={{
@@ -244,16 +249,16 @@ export async function GET(request: NextRequest) {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#0a0a0a',
+        backgroundColor: isLight ? '#f5f4f0' : '#0a0a0a',
         fontFamily: 'system-ui, -apple-system, sans-serif',
         padding: '60px',
         overflow: 'hidden',
       }}
     >
-      {backdropUri && (
+      {typoBackdropUri && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={backdropUri}
+          src={typoBackdropUri}
           alt=""
           style={{
             position: 'absolute',
@@ -280,7 +285,7 @@ export async function GET(request: NextRequest) {
           style={{
             width: '60px',
             height: '2px',
-            backgroundColor: theme.accent,
+            backgroundColor: typoAccent,
             marginBottom: '40px',
           }}
         />
@@ -290,7 +295,7 @@ export async function GET(request: NextRequest) {
           style={{
             fontSize: '64px',
             fontWeight: 600,
-            color: '#f0f0f0',
+            color: isLight ? '#141414' : '#f0f0f0',
             letterSpacing: '0.02em',
             textAlign: 'center',
             lineHeight: 1.2,
@@ -306,7 +311,7 @@ export async function GET(request: NextRequest) {
           <div
             style={{
               fontSize: '24px',
-              color: '#999999',
+              color: isLight ? '#555555' : '#999999',
               fontWeight: 300,
               marginTop: '16px',
               letterSpacing: '0.08em',
@@ -321,7 +326,7 @@ export async function GET(request: NextRequest) {
           style={{
             width: '60px',
             height: '2px',
-            backgroundColor: theme.accent,
+            backgroundColor: typoAccent,
             marginTop: '40px',
           }}
         />

@@ -159,6 +159,7 @@ export function InstallWizard({ initialApiUrl, hasConfiguredCredentials, setupTo
         </a>
         <main id="install-main" tabIndex={-1} className="install-page">
           <div className="install-card">
+            <div className="install-card__visual" aria-hidden="true" />
             <div className="install-card__header">
               <span className="install-card__kicker">Immich Folio</span>
               <h1>Install complete</h1>
@@ -198,6 +199,7 @@ export function InstallWizard({ initialApiUrl, hasConfiguredCredentials, setupTo
       </a>
       <main id="install-main" tabIndex={-1} className="install-page">
         <div className="install-card">
+          <div className="install-card__visual" aria-hidden="true" />
           <div className="install-card__header">
             <span className="install-card__kicker">Immich Folio</span>
             <h1>Install wizard</h1>

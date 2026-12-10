@@ -51,7 +51,11 @@ export default async function ProofPage({ params }: ProofPageProps) {
 
   if (isExpired(session)) {
     return (
-      <div className="empty-state">
+      <div className="empty-state empty-state--proof-expired">
+        <div
+          className="empty-state__visual empty-state__visual--proof-expired"
+          aria-hidden="true"
+        />
         <h1 className="empty-state__title">{t.proofSession.expiredTitle}</h1>
         <p className="empty-state__text">{t.proofSession.expiredText}</p>
       </div>

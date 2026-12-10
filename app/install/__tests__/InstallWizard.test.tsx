@@ -135,4 +135,17 @@ describe('InstallWizard connection step', () => {
       }),
     });
   });
+
+  it('renders the decorative header visual hidden from screen readers', () => {
+    const { container } = render(
+      <InstallWizard
+        initialApiUrl="https://photos.example.com"
+        hasConfiguredCredentials={false}
+        setupToken="setup-token"
+      />,
+    );
+    const visual = container.querySelector('.install-card__visual');
+    expect(visual).toBeTruthy();
+    expect(visual?.getAttribute('aria-hidden')).toBe('true');
+  });
 });

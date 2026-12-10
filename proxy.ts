@@ -245,7 +245,7 @@ export const config = {
      *   document CSP needed; the public ones enforce the site gate themselves)
      * - /_next/static/… (static files)
      * - /_next/image (image optimization files)
-     * - /favicon.ico, /sitemap.xml, /robots.txt (metadata files)
+     * - /favicon.ico, /sitemap.xml, /robots.txt, /manifest.webmanifest (metadata files)
      *
      * Every alternative ends on a boundary, and the dots are escaped. The
      * pattern in the Next.js docs does neither, so it also excludes anything
@@ -259,6 +259,6 @@ export const config = {
      *
      * Prefetches are no longer excluded here — see the note in proxy().
      */
-    '/((?!api(?:/|$)|_next/static/|_next/image(?:/|$)|favicon\\.ico$|sitemap\\.xml$|robots\\.txt$).*)',
+    '/((?!api(?:/|$)|_next/static/|_next/image(?:/|$)|favicon\\.ico$|sitemap\\.xml$|robots\\.txt$|manifest\\.webmanifest$).*)',
   ],
 };

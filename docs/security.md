@@ -8,6 +8,10 @@
 
 Advanced system settings are configured via environment variables in your `.env` or `.env.local` file.
 
+<p align="center">
+  <img src="assets/architecture-privacy-pipeline.png" width="100%" alt="Privacy and delivery pipeline: private Immich server on LAN, Immich Folio proxy encrypting asset tokens and scrubbing GPS/XMP metadata, optional pull CDN caching media, and clean public portfolio in the visitor's browser" />
+</p>
+
 ## Rate Limiting
 
 To protect against brute-force attacks and resource exhaustion, Immich Folio includes an in-memory rate limiter. Each endpoint has its own bucket, so heavy image traffic cannot exhaust the budget for the password endpoints.

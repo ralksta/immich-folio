@@ -18,6 +18,24 @@
   overflow: hidden;
 }
 
+.install-card__visual {
+  position: relative;
+  height: 156px;
+  background-color: #0c0c0c;
+  background-image: url('../assets/install-hero.webp');
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.install-card__visual::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(12, 12, 12, 0.15) 0%, rgba(12, 12, 12, 0.5) 100%);
+  pointer-events: none;
+}
+
 .install-card__header {
   padding: 1.75rem 2rem 1.25rem;
   border-bottom: 1px solid var(--admin-border);
@@ -265,6 +283,12 @@
 }
 
 /* ── Responsive ──────────────────────────────────────────────── */
+
+@media (max-width: 600px) {
+  .install-card__visual {
+    height: 120px;
+  }
+}
 
 @media (max-width: 480px) {
   .install-steps {

@@ -135,7 +135,13 @@ export default function MessagesView() {
       )}
 
       {data.messages.length === 0 ? (
-        <div className="analytics-panel messages-empty">{t.empty}</div>
+        <div className="analytics-panel messages-empty admin-empty-state">
+          <div
+            className="admin-empty-state__visual admin-empty-state__visual--messages"
+            aria-hidden="true"
+          />
+          <p className="analytics-empty">{t.empty}</p>
+        </div>
       ) : (
         <ul className="messages-list">
           {data.messages.map((m) => {

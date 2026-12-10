@@ -167,6 +167,7 @@ describe('proxy', () => {
       '/favicon.ico',
       '/sitemap.xml',
       '/robots.txt',
+      '/manifest.webmanifest',
     ])('skips %s', (pathname) => expect(reaches(pathname)).toBe(false));
 
     // An exclusion is a whole segment or a whole filename, never a prefix: a
@@ -180,6 +181,7 @@ describe('proxy', () => {
       '/sitemapXxml',
       '/robots1txt',
       '/faviconXico',
+      '/manifestXwebmanifest',
       '/robots.txt.bak',
       '/sitemap.xml/extra',
     ])('runs on %s, which only looks like an exclusion', (pathname) =>

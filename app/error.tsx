@@ -30,7 +30,8 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="empty-state">
+    <div className="empty-state empty-state--error">
+      <div className="empty-state__visual empty-state__visual--error" aria-hidden="true" />
       <h1 className="empty-state__title">{t.error.errorTitle}</h1>
       <p className="empty-state__text">{t.error.errorText}</p>
       <div className="empty-state__actions">
