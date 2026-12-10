@@ -33,7 +33,7 @@ The endpoints where a high limit would be the wrong default are fixed and not co
 
 ## Trusted Proxies
 
-If you run Immich Folio behind a reverse proxy (nginx, Traefik, Caddy, Cloudflare), tell it how many proxies sit in front. Without this, the rate limiter reads a client-supplied header and an attacker can pick their own bucket — defeating brute-force protection on the password endpoints.
+If you run Immich Folio behind a reverse proxy (nginx, Traefik, Caddy, Cloudflare), tell it how many proxies sit in front. At the default `TRUSTED_PROXY_HOPS=0`, forwarding headers are ignored to prevent IP spoofing (all visitors without `request.ip` share one rate-limit bucket, so image requests can hit limits prematurely).
 
 - `TRUSTED_PROXY_HOPS`: Number of reverse proxies in front of the app (default: `0`).
 

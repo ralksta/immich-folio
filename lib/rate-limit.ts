@@ -42,8 +42,12 @@ function unidentified(hops: number, detail: string): string {
     warnedUnidentified = true;
     console.warn(
       `\n⚠️  Rate limiting cannot identify clients: ${detail}\n` +
-        `   TRUSTED_PROXY_HOPS is ${hops}, so the client IP is read ${hops} entr${hops === 1 ? 'y' : 'ies'} from the\n` +
-        `   right of X-Forwarded-For. Unidentified requests all share ONE bucket per\n` +
+        (hops === 0
+          ? `   TRUSTED_PROXY_HOPS is 0, so proxy headers (X-Forwarded-For / X-Real-IP) are\n` +
+            `   ignored to prevent IP spoofing against auth and media rate limits.\n`
+          : `   TRUSTED_PROXY_HOPS is ${hops}, so the client IP is read ${hops} entr${hops === 1 ? 'y' : 'ies'} from the\n` +
+            `   right of X-Forwarded-For. `) +
+        `Unidentified requests all share ONE bucket per\n` +
         `   endpoint, which an image proxy exhausts quickly — expect 429s for everyone.\n` +
         `   Set TRUSTED_PROXY_HOPS to the number of proxies actually in front of the app\n` +
         `   (nginx/Traefik/Caddy = 1; add 1 for each additional layer, e.g. Cloudflare = 2).\n`,
@@ -123,10 +127,13 @@ export function getClientIp(request: NextRequest): string {
     );
   }
 
-  // No proxy declared: headers are best-effort only. This still separates
-  // honest clients into their own buckets, but a deliberate attacker can spoof
-  // them. Set TRUSTED_PROXY_HOPS if you run behind a reverse proxy.
-  return xRealIp ?? xForwardedFor?.split(',')[0].trim() ?? UNIDENTIFIED;
+  // No proxy declared: never trust spoofable X-Real-IP / X-Forwarded-For headers,
+  // otherwise an attacker can rotate headers to bypass ADMIN_AUTH_RPM and other
+  // rate limits. Set TRUSTED_PROXY_HOPS when running behind a reverse proxy.
+  if (xForwardedFor || xRealIp) {
+    return unidentified(0, 'proxy headers were sent while TRUSTED_PROXY_HOPS=0');
+  }
+  return UNIDENTIFIED;
 }
 
 /**

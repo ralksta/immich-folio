@@ -123,7 +123,7 @@ PROOFING_WEBHOOK_URL=https://…         # notify on submitted client proofing s
 
 > Login and setup endpoints have their own, much lower limits that `RATE_LIMIT_RPM` does not raise — see [Rate Limiting](security.md#rate-limiting).
 
-> Behind a reverse proxy, set `TRUSTED_PROXY_HOPS` to the number of proxies in front of the app (nginx/Traefik/Caddy = 1; Cloudflare in front of nginx = 2). Without it the client IP is read from a header the client itself can set, which defeats the brute-force limits on the password endpoints. See [Trusted Proxies](security.md#trusted-proxies).
+> Behind a reverse proxy, set `TRUSTED_PROXY_HOPS` to the number of proxies in front of the app (nginx/Traefik/Caddy = 1; Cloudflare in front of nginx = 2). When left at `0`, proxy headers (`X-Forwarded-For` / `X-Real-IP`) are ignored to prevent IP spoofing, which places proxied visitors into a shared rate-limit bucket. See [Trusted Proxies](security.md#trusted-proxies).
 
 ## Docker Compose
 
