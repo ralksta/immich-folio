@@ -15,11 +15,13 @@
 export interface JournalNavCandidate {
   slug: string;
   title: string;
+  coverUrl?: string;
 }
 
 export interface JournalNavLink {
   href: string;
   title: string;
+  coverUrl?: string;
 }
 
 export interface JournalNavPair {
@@ -45,6 +47,7 @@ export function journalNeighbours(
   const link = (entry: JournalNavCandidate): JournalNavLink => ({
     href: `/journal/${entry.slug}`,
     title: entry.title,
+    ...(entry.coverUrl ? { coverUrl: entry.coverUrl } : {}),
   });
 
   const previous = index > 0 ? siblings[index - 1] : undefined;

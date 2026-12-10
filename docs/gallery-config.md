@@ -36,6 +36,10 @@ cp content/settings.yaml.example content/settings.yaml
 - [Content Pages](#content-pages)
 - [Finding UUIDs](#finding-uuids)
 
+<p align="center">
+  <img src="assets/architecture-gallery-structure.png" width="100%" alt="Gallery structure in gallery.yaml: site root with hero and standalone/unlisted albums, subpages and grouped sections, and the Global < Subpage < Album override cascade" />
+</p>
+
 ## Hero Images
 
 Single image or crossfade carousel on the homepage:

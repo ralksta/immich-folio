@@ -72,6 +72,7 @@ export default function ContactForm({ retentionDays, renderedAt }: Props) {
   if (state === 'done') {
     return (
       <div className="contact-form__done" role="status">
+        <div className="contact-form__done-visual" aria-hidden="true" />
         <h2>{t.successTitle}</h2>
         <p>{t.successText}</p>
       </div>

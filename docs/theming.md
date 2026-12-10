@@ -67,6 +67,10 @@ navigation bar; the choice is remembered in `localStorage`, and the presets keep
 their accent, fonts and framing in both modes.
 
 <p align="center">
+  <img src="assets/showcase-dark-light.png" width="100%" alt="Immich Folio Studio Modern theme side-by-side comparison in Dark Mode and Light Mode" />
+</p>
+
+<p align="center">
   <img src="screenshots/theme-studio-modern-home-light.png" width="49%" alt="Studio Modern in light mode" />
   <img src="screenshots/theme-studio-modern-grid-light.png" width="49%" alt="Studio Modern grid in light mode" />
 </p>

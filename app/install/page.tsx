@@ -7,6 +7,8 @@ import {
   validateSetupToken,
 } from '@/lib/install';
 import { InstallWizard } from './InstallWizard';
+import '../admin/admin.css';
+import './install.css';
 
 export const metadata: Metadata = {
   title: 'Install Immich Folio',
@@ -34,32 +36,20 @@ export default async function InstallPage({
     // Force evaluation of the token so it is logged.
     getSetupToken();
     return (
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '60dvh',
-          padding: '2rem',
-          fontFamily: 'system-ui, sans-serif',
-        }}
-      >
-        <div style={{ maxWidth: '600px', width: '100%', textAlign: 'center' }}>
-          <h1
-            style={{
-              fontSize: 'clamp(2rem, 5vw, 3rem)',
-              fontWeight: 500,
-              marginBottom: '0.5rem',
-              letterSpacing: '-0.02em',
-            }}
-          >
-            Setup Token Required
-          </h1>
-          <p style={{ fontSize: '1.125rem', opacity: 0.7, lineHeight: 1.5 }}>
-            Check your server logs for the one-time setup token and append <code>?token=</code> to
-            this URL.
-          </p>
-        </div>
+      <div className="admin-layout">
+        <main id="install-main" tabIndex={-1} className="install-page">
+          <div className="install-card">
+            <div className="install-card__visual" aria-hidden="true" />
+            <div className="install-card__header">
+              <span className="install-card__kicker">Immich Folio</span>
+              <h1>Setup Token Required</h1>
+              <p>
+                Check your server logs for the one-time setup token and append <code>?token=</code>{' '}
+                to this URL.
+              </p>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }

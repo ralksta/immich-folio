@@ -62,4 +62,10 @@ describe('PasswordGate subtitle', () => {
     expect(screen.getByText('This journal entry is password-protected.')).toBeTruthy();
     expect(screen.queryByText('This gallery is password-protected.')).toBeNull();
   });
+
+  it('renders a decorative visual panel hidden from screen readers', () => {
+    const { container } = render(<PasswordGate slug="polen" title="Polen" />);
+    const decorative = container.querySelector('[aria-hidden="true"]');
+    expect(decorative).toBeTruthy();
+  });
 });

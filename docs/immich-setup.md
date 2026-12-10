@@ -18,6 +18,10 @@ What Immich Folio needs from your Immich server: a version, an API key with the 
 
 Create a dedicated API key in Immich under **Account Settings → API Keys**. Immich Folio only needs **read access** — it never modifies your library.
 
+<p align="center">
+  <img src="assets/architecture-immich-permissions.png" width="100%" alt="Immich API key scopes: required read scopes (album.read, asset.read, asset.view), optional asset.download for zoom and ZIPs, and zero write permissions needed" />
+</p>
+
 | Permission       | Required                    | Used for                                                                                                                                     |
 | ---------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `album.read`     | ✅ Yes                      | List and fetch album metadata & photo lists                                                                                                  |

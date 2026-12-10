@@ -23,7 +23,9 @@
   padding: 96px 24px;
 }
 
-.empty-state--not-found {
+.empty-state--not-found,
+.empty-state--error,
+.empty-state--proof-expired {
   padding: 56px 24px 96px;
 }
 
@@ -46,6 +48,22 @@
 
 [data-theme='light'] .empty-state__visual--not-found {
   background-image: url('../assets/not-found-light.webp');
+}
+
+.empty-state__visual--error {
+  background-image: url('../assets/error-dark.webp');
+}
+
+[data-theme='light'] .empty-state__visual--error {
+  background-image: url('../assets/error-light.webp');
+}
+
+.empty-state__visual--proof-expired {
+  background-image: url('../assets/proof-expired-dark.webp');
+}
+
+[data-theme='light'] .empty-state__visual--proof-expired {
+  background-image: url('../assets/proof-expired-light.webp');
 }
 
 .empty-state__text {

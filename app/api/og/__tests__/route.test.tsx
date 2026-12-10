@@ -11,8 +11,9 @@ import type { ReactNode } from 'react';
 const config: {
   authSecret: string;
   siteTitle: string;
-  theme: { accent: string };
+  theme: { accent: string; accentDark?: string; accentLight?: string };
   sitePassword: string | undefined;
+  colorMode?: 'dark' | 'light' | 'auto';
 } = {
   authSecret: 'test-secret-that-is-at-least-32-chars-long',
   siteTitle: 'Jane Doe Photography',
@@ -162,6 +163,62 @@ describe('GET /api/og', () => {
     expect(res.status).toBe(200);
     const srcs = imgSrcs(rendered);
     expect(srcs.some((src) => src.startsWith('data:image/jpeg;base64,'))).toBe(true);
+  });
+
+  it('uses the light backdrop and light palette when colorMode is light', async () => {
+    function collectBackdropAndStyles(node: ReactNode): {
+      srcs: string[];
+      colors: string[];
+    } {
+      if (!node || typeof node !== 'object') return { srcs: [], colors: [] };
+      if (Array.isArray(node)) {
+        return node.reduce<{ srcs: string[]; colors: string[] }>(
+          (acc, child) => {
+            const sub = collectBackdropAndStyles(child);
+            return { srcs: [...acc.srcs, ...sub.srcs], colors: [...acc.colors, ...sub.colors] };
+          },
+          { srcs: [], colors: [] },
+        );
+      }
+      if ('type' in node && 'props' in node) {
+        const el = node as {
+          type: unknown;
+          props: {
+            src?: string;
+            style?: { backgroundColor?: string; color?: string };
+            children?: ReactNode;
+          };
+        };
+        const srcs = el.type === 'img' && typeof el.props.src === 'string' ? [el.props.src] : [];
+        const colors = [el.props.style?.backgroundColor, el.props.style?.color].filter(
+          (c): c is string => typeof c === 'string',
+        );
+        const sub = collectBackdropAndStyles(el.props.children);
+        return { srcs: [...srcs, ...sub.srcs], colors: [...colors, ...sub.colors] };
+      }
+      return { srcs: [], colors: [] };
+    }
+
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const expectedLightUri = `data:image/jpeg;base64,${fs
+      .readFileSync(path.join(process.cwd(), 'public', 'og-backdrop-light.jpg'))
+      .toString('base64')}`;
+
+    config.colorMode = 'light';
+    try {
+      rendered = null;
+      const res = await GET(
+        new NextRequest(`http://localhost${ogImageUrl('Iceland 2024')}`) as never,
+      );
+      expect(res.status).toBe(200);
+      const { srcs, colors } = collectBackdropAndStyles(rendered);
+      expect(srcs).toContain(expectedLightUri);
+      expect(colors).toContain('#f5f4f0');
+      expect(colors).toContain('#141414');
+    } finally {
+      config.colorMode = undefined;
+    }
   });
 
   it('uses public caching without sitePassword and private, no-store + Vary: Cookie with sitePassword', async () => {

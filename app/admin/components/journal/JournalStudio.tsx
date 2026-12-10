@@ -2,18 +2,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { JournalEntrySummary } from '@/lib/journal';
+import type { JournalEntrySummary, JournalBlock } from '@/lib/journal';
 import { serializeJournalMarkdown, sanitizeSlug, slugFieldValue } from '@/lib/journal';
 import { JOURNAL_TEMPLATES } from '@/lib/journalTemplates';
-import {
-  IconTrash,
-  IconLink,
-  IconPlus,
-  IconBook,
-  IconClock,
-  IconCalendar,
-  IconLock,
-} from '../Icons';
+import { IconTrash, IconLink, IconPlus, IconClock, IconCalendar, IconLock } from '../Icons';
 import './journal-studio.css';
 import { JournalEditor } from './JournalEditor';
 import { useNotify } from '../Notifications';
@@ -44,6 +36,26 @@ interface JournalStudioProps {
   /** `config.map`, passed by the server route: a map block renders only when the site has a map. */
   mapEnabled?: boolean;
   mapTiles?: MapTilesConfig;
+}
+
+const BLOCK_BADGE_LABELS: Partial<Record<JournalBlock['type'], string>> = {
+  photo: 'Photo',
+  'photo-pair': 'Pair',
+  'photo-grid': 'Grid',
+  quote: 'Quote',
+  facts: 'Facts',
+  map: 'Map',
+  album: 'Album',
+};
+
+function templateBlockBadges(blocks: JournalBlock[]): string[] {
+  const seen = new Set<string>();
+  for (const block of blocks) {
+    const label = BLOCK_BADGE_LABELS[block.type];
+    if (label) seen.add(label);
+    if (seen.size >= 4) break;
+  }
+  return [...seen];
 }
 
 export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: JournalStudioProps) {
@@ -229,9 +241,13 @@ export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: Journa
           hasData={!!list.data}
         />
       ) : entries.length === 0 ? (
-        <div style={{ padding: '5rem 2rem', textAlign: 'center', opacity: 0.6 }}>
+        <div className="admin-empty-state admin-empty-state--journal">
+          <div
+            className="admin-empty-state__visual admin-empty-state__visual--journal"
+            aria-hidden="true"
+          />
           <h3>{t.emptyTitle}</h3>
-          <p style={{ margin: '8px 0 1.5rem', fontSize: '0.9rem' }}>{t.emptyText}</p>
+          <p className="admin-empty-state__text">{t.emptyText}</p>
           <button
             type="button"
             className="admin-btn admin-btn-primary"
@@ -252,7 +268,7 @@ export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: Journa
                     alt={entry.frontmatter.title || entry.slug}
                   />
                 ) : (
-                  <IconBook size={36} className="svg-icon journal-card-cover-placeholder" />
+                  <div className="journal-admin-card-cover-fallback" aria-hidden="true" />
                 )}
               </div>
               <div className="journal-admin-card-body">
@@ -422,26 +438,50 @@ export function JournalStudio({ slug: activeSlug, mapEnabled, mapTiles }: Journa
                       className={`journal-template-card${selectedTemplateId === null ? ' is-selected' : ''}`}
                       onClick={() => setSelectedTemplateId(null)}
                     >
-                      <span className="journal-template-card-name">{tc.blank}</span>
-                      <span className="journal-template-card-desc">{tc.blankDescription}</span>
+                      <span
+                        className="journal-template-card-thumb journal-template-card-thumb--blank"
+                        aria-hidden="true"
+                      />
+                      <span className="journal-template-card-body">
+                        <span className="journal-template-card-name">{tc.blank}</span>
+                        <span className="journal-template-card-desc">{tc.blankDescription}</span>
+                      </span>
                     </button>
-                    {JOURNAL_TEMPLATES.map((template) => (
-                      <button
-                        key={template.id}
-                        type="button"
-                        className={`journal-template-card${selectedTemplateId === template.id ? ' is-selected' : ''}`}
-                        onClick={() => setSelectedTemplateId(template.id)}
-                      >
-                        <span className="journal-template-card-name">
-                          {templateText[template.id as keyof typeof templateText]?.name ??
-                            template.name}
-                        </span>
-                        <span className="journal-template-card-desc">
-                          {templateText[template.id as keyof typeof templateText]?.description ??
-                            template.description}
-                        </span>
-                      </button>
-                    ))}
+                    {JOURNAL_TEMPLATES.map((template) => {
+                      const badges = templateBlockBadges(template.blocks);
+                      return (
+                        <button
+                          key={template.id}
+                          type="button"
+                          className={`journal-template-card${selectedTemplateId === template.id ? ' is-selected' : ''}`}
+                          onClick={() => setSelectedTemplateId(template.id)}
+                        >
+                          <span
+                            className={`journal-template-card-thumb journal-template-card-thumb--${template.id}`}
+                            aria-hidden="true"
+                          />
+                          <span className="journal-template-card-body">
+                            <span className="journal-template-card-name">
+                              {templateText[template.id as keyof typeof templateText]?.name ??
+                                template.name}
+                            </span>
+                            <span className="journal-template-card-desc">
+                              {templateText[template.id as keyof typeof templateText]
+                                ?.description ?? template.description}
+                            </span>
+                            {badges.length > 0 && (
+                              <span className="journal-template-card-pills">
+                                {badges.map((badge) => (
+                                  <span key={badge} className="journal-template-card-pill">
+                                    {badge}
+                                  </span>
+                                ))}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="journal-create-album-source">

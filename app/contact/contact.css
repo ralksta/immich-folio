@@ -98,6 +98,22 @@ textarea.contact-form__input {
 .contact-form__done {
   text-align: center;
 }
+.contact-form__done-visual {
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto 28px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-secondary);
+  background-image: url('../assets/contact-sent-dark.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+[data-theme='light'] .contact-form__done-visual {
+  background-image: url('../assets/contact-sent-light.webp');
+}
 .contact-form__done h2 {
   font-family: var(--font-serif);
   font-weight: 400;

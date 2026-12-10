@@ -23,6 +23,10 @@ standalone section with its own index, cover images, reading times, and drafts.
 - [Journal Studio](#journal-studio)
 - [The Story Layout on a Page](#the-story-layout-on-a-page)
 
+<p align="center">
+  <img src="assets/workflow-journal-studio.png" width="100%" alt="Journal workflow: Markdown files and 8 templates, split-screen Journal Studio block editor, and published essay with featured lead card, reading progress, and OG previews" />
+</p>
+
 ## Journal Entries
 
 Each entry is one Markdown file in `content/journal/`. The filename is the URL

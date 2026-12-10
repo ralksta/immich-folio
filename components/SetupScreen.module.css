@@ -1,0 +1,139 @@
+/* ── Setup Screen (shown before configuration exists) ────────── */
+/* Self-contained dark palette so it never relies on theme tokens. */
+
+.page {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 2rem 1rem;
+  background-color: #0c0c0c;
+  color: #ededed;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+.card {
+  max-width: 640px;
+  width: 100%;
+  background: #141414;
+  border: 1px solid #262626;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+}
+
+.visual {
+  position: relative;
+  height: 176px;
+  background-color: #0c0c0c;
+  background-image: url('../app/assets/install-hero.webp');
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid #262626;
+}
+
+.visual::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(12, 12, 12, 0.1) 0%, rgba(12, 12, 12, 0.45) 100%);
+  pointer-events: none;
+}
+
+.body {
+  padding: 2rem 2.25rem 2.25rem;
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #a3a3a3;
+  margin-bottom: 0.55rem;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e60012;
+  flex-shrink: 0;
+}
+
+.title {
+  font-size: clamp(1.75rem, 4vw, 2.35rem);
+  font-weight: 500;
+  margin: 0 0 0.5rem;
+  letter-spacing: -0.02em;
+  color: #f5f5f5;
+}
+
+.lead {
+  font-size: 1rem;
+  color: #a3a3a3;
+  margin: 0 0 1.5rem;
+  line-height: 1.55;
+}
+
+.box {
+  background-color: #191919;
+  border: 1px solid #262626;
+  padding: 1.35rem 1.5rem;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: #d4d4d4;
+}
+
+.box p {
+  margin: 0 0 1rem;
+}
+
+.box p:last-child {
+  margin-top: 1.25rem;
+  margin-bottom: 0;
+}
+
+.box ol {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.box li {
+  margin-bottom: 0.45rem;
+}
+
+.box code {
+  background: #242424;
+  border: 1px solid #303030;
+  color: #f0f0f0;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+.box a {
+  color: #ffffff;
+  text-decoration: underline;
+  text-decoration-color: #e60012;
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+
+.box a:hover {
+  color: #ff4d58;
+}
+
+@media (max-width: 600px) {
+  .visual {
+    height: 132px;
+  }
+
+  .body {
+    padding: 1.5rem;
+  }
+}

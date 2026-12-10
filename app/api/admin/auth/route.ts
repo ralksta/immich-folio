@@ -10,6 +10,8 @@ import {
 } from '@/lib/admin/auth';
 import { checkRateLimit, getClientIp, retryAfterSeconds } from '@/lib/rate-limit';
 import { isHttpsRequest } from '@/lib/auth';
+import { getConfigOrNull } from '@/lib/config';
+import { pickPublicLoginPhoto } from '@/lib/admin/loginPhoto';
 
 /** Admin login attempts per minute per IP — the highest-value credential in the app. */
 const ADMIN_AUTH_RPM = 5;
@@ -70,7 +72,16 @@ export async function GET() {
   }
 
   const authenticated = await isAdminAuthenticated();
-  return NextResponse.json({ authenticated, enabled: true });
+  if (authenticated) {
+    return NextResponse.json({ authenticated: true, enabled: true });
+  }
+
+  const loginPhotoUrl = await pickPublicLoginPhoto(getConfigOrNull());
+  return NextResponse.json({
+    authenticated: false,
+    enabled: true,
+    ...(loginPhotoUrl ? { loginPhotoUrl } : {}),
+  });
 }
 
 /** DELETE: Logout. */

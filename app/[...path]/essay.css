@@ -90,9 +90,10 @@
 
 /* Pullquote */
 .essay-quote {
+  position: relative;
   max-width: var(--essay-measure);
   margin: 3.5rem auto;
-  padding: 1.5rem 2rem;
+  padding: 1.75rem 2rem 1.5rem 2.25rem;
   border-left: 3px solid var(--accent, #e60012);
   background: var(--bg-card, rgba(255, 255, 255, 0.03));
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
@@ -100,6 +101,32 @@
   font-style: italic;
   font-size: clamp(1.15rem, 2.2vw, 1.35rem);
   line-height: 1.6;
+}
+
+.essay-quote::before {
+  content: '\201C';
+  position: absolute;
+  top: 0.35rem;
+  left: 0.85rem;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 3.25rem;
+  line-height: 1;
+  color: var(--accent, #e60012);
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+:is([data-preset='editorial'], [data-preset='monograph'], [data-preset='classic'])
+  .essay-header
+  ~ .essay-prose:first-of-type
+  > p:first-child::first-letter {
+  float: left;
+  font-family: var(--font-serif, serif);
+  font-size: 3.1em;
+  line-height: 0.85;
+  font-weight: 500;
+  padding: 0.08em 0.14em 0 0;
+  color: var(--text-primary);
 }
 
 .essay-quote__author {
@@ -208,7 +235,15 @@
   border-radius: var(--radius-sm, 0);
   overflow: hidden;
   border: 1px solid var(--border-subtle, rgba(128, 128, 128, 0.15));
-  background: var(--bg-secondary, #222);
+  background-color: var(--bg-secondary, #222);
+  background-image: url('../assets/map-empty-dark.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+[data-theme='light'] .essay-map {
+  background-image: url('../assets/map-empty-light.webp');
 }
 
 @media (max-width: 640px) {

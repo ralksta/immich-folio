@@ -439,7 +439,13 @@ export default function ProofingView() {
       />
 
       {sessions === null ? null : sessions.length === 0 ? (
-        <p className="analytics-empty">{t.empty}</p>
+        <div className="analytics-panel admin-empty-state">
+          <div
+            className="admin-empty-state__visual admin-empty-state__visual--proofing"
+            aria-hidden="true"
+          />
+          <p className="analytics-empty">{t.empty}</p>
+        </div>
       ) : (
         sessions.map((session) => (
           <SessionCard

@@ -104,10 +104,8 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
 
   if (error) {
     return (
-      <div
-        className="map-container__loading"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}
-      >
+      <div className="map-container map-container--empty map-container__loading">
+        <div className="map-empty__visual" aria-hidden="true" />
         <p>{error}</p>
       </div>
     );
@@ -168,7 +166,7 @@ export function MapView({ tileConfig }: { tileConfig?: MapTilesConfig }) {
           }}
         />
       ) : (
-        <div className="map-container" />
+        <div className="map-container map-container--placeholder" />
       )}
     </div>
   );

@@ -18,6 +18,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const t = useAdminDictionary().shell.gate;
   const [authenticated, setAuthenticated] = useState<boolean | null>(null);
   const [enabled, setEnabled] = useState(true);
+  const [loginPhotoUrl, setLoginPhotoUrl] = useState<string | null>(null);
   // Sessions last 24 hours (lib/admin/auth.ts), but nothing re-checked
   // authentication after the mount-time check below — leave a tab open
   // overnight and every admin request answered 401 while the UI still looked
@@ -33,6 +34,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         const data = await res.json();
         setAuthenticated(data.authenticated);
         setEnabled(data.enabled);
+        setLoginPhotoUrl(typeof data.loginPhotoUrl === 'string' ? data.loginPhotoUrl : null);
       } catch {
         setAuthenticated(false);
       }
@@ -73,6 +75,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     return (
       <AdminLogin
         notice={sessionExpired ? t.sessionExpired : undefined}
+        photoUrl={loginPhotoUrl}
         onSuccess={() => {
           setSessionExpired(false);
           setAuthenticated(true);

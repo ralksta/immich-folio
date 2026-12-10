@@ -59,6 +59,45 @@
   font-size: 0.875rem;
 }
 
+.map-container--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  text-align: center;
+}
+
+.map-empty__visual {
+  width: 100%;
+  max-width: 440px;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 1.25rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-secondary);
+  background-image: url('../assets/map-empty-dark.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+[data-theme='light'] .map-empty__visual {
+  background-image: url('../assets/map-empty-light.webp');
+}
+
+.map-container--placeholder {
+  background-color: var(--bg-secondary);
+  background-image: url('../assets/map-empty-dark.webp');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+[data-theme='light'] .map-container--placeholder {
+  background-image: url('../assets/map-empty-light.webp');
+}
+
 /* ── Studio Modern overrides ───────────────────────────────── */
 /* No side padding: .main already holds the page to --sm-gutter, and adding it
    again here put the map page at twice the gutter of every other page (and
