@@ -6,7 +6,12 @@ import * as Icons from '../Icons';
 import type { SaveStatus } from '../SaveBar';
 import { resolveExifDisplay } from '@/lib/config/schema';
 import { MAP_TILE_PROVIDERS, MAP_TILE_PROVIDER_IDS, isMapTileProvider } from '@/lib/mapTiles';
-import { SUPPORTED_LOCALES, getDictionary, resolveLocale, type Locale } from '@/lib/i18n';
+import {
+  GALLERY_FALLBACK_TITLES,
+  SUPPORTED_LOCALES,
+  resolveLocale,
+  type Locale,
+} from '@/lib/i18n/locales';
 import { InfoPopover, ModuleCard, SettingRow, SplitSection } from './fields';
 import EnvLockNote from '../fields/EnvLockNote';
 import type { SectionProps } from './types';
@@ -40,7 +45,8 @@ export default function GeneralSection({
       ? settings.mapTiles.provider
       : 'osm';
   const selectedMapProviderDef = MAP_TILE_PROVIDERS[selectedMapProvider];
-  const fallbackTitle = siteTitleEnv || getDictionary(resolveLocale(settings.lang)).common.gallery;
+  const fallbackTitle =
+    siteTitleEnv || GALLERY_FALLBACK_TITLES[resolveLocale(settings.lang)];
 
   const [metadataOpen, setMetadataOpen] = useState(false);
   const [faviconUploading, setFaviconUploading] = useState(false);

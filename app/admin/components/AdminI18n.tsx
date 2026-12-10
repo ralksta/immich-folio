@@ -10,7 +10,7 @@
  */
 
 import { createContext, Fragment, useContext, useMemo, type ReactNode } from 'react';
-import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n';
+import { DEFAULT_LOCALE, type Locale } from '@/lib/i18n/locales';
 import { getAdminDictionary, type AdminDictionary } from '@/lib/i18n/admin';
 
 const AdminLocaleContext = createContext<Locale>(DEFAULT_LOCALE);

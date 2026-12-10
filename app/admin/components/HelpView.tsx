@@ -1,7 +1,7 @@
 'use client';
 
 import * as Icons from './Icons';
-import { getDictionary } from '@/lib/i18n';
+import { useLoadedDictionary } from '@/components/I18nProvider';
 import { LIGHTBOX_SHORTCUTS, shortcutDisplayKeys } from '@/lib/lightboxShortcuts';
 import PageHeader from './PageHeader';
 import { rich, useAdminDictionary, useAdminLocale } from './AdminI18n';
@@ -20,7 +20,7 @@ import { rich, useAdminDictionary, useAdminLocale } from './AdminI18n';
  */
 export default function HelpView() {
   const t = useAdminDictionary().system.help;
-  const visitor = getDictionary(useAdminLocale());
+  const visitor = useLoadedDictionary(useAdminLocale());
   return (
     <div className="settings-panel">
       <PageHeader kicker={t.kicker} title={t.title} description={t.description} />
