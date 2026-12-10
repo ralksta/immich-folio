@@ -7,10 +7,10 @@
  * rest of the site shows city and country at most. This module removes just
  * the location parts of the metadata and leaves the pixels untouched.
  *
- * Like lib/metadataStrip.ts it never moves a byte. Every change overwrites in
- * place, so the length stays the same (Content-Length stays valid) and every
- * absolute offset in the file still points where it did. That matters most for
- * HEIF/AVIF, whose `iloc` box addresses item data by file offset.
+ * Every change overwrites in place, so the length stays the same
+ * (Content-Length stays valid) and every absolute offset in the file still
+ * points where it did. That matters most for HEIF/AVIF, whose `iloc` box
+ * addresses item data by file offset.
  *
  * What is removed:
  *
@@ -69,7 +69,7 @@ import {
   isVideoBrand,
 } from './mp4Location';
 
-/** Same ceiling as the image route's MAX_STRIP_BYTES. */
+/** Maximum head buffer held while locating metadata (64 MiB). */
 export const HEAD_CAP = 64 * 1024 * 1024;
 
 /** Largest EXIF/XMP item we hold in memory to edit; larger ones are zeroed. */
