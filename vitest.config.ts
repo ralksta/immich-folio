@@ -17,8 +17,8 @@ export default defineConfig({
     ],
     coverage: {
       provider: 'v8',
-      include: ['lib/**/*.ts'],
-      exclude: ['lib/__tests__/**'],
+      include: ['lib/**/*.ts', 'app/api/**/route.{ts,tsx}'],
+      exclude: ['lib/__tests__/**', 'app/api/**/__tests__/**'],
     },
   },
   resolve: {

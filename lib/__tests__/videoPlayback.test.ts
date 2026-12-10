@@ -15,6 +15,7 @@ import {
   appleMeta,
   box,
   ftyp,
+  hdlr,
   loci,
   make,
   mdat,
@@ -189,5 +190,21 @@ describe('parseContentRange', () => {
     expect(parseContentRange('bytes 100-199/1000')).toEqual({ start: 100, total: 1000 });
     expect(parseContentRange('bytes */1000')).toBeNull();
     expect(parseContentRange(null)).toBeNull();
+  });
+});
+
+describe('timed GPS metadata tracks', () => {
+  it('refuses a video containing a gpmd or camm timed metadata track', async () => {
+    const withGpmd = cat(
+      ftyp('mp42'),
+      mdat(FRAMES),
+      box(
+        'moov',
+        box('trak', box('mdia', hdlr('gpmd'), box('minf', box('stbl', box('stco', be32(0)))))),
+      ),
+    );
+    const result = await planPlayback(fetcherFor(withGpmd).fetch);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.reason).toContain('gpmd');
   });
 });

@@ -143,6 +143,104 @@ describe('scrubTiffGps', () => {
     t.set(be32(0x7fffffff), entry + 8);
     expect(scrubTiffGps(t, 0, t.length)).toBe(false);
   });
+
+  it('scrubs GPS and XMP inside nested TIFF SubIFDs (tag 0x014a, single and array)', () => {
+    // Build a TIFF with IFD0 -> SubIFDs [sub1, sub2], where sub1 holds a GPS IFD
+    // and sub2 holds an XMP tag (0x02bc).
+    const xmp = utf8('<x:xmpmeta exif:GPSLatitude="52.52" photoshop:City="Berlin"/>');
+    const le32 = (n: number) =>
+      bytes(n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff);
+    const le16 = (n: number) => bytes(n & 0xff, (n >> 8) & 0xff);
+
+    // Layout: header(8) + ifd0(2 + 2*12 + 4 = 30) + subIfdsArr(8) + sub1(2 + 12 + 4 = 18) + sub2(2 + 12 + 4 = 18) + gps(2 + 12 + 4 = 18) + xmpData
+    const ifd0Off = 8;
+    const subArrOff = ifd0Off + 30;
+    const sub1Off = subArrOff + 8;
+    const sub2Off = sub1Off + 18;
+    const gpsOff = sub2Off + 18;
+    const xmpOff = gpsOff + 18;
+
+    const tiff = cat(
+      ascii('II'),
+      le16(42),
+      le32(ifd0Off),
+      // ifd0: Make (0x010f = "Sony"), SubIFDs (0x014a, IFD count=2 -> subArrOff)
+      le16(2),
+      le16(0x010f),
+      le16(2),
+      le32(4),
+      ascii('Sony'),
+      le16(0x014a),
+      le16(13),
+      le32(2),
+      le32(subArrOff),
+      le32(0),
+      // subIfds array
+      le32(sub1Off),
+      le32(sub2Off),
+      // sub1: GPSInfo (0x8825 -> gpsOff)
+      le16(1),
+      le16(0x8825),
+      le16(4),
+      le32(1),
+      le32(gpsOff),
+      le32(0),
+      // sub2: XMP (0x02bc -> xmpOff)
+      le16(1),
+      le16(0x02bc),
+      le16(7),
+      le32(xmp.length),
+      le32(xmpOff),
+      le32(0),
+      // gps IFD: GPSLatitudeRef = "N\0\0\0"
+      le16(1),
+      le16(0x0001),
+      le16(2),
+      le32(2),
+      ascii('N\0\0\0'),
+      le32(0),
+      xmp,
+    );
+
+    const out = tiff.slice();
+    expect(scrubTiffGps(out, 0, out.length)).toBe(true);
+    expect(latin1(out)).toContain('Sony');
+    expect(latin1(out)).toContain('photoshop:City="Berlin"');
+    expect(latin1(out)).not.toContain('GPSLatitude');
+    // GPS IFD bytes should be zeroed
+    expect(out.slice(gpsOff, gpsOff + 18).every((b) => b === 0)).toBe(true);
+
+    // Also test single inline SubIFD (count=1)
+    const singleIfd0 = 8;
+    const singleSub1 = singleIfd0 + 18;
+    const singleGps = singleSub1 + 18;
+    const singleTiff = cat(
+      ascii('II'),
+      le16(42),
+      le32(singleIfd0),
+      le16(1),
+      le16(0x014a),
+      le16(13),
+      le32(1),
+      le32(singleSub1),
+      le32(0),
+      le16(1),
+      le16(0x8825),
+      le16(4),
+      le32(1),
+      le32(singleGps),
+      le32(0),
+      le16(1),
+      le16(0x0001),
+      le16(2),
+      le32(2),
+      ascii('N\0\0\0'),
+      le32(0),
+    );
+    const singleOut = singleTiff.slice();
+    expect(scrubTiffGps(singleOut, 0, singleOut.length)).toBe(true);
+    expect(singleOut.slice(singleGps, singleGps + 18).every((b) => b === 0)).toBe(true);
+  });
 });
 
 describe('scrubXmpLocation', () => {
@@ -175,6 +273,32 @@ describe('scrubXmpLocation', () => {
     const out = cat(utf8('<a exif:GPSLatitude="1"/>'), bytes(0, 0, 0));
     expect(scrubXmpLocation(out, 0, out.length)).toBe(true);
     expect(latin1(out)).not.toContain('GPS');
+  });
+
+  it('scrubs unprefixed location attributes under default XML namespaces', () => {
+    const packet = utf8(
+      '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
+        '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
+        '<rdf:Description xmlns="http://ns.adobe.com/exif/1.0/" ' +
+        'GPSLatitude="52,31.2N" GPSLongitude="13,24.9E" Location="Brandenburger Tor" ' +
+        'City="Berlin" Country="Germany"/>' +
+        '</rdf:RDF></x:xmpmeta>',
+    );
+    const out = packet.slice();
+    expect(scrubXmpLocation(out, 0, out.length)).toBe(true);
+    expect(out.length).toBe(packet.length);
+    const text = latin1(out);
+    expect(text).not.toContain('GPSLatitude');
+    expect(text).not.toContain('GPSLongitude');
+    expect(text).not.toContain('Brandenburger Tor');
+    expect(text).not.toMatch(/\bLocation=/);
+    expect(text).toContain('City="Berlin"');
+    expect(text).toContain('Country="Germany"');
+  });
+
+  it('does not skip post-checks when no blanks were collected (unclosed tag/attribute fails safely)', () => {
+    const malformed = utf8('<rdf:Description City="Berlin" GPSLatitude="52.52');
+    expect(scrubXmpLocation(malformed, 0, malformed.length)).toBe(false);
   });
 });
 
@@ -624,5 +748,150 @@ describe('Pending', () => {
     while (pending.length < HEAD_CAP) pending.push(chunk);
     pending.push(chunk);
     expect(pending.capacity).toBeLessThanOrEqual(HEAD_CAP + chunk.length);
+  });
+});
+
+describe('PNG scrubbing', () => {
+  const PNG_SIG = bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+  const crcTable = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+  const crc32 = (b: Uint8Array) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < b.length; i++) c = crcTable[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type: string, data: Uint8Array) => {
+    const body = cat(ascii(type), data);
+    return cat(be32(data.length), body, be32(crc32(body)));
+  };
+  const ihdr = () =>
+    chunk('IHDR', cat(be32(1), be32(1), bytes(8, 2, 0, 0, 0)));
+  const idat = () => chunk('IDAT', bytes(0x78, 0x9c, 0x63, 0x00, 0x00, 0x00, 0x02, 0x00, 0x01));
+  const iend = () => chunk('IEND', bytes());
+
+  function readPngChunks(b: Uint8Array) {
+    const out: Array<{ type: string; data: Uint8Array; crcOk: boolean }> = [];
+    let p = 8;
+    while (p + 12 <= b.length) {
+      const len = (b[p] << 24) | (b[p + 1] << 16) | (b[p + 2] << 8) | b[p + 3];
+      const type = latin1(b.subarray(p + 4, p + 8));
+      const data = b.subarray(p + 8, p + 8 + len);
+      const expected = crc32(b.subarray(p + 4, p + 8 + len));
+      const actual =
+        ((b[p + 8 + len] << 24) |
+          (b[p + 9 + len] << 16) |
+          (b[p + 10 + len] << 8) |
+          b[p + 11 + len]) >>>
+        0;
+      out.push({ type, data, crcOk: expected === actual });
+      p += 12 + len;
+    }
+    return out;
+  }
+
+  it('scrubs eXIf, iTXt XMP, tEXt/zTXt location chunks, keeps Copyright and valid CRCs', async () => {
+    const itxtXmp = cat(
+      ascii('XML:com.adobe.xmp\0'),
+      bytes(0, 0),
+      ascii('\0\0'),
+      utf8(XMP_PACKET),
+    );
+    const textLoc = ascii('Raw profile type exif\0GPS 52.520095');
+    const textKeep = ascii('Copyright\0Jane Doe');
+    const ztxtLoc = cat(ascii('Raw profile type iptc\0'), bytes(0), ascii('compressed-gps'));
+    const file = cat(
+      PNG_SIG,
+      ihdr(),
+      chunk('eXIf', cameraTiff(true)),
+      chunk('iTXt', itxtXmp),
+      chunk('tEXt', textLoc),
+      chunk('tEXt', textKeep),
+      chunk('zTXt', ztxtLoc),
+      idat(),
+      iend(),
+    );
+
+    const streamRes = await scrubLocationStream(chunked(file, 5));
+    expect(streamRes.ok && streamRes.format).toBe('png');
+    if (!streamRes.ok) throw new Error('expected ok');
+    const out = new Uint8Array(await new Response(streamRes.stream).arrayBuffer());
+    expect(out.length).toBe(file.length);
+
+    const chunks = readPngChunks(out);
+    expect(chunks.every((c) => c.crcOk)).toBe(true);
+
+    const exifChunk = chunks.find((c) => c.type === 'eXIf')!;
+    expectNoGps(exifChunk.data, true);
+    expectCameraData(exifChunk.data);
+
+    const xmpChunk = chunks.find((c) => c.type === 'iTXt')!;
+    expectXmpScrubbed(latin1(xmpChunk.data));
+
+    expect(chunks.some((c) => c.type === 'tEXt' && latin1(c.data).includes('Jane Doe'))).toBe(true);
+    expect(latin1(out)).not.toContain('52.520095');
+    expect(latin1(out)).not.toContain('compressed-gps');
+
+    for (const size of [1, 3, 17, 256]) {
+      expect(await viaStream(file, size)).toEqual(out);
+    }
+  });
+
+  it('refuses a malformed PNG without a valid IHDR', async () => {
+    const bad = cat(PNG_SIG, ascii('NOTIHDR12345678901234567890'));
+    expect(await scrubLocation(bad)).toBeNull();
+  });
+});
+
+describe('WebP scrubbing', () => {
+  const le32 = (n: number) =>
+    bytes(n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff);
+  const riffChunk = (type: string, data: Uint8Array) =>
+    cat(ascii(type), le32(data.length), data, data.length % 2 ? bytes(0) : bytes());
+  const webpFile = (...chunks: Uint8Array[]) => {
+    const body = cat(ascii('WEBP'), ...chunks);
+    return cat(ascii('RIFF'), le32(body.length), body);
+  };
+
+  it('scrubs EXIF, Exif\\0\\0-prefixed EXIF, XMP and unknown vendor chunks while keeping VP8 and ICCP', async () => {
+    const vp8Data = bytes(0x10, 0x20, 0x30, 0x40, 0x50);
+    const iccpData = ascii('ICC-PROFILE');
+    const exifPrefixed = cat(ascii('Exif\0\0'), cameraTiff(false));
+    const file = webpFile(
+      riffChunk('VP8 ', vp8Data),
+      riffChunk('ICCP', iccpData),
+      riffChunk('EXIF', exifPrefixed),
+      riffChunk('XMP ', utf8(XMP_PACKET)),
+      riffChunk('C2PA', ascii('secret-gps-52.52')),
+    );
+
+    const streamRes = await scrubLocationStream(chunked(file, 4));
+    expect(streamRes.ok && streamRes.format).toBe('webp');
+    if (!streamRes.ok) throw new Error('expected ok');
+    const out = new Uint8Array(await new Response(streamRes.stream).arrayBuffer());
+    expect(out.length).toBe(file.length);
+
+    expect(contains(out, vp8Data)).toBe(true);
+    expect(contains(out, iccpData)).toBe(true);
+    expect(latin1(out)).not.toContain('52.520095');
+    expect(latin1(out)).not.toContain('secret-gps');
+    expect(contains(out, LAT_BYTES(false))).toBe(false);
+    expectXmpScrubbed(latin1(out));
+    expect(latin1(out)).toContain('Canon EOS R5');
+
+    for (const size of [1, 3, 13, 128]) {
+      expect(await viaStream(file, size)).toEqual(out);
+    }
+  });
+
+  it('refuses a malformed WebP header', async () => {
+    const bad = cat(ascii('RIFF'), le32(16), ascii('WEBP'), ascii('BAD!'), le32(4), ascii('1234'));
+    expect(await scrubLocation(bad)).toBeNull();
   });
 });
