@@ -151,6 +151,10 @@ export const journal = {
     moveDown: 'Move block down',
     deleteBlock: 'Delete block',
     resize: 'Resize editor and preview',
+    undo: 'Undo',
+    redo: 'Redo',
+    blockDeleted: 'Block removed',
+    insertBlockHere: 'Insert block here',
   },
 
   /** Titles of the photo picker, by what it is opened for. */
@@ -178,6 +182,7 @@ export const journal = {
   /** The fields of each block type. */
   blocks: {
     headingLevel: 'Heading level',
+    headingPlaceholder: 'Heading...',
     text: 'Text',
     /** Keep the Markdown markers (`**`, `*`, `[…](…)`) as they are. */
     textPlaceholder: 'Text (**bold**, *italic*, [link](https://…))',
@@ -201,6 +206,7 @@ export const journal = {
     pickPairPhoto: (n: number) => `Pick photo ${n} of the pair`,
     pickPairSlot: (n: number) => `+ Pick Photo #${n}`,
     pickBoth: 'Pick both photos',
+    swapPair: 'Swap',
     pairCaptionPlaceholder: 'Shared caption for pair (optional)',
     /** Alt text of a picked photo's thumbnail. */
     thumb: 'Thumb',

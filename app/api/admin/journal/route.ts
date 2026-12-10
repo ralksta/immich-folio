@@ -48,7 +48,7 @@ export const POST = withAdmin(async (request: Request) => {
 
     let initialMarkdown = body.content;
     if (typeof initialMarkdown !== 'string' || !initialMarkdown) {
-      initialMarkdown = `---\ntitle: "${frontmatter.title}"\ndate: "${frontmatter.date}"\ndraft: true\n---\n\nWrite your story here...`;
+      initialMarkdown = `---\ntitle: "${frontmatter.title}"\ndate: "${frontmatter.date}"\ndraft: true\n---\n`;
     }
 
     await writeJournalEntry(slug, initialMarkdown);

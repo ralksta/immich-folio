@@ -37,28 +37,32 @@ const idAt = (index: number) => `block-${index}`;
 
 interface SortableBlockListProps {
   count: number;
+  ids?: string[];
   onReorder: (from: number, to: number) => void;
   children: ReactNode;
 }
 
-export function SortableBlockList({ count, onReorder, children }: SortableBlockListProps) {
+export function SortableBlockList({ count, ids, onReorder, children }: SortableBlockListProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
-  const ids = useMemo(() => Array.from({ length: count }, (_, i) => idAt(i)), [count]);
+  const resolvedIds = useMemo(
+    () => ids ?? Array.from({ length: count }, (_, i) => idAt(i)),
+    [ids, count],
+  );
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-    const from = ids.indexOf(String(active.id));
-    const to = ids.indexOf(String(over.id));
+    const from = resolvedIds.indexOf(String(active.id));
+    const to = resolvedIds.indexOf(String(over.id));
     if (from < 0 || to < 0) return;
     onReorder(from, to);
   };
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+      <SortableContext items={resolvedIds} strategy={verticalListSortingStrategy}>
         {children}
       </SortableContext>
     </DndContext>
@@ -67,12 +71,13 @@ export function SortableBlockList({ count, onReorder, children }: SortableBlockL
 
 interface SortableBlockCardProps {
   index: number;
+  id?: string;
   badge: ReactNode;
   actions: ReactNode;
   children: ReactNode;
 }
 
-export function SortableBlockCard({ index, badge, actions, children }: SortableBlockCardProps) {
+export function SortableBlockCard({ index, id, badge, actions, children }: SortableBlockCardProps) {
   const {
     attributes,
     listeners,
@@ -81,7 +86,7 @@ export function SortableBlockCard({ index, badge, actions, children }: SortableB
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: idAt(index) });
+  } = useSortable({ id: id ?? idAt(index) });
   const t = useAdminDictionary().pickers.sortable;
 
   return (

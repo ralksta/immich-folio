@@ -162,6 +162,10 @@ export const journal: AdminDictionary['journal'] = {
     moveDown: 'Blok omlaag',
     deleteBlock: 'Blok verwijderen',
     resize: 'Breedte van editor en voorbeeld aanpassen',
+    undo: 'Ongedaan maken',
+    redo: 'Opnieuw uitvoeren',
+    blockDeleted: 'Blok verwijderd',
+    insertBlockHere: 'Blok hier invoegen',
   },
 
   /** Titles of the photo picker, by what it is opened for. */
@@ -189,6 +193,7 @@ export const journal: AdminDictionary['journal'] = {
   /** The fields of each block type. */
   blocks: {
     headingLevel: 'Kopniveau',
+    headingPlaceholder: 'Kop…',
     text: 'Tekst',
     /** Keep the Markdown markers (`**`, `*`, `[…](…)`) as they are. */
     textPlaceholder: 'Tekst (**vet**, *cursief*, [link](https://…))',
@@ -212,6 +217,7 @@ export const journal: AdminDictionary['journal'] = {
     pickPairPhoto: (n: number) => `Foto ${n} van het paar kiezen`,
     pickPairSlot: (n: number) => `+ Foto ${n} kiezen`,
     pickBoth: 'Beide foto’s kiezen',
+    swapPair: 'Omwisselen',
     pairCaptionPlaceholder: 'Gezamenlijk bijschrift voor het paar (optioneel)',
     /** Alt text of a picked photo's thumbnail. */
     thumb: 'Miniatuur',

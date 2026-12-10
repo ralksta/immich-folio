@@ -5,8 +5,10 @@ import {
   createBlock,
   createPhotoBlocks,
   fillAssetSlots,
+  insertBlocksAt,
   moveBlock,
   isLegacyAssetRef,
+  swapPairPhotos,
 } from '../components/journal/blockOps';
 import {
   clampSplit,
@@ -47,16 +49,31 @@ describe('createBlock', () => {
     if (a.type === 'facts' && b.type === 'facts') expect(a.items).not.toBe(b.items);
   });
 
+  it('starts text blocks empty and map blocks with all-photos', () => {
+    expect(createBlock('heading')).toEqual({ type: 'heading', level: 2, text: '' });
+    expect(createBlock('paragraph')).toEqual({ type: 'paragraph', html: '' });
+    expect(createBlock('quote')).toEqual({ type: 'quote', text: '', author: '' });
+    expect(createBlock('map')).toEqual({
+      type: 'map',
+      caption: '',
+      line: true,
+      items: [{ kind: 'all-photos' }],
+    });
+  });
+
   /**
-   * A new block is saved as soon as the author types anywhere else; one that
-   * does not survive the markdown round trip would vanish on the next load.
+   * Non-empty blocks survive the markdown round trip intact.
    */
-  it.each(TYPES.filter((t) => t !== 'map' && t !== 'album'))(
-    'a new %s block survives a save and reload',
+  it.each(TYPES.filter((t) => t !== 'album'))(
+    'a populated %s block survives a save and reload',
     (type) => {
+      let block = createBlock(type);
+      if (block.type === 'heading') block = { ...block, text: 'Chapter' };
+      if (block.type === 'paragraph') block = { ...block, html: 'Body' };
+      if (block.type === 'quote') block = { ...block, text: 'Quote' };
       const md = serializeJournalMarkdown({
         frontmatter: { title: 'T' },
-        blocks: [createBlock(type)],
+        blocks: [block],
         referencedAssetIds: [],
       });
       expect(parseJournalMarkdown(md).blocks.map((b) => b.type)).toEqual([type]);
@@ -146,5 +163,39 @@ describe('multi-pick into photo blocks (#602)', () => {
       { type: 'photo', assetId: 'x', caption: '', layout: 'contained' },
       { type: 'photo', assetId: 'y', caption: '', layout: 'contained' },
     ]);
+  });
+
+  it('inserts blocks at clamped positions without mutating input', () => {
+    const base = [createBlock('heading'), createBlock('quote')];
+    const inserted = createBlock('paragraph');
+    expect(insertBlocksAt(base, 1, [inserted]).map((b) => b.type)).toEqual([
+      'heading',
+      'paragraph',
+      'quote',
+    ]);
+    expect(insertBlocksAt(base, -5, [inserted]).map((b) => b.type)).toEqual([
+      'paragraph',
+      'heading',
+      'quote',
+    ]);
+    expect(insertBlocksAt(base, 99, [inserted]).map((b) => b.type)).toEqual([
+      'heading',
+      'quote',
+      'paragraph',
+    ]);
+    expect(base.map((b) => b.type)).toEqual(['heading', 'quote']);
+  });
+
+  it('swaps pair photos left and right', () => {
+    const pair: Extract<JournalBlock, { type: 'photo-pair' }> = {
+      type: 'photo-pair',
+      assetIds: ['left-id', 'right-id'],
+      caption: 'Together',
+    };
+    expect(swapPairPhotos(pair)).toEqual({
+      type: 'photo-pair',
+      assetIds: ['right-id', 'left-id'],
+      caption: 'Together',
+    });
   });
 });

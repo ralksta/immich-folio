@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
-import AssetPicker from '../components/AssetPicker';
+import AssetPicker, { resetLastPickerSource } from '../components/AssetPicker';
 
 /**
  * A fetch whose answers the test hands out by hand, in any order — the
@@ -39,6 +39,7 @@ const asset = (id: string, name: string) => ({
 let net: ReturnType<typeof deferredFetch>;
 
 beforeEach(() => {
+  resetLastPickerSource();
   net = deferredFetch();
   vi.stubGlobal('fetch', net.fetchMock);
 });

@@ -44,6 +44,34 @@ type Tab = 'album' | 'favorites' | 'all';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
+/**
+ * Remember the last source/album chosen across picker openings in the same
+ * session so adding several photos from an album doesn't snap back to Favorites.
+ */
+let lastPickerSource: { tab: Tab; albumId?: string } | null = null;
+
+export function resetLastPickerSource() {
+  lastPickerSource = null;
+}
+
+function resolveInitialSource(
+  albumId: string | undefined,
+  albumOnly: boolean,
+  enableAlbumSelection: boolean,
+): { tab: Tab; albumId?: string } {
+  if (albumOnly || albumId) return { tab: 'album', albumId };
+  if (lastPickerSource) {
+    if (lastPickerSource.tab === 'album') {
+      if (enableAlbumSelection && lastPickerSource.albumId) {
+        return { tab: 'album', albumId: lastPickerSource.albumId };
+      }
+      return { tab: 'favorites', albumId: undefined };
+    }
+    return { tab: lastPickerSource.tab, albumId: lastPickerSource.albumId };
+  }
+  return { tab: 'favorites', albumId: undefined };
+}
+
 export default function AssetPicker({
   onSelect,
   onSelectMany,
@@ -62,8 +90,9 @@ export default function AssetPicker({
   const dict = useAdminDictionary();
   const t = dict.pickers.assetPicker;
   const multi = onSelectMany !== undefined;
-  const [tab, setTab] = useState<Tab>(albumOnly || albumId ? 'album' : 'favorites');
-  const [activeAlbumId, setActiveAlbumId] = useState(albumId);
+  const initialSource = resolveInitialSource(albumId, albumOnly, enableAlbumSelection);
+  const [tab, setTab] = useState<Tab>(initialSource.tab);
+  const [activeAlbumId, setActiveAlbumId] = useState(initialSource.albumId);
   const [albumList, setAlbumList] = useState<Parameters<typeof AlbumPicker>[0]['albums'] | null>(
     null,
   );
@@ -275,7 +304,10 @@ export default function AssetPicker({
               <button
                 className={`asset-picker-tab ${tab === 'favorites' ? 'active' : ''}`}
                 aria-pressed={tab === 'favorites'}
-                onClick={() => setTab('favorites')}
+                onClick={() => {
+                  setTab('favorites');
+                  if (!albumOnly) lastPickerSource = { tab: 'favorites', albumId: activeAlbumId };
+                }}
               >
                 <IconStar size={14} />
                 {t.tabs.favorites}
@@ -283,7 +315,10 @@ export default function AssetPicker({
               <button
                 className={`asset-picker-tab ${tab === 'all' ? 'active' : ''}`}
                 aria-pressed={tab === 'all'}
-                onClick={() => setTab('all')}
+                onClick={() => {
+                  setTab('all');
+                  if (!albumOnly) lastPickerSource = { tab: 'all', albumId: activeAlbumId };
+                }}
               >
                 <IconImage size={14} />
                 {t.tabs.allPhotos}
@@ -447,6 +482,7 @@ export default function AssetPicker({
             onSelect={(id) => {
               setActiveAlbumId(id);
               setTab('album');
+              if (!albumOnly) lastPickerSource = { tab: 'album', albumId: id };
               setQueryInput('');
               setQuery('');
               setShowAlbumPicker(false);

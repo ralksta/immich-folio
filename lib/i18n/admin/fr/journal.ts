@@ -164,6 +164,10 @@ export const journal: AdminDictionary['journal'] = {
     moveDown: 'Descendre le bloc',
     deleteBlock: 'Supprimer le bloc',
     resize: 'Redimensionner l’éditeur et l’aperçu',
+    undo: 'Annuler',
+    redo: 'Rétablir',
+    blockDeleted: 'Bloc supprimé',
+    insertBlockHere: 'Insérer un bloc ici',
   },
 
   /** Titles of the photo picker, by what it is opened for. */
@@ -191,6 +195,7 @@ export const journal: AdminDictionary['journal'] = {
   /** The fields of each block type. */
   blocks: {
     headingLevel: 'Niveau de titre',
+    headingPlaceholder: 'Titre…',
     text: 'Texte',
     /** Keep the Markdown markers (`**`, `*`, `[…](…)`) as they are. */
     textPlaceholder: 'Texte (**gras**, *italique*, [lien](https://…))',
@@ -214,6 +219,7 @@ export const journal: AdminDictionary['journal'] = {
     pickPairPhoto: (n: number) => `Choisir la photo ${n} de la paire`,
     pickPairSlot: (n: number) => `+ Choisir la photo n° ${n}`,
     pickBoth: 'Choisir les deux photos',
+    swapPair: 'Inverser',
     pairCaptionPlaceholder: 'Légende commune de la paire (facultatif)',
     /** Alt text of a picked photo's thumbnail. */
     thumb: 'Vignette',

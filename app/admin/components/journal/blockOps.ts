@@ -1,6 +1,4 @@
 import type { JournalBlock } from '@/lib/journal';
-import type { AdminDictionary } from '@/lib/i18n/admin';
-import { adminEn } from '@/lib/i18n/admin/en';
 
 /**
  * Block-list operations of the journal editor, as plain functions so they can
@@ -39,18 +37,35 @@ export function createPhotoBlocks(assetIds: string[]): JournalBlock[] {
   return assetIds.map((assetId) => ({ type: 'photo', assetId, caption: '', layout: 'contained' }));
 }
 
-/** The block the "Add Block" toolbar inserts for each type. */
-export function createBlock(
-  type: JournalBlock['type'],
-  t: AdminDictionary['journal']['blockDefaults'] = adminEn.journal.blockDefaults,
-): JournalBlock {
+/** Insert one or more blocks at `index`, clamped to `[0, blocks.length]`. */
+export function insertBlocksAt(
+  blocks: readonly JournalBlock[],
+  index: number,
+  inserted: readonly JournalBlock[],
+): JournalBlock[] {
+  const at = Math.max(0, Math.min(index, blocks.length));
+  return [...blocks.slice(0, at), ...inserted, ...blocks.slice(at)];
+}
+
+/** Swap the left and right assets of a `photo-pair` block. */
+export function swapPairPhotos(
+  block: Extract<JournalBlock, { type: 'photo-pair' }>,
+): Extract<JournalBlock, { type: 'photo-pair' }> {
+  return {
+    ...block,
+    assetIds: [block.assetIds[1], block.assetIds[0]],
+  };
+}
+
+/** The block inserted for each type — text blocks start empty with placeholders instead of dummy text. */
+export function createBlock(type: JournalBlock['type']): JournalBlock {
   switch (type) {
     case 'heading':
-      return { type: 'heading', level: 2, text: t.heading };
+      return { type: 'heading', level: 2, text: '' };
     case 'paragraph':
-      return { type: 'paragraph', html: t.paragraph };
+      return { type: 'paragraph', html: '' };
     case 'quote':
-      return { type: 'quote', text: t.quote, author: '' };
+      return { type: 'quote', text: '', author: '' };
     case 'photo':
       return { type: 'photo', assetId: '', caption: '', layout: 'contained' };
     case 'photo-pair':
@@ -66,7 +81,7 @@ export function createBlock(
         ],
       };
     case 'map':
-      return { type: 'map', caption: '', line: true, items: [] };
+      return { type: 'map', caption: '', line: true, items: [{ kind: 'all-photos' }] };
     case 'album':
       return { type: 'album', albumId: '', layout: 'grid' };
   }

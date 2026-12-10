@@ -1,7 +1,15 @@
 'use client';
 
-import { useState, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type InputHTMLAttributes,
+  type KeyboardEvent,
+  type TextareaHTMLAttributes,
+} from 'react';
 import { inlineHtmlToMarkdown, renderInlineMarkdown } from '@/lib/journal';
+import { applyInlineLink, applyInlineMarker, splitOnDoubleEnter } from './inlineMarkdownShortcuts';
 
 type SharedProps = {
   /**
@@ -11,6 +19,10 @@ type SharedProps = {
   html: string | undefined;
   /** Receives the field as HTML again, rendered from what was typed. */
   onChange: (html: string) => void;
+  /** Focus handle to the underlying `<textarea>` or `<input>`. */
+  fieldRef?: (el: HTMLTextAreaElement | HTMLInputElement | null) => void;
+  /** Called when Backspace is pressed on an already empty field. */
+  onBackspaceEmpty?: () => void;
 };
 
 type InputProps = SharedProps & {
@@ -19,6 +31,10 @@ type InputProps = SharedProps & {
 
 type TextareaProps = SharedProps & {
   multiline: true;
+  /** Resize height automatically to fit typed lines. */
+  autoGrow?: boolean;
+  /** Called when pressing Enter on a blank trailing line splits the paragraph. */
+  onSplitParagraph?: (beforeHtml: string, afterHtml: string) => void;
 } & Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'>;
 
 /**
@@ -47,6 +63,18 @@ export function InlineMarkdownField(props: InputProps | TextareaProps) {
     setText(inlineHtmlToMarkdown(html));
   }
 
+  const textareaEl = useRef<HTMLTextAreaElement | null>(null);
+  const autoGrow = props.multiline ? Boolean(props.autoGrow) : false;
+
+  useLayoutEffect(() => {
+    const el = textareaEl.current;
+    if (!autoGrow || !el) return;
+    el.style.height = 'auto';
+    if (el.scrollHeight > 0) {
+      el.style.height = `${el.scrollHeight}px`;
+    }
+  }, [text, autoGrow]);
+
   const update = (next: string) => {
     const nextHtml = renderInlineMarkdown(next);
     setText(next);
@@ -54,10 +82,120 @@ export function InlineMarkdownField(props: InputProps | TextareaProps) {
     props.onChange(nextHtml);
   };
 
+  const handleShortcutKeyDown = (e: KeyboardEvent<HTMLTextAreaElement | HTMLInputElement>) => {
+    if (e.defaultPrevented) return;
+    const el = e.currentTarget;
+
+    if ((e.metaKey || e.ctrlKey) && !e.altKey) {
+      const key = e.key.toLowerCase();
+      if (key === 'b' || key === 'i' || key === 'k') {
+        e.preventDefault();
+        const start = el.selectionStart ?? text.length;
+        const end = el.selectionEnd ?? text.length;
+        const result =
+          key === 'b'
+            ? applyInlineMarker(text, start, end, '**')
+            : key === 'i'
+              ? applyInlineMarker(text, start, end, '*')
+              : applyInlineLink(text, start, end);
+        update(result.value);
+        requestAnimationFrame(() => {
+          el.setSelectionRange(result.selectionStart, result.selectionEnd);
+        });
+        return;
+      }
+    }
+
+    if (
+      props.multiline &&
+      props.onSplitParagraph &&
+      e.key === 'Enter' &&
+      !e.shiftKey &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey
+    ) {
+      const start = el.selectionStart ?? text.length;
+      const end = el.selectionEnd ?? text.length;
+      const split = splitOnDoubleEnter(text, start, end);
+      if (split) {
+        e.preventDefault();
+        update(split.before);
+        props.onSplitParagraph(
+          renderInlineMarkdown(split.before),
+          renderInlineMarkdown(split.after),
+        );
+        return;
+      }
+    }
+
+    if (
+      props.onBackspaceEmpty &&
+      e.key === 'Backspace' &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      text.length === 0
+    ) {
+      e.preventDefault();
+      props.onBackspaceEmpty();
+    }
+  };
+
   if (props.multiline) {
-    const { html: _html, onChange: _onChange, multiline: _multiline, ...rest } = props;
-    return <textarea {...rest} value={text} onChange={(e) => update(e.target.value)} />;
+    const {
+      html: _html,
+      onChange: _onChange,
+      multiline: _multiline,
+      autoGrow: _autoGrow,
+      onSplitParagraph: _onSplitParagraph,
+      onBackspaceEmpty: _onBackspaceEmpty,
+      fieldRef,
+      onKeyDown,
+      className,
+      ...rest
+    } = props;
+    const classes = [className, autoGrow ? 'journal-autogrow-textarea' : '']
+      .filter(Boolean)
+      .join(' ');
+    return (
+      <textarea
+        {...rest}
+        ref={(el) => {
+          textareaEl.current = el;
+          fieldRef?.(el);
+        }}
+        className={classes || undefined}
+        value={text}
+        onChange={(e) => update(e.target.value)}
+        onKeyDown={(e) => {
+          onKeyDown?.(e);
+          handleShortcutKeyDown(e);
+        }}
+      />
+    );
   }
-  const { html: _html, onChange: _onChange, multiline: _multiline, ...rest } = props;
-  return <input type="text" {...rest} value={text} onChange={(e) => update(e.target.value)} />;
+
+  const {
+    html: _html,
+    onChange: _onChange,
+    multiline: _multiline,
+    onBackspaceEmpty: _onBackspaceEmpty,
+    fieldRef,
+    onKeyDown,
+    ...rest
+  } = props;
+  return (
+    <input
+      type="text"
+      {...rest}
+      ref={fieldRef}
+      value={text}
+      onChange={(e) => update(e.target.value)}
+      onKeyDown={(e) => {
+        onKeyDown?.(e);
+        handleShortcutKeyDown(e);
+      }}
+    />
+  );
 }

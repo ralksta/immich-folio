@@ -5,6 +5,7 @@ import { isValidCoordinate } from '@/lib/journal';
 import type { AlbumAssetRef } from '@/lib/journalAlbum';
 import type AlbumPicker from '../AlbumPicker';
 import {
+  IconArrowLeftRight,
   IconCamera,
   IconChevronUp,
   IconChevronDown,
@@ -14,7 +15,7 @@ import {
   IconX,
 } from '../Icons';
 import { InlineMarkdownField } from '../InlineMarkdownField';
-import { fillAssetSlots, isLegacyAssetRef } from './blockOps';
+import { fillAssetSlots, isLegacyAssetRef, swapPairPhotos } from './blockOps';
 import { useAdminDictionary } from '../AdminI18n';
 
 /** What the asset picker is opened for: its title, and where the pick goes. */
@@ -43,6 +44,10 @@ interface BlockFieldsProps {
   /** The picker's album list, once fetched — used for the album's name. */
   albumList: Parameters<typeof AlbumPicker>[0]['albums'] | null;
   mapEnabled?: boolean;
+  /** Split a paragraph on double-Enter into two separate paragraph blocks. */
+  onSplitParagraph?: (beforeHtml: string, afterHtml: string) => void;
+  /** Delete an empty text/heading/quote block on Backspace. */
+  onBackspaceEmpty?: () => void;
 }
 
 /**
@@ -59,6 +64,8 @@ export function BlockFields({
   albumErrors,
   albumList,
   mapEnabled,
+  onSplitParagraph,
+  onBackspaceEmpty,
 }: BlockFieldsProps) {
   const dict = useAdminDictionary();
   const t = dict.journal.blocks;
@@ -80,8 +87,22 @@ export function BlockFields({
           <input
             type="text"
             className="admin-input"
+            placeholder={t.headingPlaceholder}
             value={block.text}
             onChange={(e) => onChange({ ...block, text: e.target.value })}
+            onKeyDown={(e) => {
+              if (
+                onBackspaceEmpty &&
+                e.key === 'Backspace' &&
+                !e.metaKey &&
+                !e.ctrlKey &&
+                !e.altKey &&
+                block.text.length === 0
+              ) {
+                e.preventDefault();
+                onBackspaceEmpty();
+              }
+            }}
           />
         </div>
       )}
@@ -89,12 +110,15 @@ export function BlockFields({
       {block.type === 'paragraph' && (
         <InlineMarkdownField
           multiline
+          autoGrow
           aria-label={t.text}
           className="admin-input"
-          rows={3}
+          rows={2}
           placeholder={t.textPlaceholder}
           html={block.html}
           onChange={(html) => onChange({ ...block, html })}
+          onSplitParagraph={onSplitParagraph}
+          onBackspaceEmpty={onBackspaceEmpty}
         />
       )}
 
@@ -102,11 +126,13 @@ export function BlockFields({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <InlineMarkdownField
             multiline
+            autoGrow
             className="admin-input"
-            rows={2}
+            rows={1}
             html={block.text}
             placeholder={t.quotePlaceholder}
             onChange={(text) => onChange({ ...block, text })}
+            onBackspaceEmpty={onBackspaceEmpty}
           />
           <input
             type="text"
@@ -147,6 +173,7 @@ export function BlockFields({
             onClick={() =>
               onPickAsset({
                 title: pickerTitles.storyPhoto,
+                enableAlbumSelection: true,
                 onSelect: (id) => onChange({ ...block, assetId: id }),
               })
             }
@@ -193,6 +220,7 @@ export function BlockFields({
                 onClick={() =>
                   onPickAsset({
                     title: pickerTitles.storyPhoto,
+                    enableAlbumSelection: true,
                     onSelect: (id) => onChange({ ...block, assetId: id }),
                   })
                 }
@@ -250,6 +278,7 @@ export function BlockFields({
                 onClick={() =>
                   onPickAsset({
                     title: pickerTitles.pairPhoto(pIdx + 1),
+                    enableAlbumSelection: true,
                     onSelect: (id) => {
                       const newIds = [...block.assetIds] as [string, string];
                       newIds[pIdx] = id;
@@ -273,7 +302,7 @@ export function BlockFields({
               </button>
             ))}
           </div>
-          <div>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="admin-btn admin-btn-xs"
@@ -281,6 +310,7 @@ export function BlockFields({
                 onPickAsset({
                   title: pickerTitles.pair,
                   max: 2,
+                  enableAlbumSelection: true,
                   onSelectMany: (ids) => {
                     // Two picks replace the pair; a single pick fills a gap.
                     const base = ids.length >= 2 ? ['', ''] : [...block.assetIds];
@@ -291,6 +321,14 @@ export function BlockFields({
               }
             >
               <IconCamera size={12} /> {t.pickBoth}
+            </button>
+            <button
+              type="button"
+              className="admin-btn admin-btn-xs"
+              disabled={!block.assetIds[0] && !block.assetIds[1]}
+              onClick={() => onChange(swapPairPhotos(block))}
+            >
+              <IconArrowLeftRight size={12} /> {t.swapPair}
             </button>
           </div>
           <InlineMarkdownField
@@ -318,6 +356,7 @@ export function BlockFields({
                   onClick={() =>
                     onPickAsset({
                       title: pickerTitles.gridPhoto(pIdx + 1),
+                      enableAlbumSelection: true,
                       onSelect: (id) => {
                         const newIds = [...block.assetIds];
                         newIds[pIdx] = id;
@@ -370,6 +409,7 @@ export function BlockFields({
               onClick={() =>
                 onPickAsset({
                   title: pickerTitles.grid,
+                  enableAlbumSelection: true,
                   onSelectMany: (ids) =>
                     onChange({ ...block, assetIds: fillAssetSlots(block.assetIds, ids) }),
                 })
@@ -593,6 +633,7 @@ export function BlockFields({
                     onClick={() =>
                       onPickAsset({
                         title: pickerTitles.mapPhoto,
+                        enableAlbumSelection: true,
                         onSelect: (id) => setItem({ kind: 'photo', assetId: id }),
                       })
                     }
@@ -675,6 +716,7 @@ export function BlockFields({
               onClick={() =>
                 onPickAsset({
                   title: pickerTitles.mapPhoto,
+                  enableAlbumSelection: true,
                   onSelect: (id) =>
                     onChange({
                       ...block,
