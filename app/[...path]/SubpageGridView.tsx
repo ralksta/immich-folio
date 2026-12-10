@@ -45,16 +45,19 @@ function AlbumGrid({
   placeholderMap,
   slug,
   gridStyle,
+  priorityFirstRow = false,
 }: {
   albums: SubpageAlbum[];
   placeholderMap: Map<string, Placeholder | null>;
   slug: string;
   gridStyle?: React.CSSProperties;
+  priorityFirstRow?: boolean;
 }) {
   return (
     <div className="subpage-grid" style={gridStyle}>
       {albums.map((album, i) => {
         const ph = placeholderMap.get(album.id) ?? null;
+        const isPriority = priorityFirstRow && i < 3;
         return (
           <Link
             key={album.id}
@@ -79,7 +82,7 @@ function AlbumGrid({
                   alt=""
                   fill
                   sizes="(max-width: 600px) 100vw, (max-width: 1000px) 50vw, 33vw"
-                  loading="lazy"
+                  {...(isPriority ? { priority: true } : { loading: 'lazy' })}
                   {...(album.coverPosition
                     ? { style: { objectPosition: album.coverPosition } }
                     : {})}
@@ -171,7 +174,7 @@ export function SubpageGridView({
 
       {/* Sectioned layout */}
       {hasSections ? (
-        sections.map((sec) => {
+        sections.map((sec, secIdx) => {
           const sectionAlbums = sec.albumIds
             .map((id) => albumMap.get(id))
             .filter(Boolean) as SubpageAlbum[];
@@ -188,6 +191,7 @@ export function SubpageGridView({
                 placeholderMap={placeholderMap}
                 slug={slug}
                 gridStyle={gridStyle}
+                priorityFirstRow={secIdx === 0}
               />
             </section>
           );
@@ -199,6 +203,7 @@ export function SubpageGridView({
           placeholderMap={placeholderMap}
           slug={slug}
           gridStyle={gridStyle}
+          priorityFirstRow
         />
       )}
 

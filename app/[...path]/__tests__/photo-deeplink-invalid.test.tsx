@@ -43,10 +43,10 @@ afterEach(() => {
 });
 
 describe('?photo= on load', () => {
-  it('opens the photo a valid token names', () => {
+  it('opens the photo a valid token names', async () => {
     window.history.replaceState(null, '', '/wedding?photo=a2');
     render(<PhotoGrid assets={ASSETS} albumName="Wedding" />);
-    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(window.location.search).toBe('?photo=a2');
   });
 
@@ -64,10 +64,10 @@ describe('?photo= on load', () => {
     expect(window.location.search).toBe('');
   });
 
-  it('still honours a legacy #photo-N hash next to a bad token', () => {
+  it('still honours a legacy #photo-N hash next to a bad token', async () => {
     window.history.replaceState(null, '', '/wedding?photo=bogus#photo-3');
     render(<PhotoGrid assets={ASSETS} albumName="Wedding" />);
-    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(new URLSearchParams(window.location.search).get('photo')).toBe('a3');
   });
 });
