@@ -17,8 +17,11 @@
  * download of any asset in the Immich instance.
  *
  * The file goes out as Immich stores it, minus its location: GPS coordinates
- * are removed from JPEG, HEIC/HEIF and AVIF originals on the way through
- * (lib/locationScrub.ts). Camera data, copyright and colour profile stay.
+ * are removed from JPEG, HEIC/HEIF, AVIF, PNG, WebP, MP4 and QuickTime
+ * originals on the way through (lib/locationScrub.ts). Camera data, copyright
+ * and colour profile stay. Non-scrubbable formats (TIFF/DNG RAW, WebM, …) pass
+ * through only when Immich reports no GPS coordinates; if coordinates are
+ * present, the un-scrubbed download is refused.
  *
  * A photo edited in Immich's editor is the exception (#831): it goes out as
  * edited, which is Immich's full-resolution rendition of the edit — a JPEG
@@ -146,14 +149,26 @@ export async function GET(
     );
     return notFound();
   }
+  // Non-scrubbable formats (TIFF/DNG RAW, WebM, …) pass through only when
+  // Immich has no GPS coordinates for the asset; if coordinates exist, refuse
+  // rather than leak un-scrubbed location metadata.
+  const hasKnownLocation =
+    asset.exifInfo?.latitude != null || asset.exifInfo?.longitude != null;
+  if (scrubbed.format === 'passthrough' && hasKnownLocation) {
+    await scrubbed.stream.cancel().catch(() => {});
+    console.warn(
+      `[Download] Refused ${assetId}: non-scrubbable format (${result.contentType || 'unknown'}) has GPS coordinates.`,
+    );
+    return notFound();
+  }
   // An edited photo is a rendition Immich made, which Folio expects as JPEG
-  // (#831). One in a format the scrubber passes through untouched (WebP,
-  // PNG) is not what was measured, and is refused rather than sent with
-  // whatever metadata it carries — as the zoom route does.
+  // (#831). One in a format the scrubber passes through untouched is not what
+  // was measured, and is refused rather than sent with whatever metadata it
+  // carries — as the zoom route does.
   if (asset.isEdited === true && scrubbed.format === 'passthrough') {
     await scrubbed.stream.cancel().catch(() => {});
     console.warn(
-      `[Download] Refused edited asset ${assetId}: Immich sent ${result.contentType || 'no type'}, which is not a JPEG or HEIF-family file.`,
+      `[Download] Refused edited asset ${assetId}: Immich sent ${result.contentType || 'no type'}, which is not a scrubbable image format.`,
     );
     return notFound();
   }

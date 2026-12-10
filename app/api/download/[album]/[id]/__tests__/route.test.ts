@@ -103,11 +103,30 @@ describe('GET /api/download/[album]/[id]', () => {
     expect(asciiOf(tiff.ifd0.get(0x010f))).toBe('Canon');
   });
 
-  it('passes a format it does not edit through unchanged', async () => {
-    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
-    mockStream.mockResolvedValue(original(png, 'image/png'));
+  it('passes a non-scrubbable format without GPS through unchanged', async () => {
+    const jxl = new TextEncoder().encode('\x00\x00\x00\x14ftypjxl \x00\x00\x00\x00jxl jxlc....');
+    mockStream.mockResolvedValue(original(jxl, 'image/jxl'));
     const body = new Uint8Array(await (await download()).arrayBuffer());
-    expect(body).toEqual(png);
+    expect(body).toEqual(jxl);
+  });
+
+  it('refuses a non-scrubbable format when Immich reports GPS coordinates', async () => {
+    mockGetAlbum.mockResolvedValue({
+      ...ALBUM,
+      assets: [
+        {
+          id: 'asset',
+          type: 'IMAGE',
+          originalFileName: 'IMG_0001.DNG',
+          exifInfo: { latitude: 52.52, longitude: 13.4 },
+        },
+      ],
+    });
+    const jxl = new TextEncoder().encode('\x00\x00\x00\x14ftypjxl \x00\x00\x00\x00jxl jxlc....');
+    mockStream.mockResolvedValue(original(jxl, 'image/x-adobe-dng'));
+    const res = await download();
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('no-store');
   });
 
   it('refuses a JPEG whose metadata it cannot locate', async () => {
@@ -164,8 +183,8 @@ describe('GET /api/download/[album]/[id]', () => {
 
     it('refuses an edited rendition the scrubber would pass through (review of #832)', async () => {
       mockGetAlbum.mockResolvedValue(EDITED);
-      const webp = new TextEncoder().encode('RIFF\x10\x00\x00\x00WEBPVP8 ');
-      mockStream.mockResolvedValue(original(webp, 'image/webp'));
+      const jxl = new TextEncoder().encode('\x00\x00\x00\x14ftypjxl \x00\x00\x00\x00jxl jxlc....');
+      mockStream.mockResolvedValue(original(jxl, 'image/jxl'));
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       const res = await download();
       expect(res.status).toBe(404);

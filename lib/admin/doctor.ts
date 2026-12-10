@@ -295,12 +295,12 @@ export interface DownloadAlbumRef {
 }
 
 /**
- * Downloads remove GPS from JPEG, HEIC/HEIF and AVIF originals
- * (lib/locationScrub.ts). Every other format is served exactly as Immich
- * stores it, so an album that offers downloads and holds such files hands out
- * whatever location they carry. The route decides which assets are cleanable;
- * this module stays import-free for `npm run doctor`. Returns null while no
- * album offers downloads.
+ * Downloads remove GPS from JPEG, HEIC/HEIF, AVIF, PNG, WebP, MP4 and
+ * QuickTime originals (lib/locationScrub.ts). Every other format is served as
+ * Immich stores it (refused when Immich reports GPS coordinates), so an album
+ * that offers downloads and holds such files is flagged here. The route decides
+ * which assets are cleanable; this module stays import-free for `npm run doctor`.
+ * Returns null while no album offers downloads.
  */
 export function checkDownloadMetadata(
   albums: DownloadAlbumRef[],

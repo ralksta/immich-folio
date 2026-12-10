@@ -14,16 +14,25 @@
  *
  * What is removed:
  *
- *   - EXIF (JPEG APP1, HEIF/AVIF `Exif` item, Photoshop IRB EXIF): the GPSInfo
- *     pointer is taken out of its IFD and the GPS IFD is zeroed along with
+ *   - EXIF (JPEG APP1, HEIF/AVIF `Exif` item, PNG `eXIf`, WebP `EXIF`,
+ *     Photoshop IRB EXIF): the GPSInfo pointer is taken out of its IFD (plus
+ *     EXIF, Interop and nested SubIFDs) and the GPS IFD is zeroed along with
  *     every value it points to. The other tags keep their bytes and offsets.
- *   - XMP (JPEG APP1, HEIF/AVIF `mime` item, TIFF tag 700, Photoshop IRB):
- *     every property whose name starts with `GPS` or contains `Latitude` or
- *     `Longitude`, in any namespace (`exif:GPS*`, `Iptc4xmpExt:GPS*`,
- *     `drone-dji:GpsLatitude`, …), and every place name below city level
+ *   - XMP (JPEG APP1, HEIF/AVIF `mime` item, PNG `iTXt`/`tEXt`, WebP `XMP `,
+ *     TIFF tag 700, Photoshop IRB): every property whose name starts with `GPS`
+ *     or contains `Latitude` or `Longitude`, in any namespace (`exif:GPS*`,
+ *     `Iptc4xmpExt:GPS*`, `drone-dji:GpsLatitude`, or unprefixed under a
+ *     default `xmlns="..."` namespace), and every place name below city level
  *     (`Location`, `Sublocation`, `shotLocation`, `LocationName`,
  *     `LocationId`) is overwritten with spaces, element and attribute forms
  *     alike. City, state and country stay.
+ *   - PNG (`eXIf`, `iTXt`, `tEXt`, `zTXt`): EXIF and XMP are scrubbed in place
+ *     with updated chunk CRCs; compressed or unparseable location/profile
+ *     chunks are renamed to `frEe` and zeroed, while `Copyright` and image
+ *     chunks stay intact.
+ *   - WebP (`EXIF`, `XMP `): EXIF and XMP chunks are scrubbed in place; unknown
+ *     vendor chunks are zeroed, while image (`VP8 `, `VP8L`, `VP8X`, `ALPH`,
+ *     `ANIM`, `ANMF`) and `ICCP` chunks stay intact.
  *   - IPTC IIM (Photoshop APP13): the sub-location (2:92) is overwritten with
  *     spaces. The rest of the record stays.
  *   - APPn segments not on a short allowlist (JFIF, ICC, MPF, FlashPix,
@@ -39,11 +48,12 @@
  * If parsing EXIF or XMP runs into anything unexpected, that whole segment or
  * item is zeroed: losing the camera data is better than keeping the location.
  *
- * JPEG and the HEIF family (HEIC, HEIF, AVIF) are handled here, MP4 and
- * QuickTime videos and the clip appended to a motion photo by
- * lib/mp4Location.ts (#829), all detected from the bytes rather than a
- * content type. Anything else passes through unchanged; the doctor
- * (`checkDownloadMetadata`) names albums that offer such files for download.
+ * JPEG, HEIF/AVIF, PNG and WebP are handled here, MP4 and QuickTime videos
+ * and the clip appended to a motion photo by lib/mp4Location.ts (#829), all
+ * detected from the bytes rather than a content type. Anything else (TIFF/DNG
+ * RAW, WebM, …) passes through unchanged (`passthrough`); download callers
+ * block `passthrough` assets when Immich reports GPS coordinates, and the
+ * doctor (`checkDownloadMetadata`) names albums that offer such files.
  *
  * Memory: nothing is held longer than needed. A JPEG is held up to its first
  * SOS, a HEIF up to the end of its `meta` box, then the file streams on and
@@ -73,8 +83,35 @@ const EMBEDDED_HEAD_CAP = 4 * 1024 * 1024;
 const u16be = (b: Uint8Array, i: number) => (b[i] << 8) | b[i + 1];
 const u32be = (b: Uint8Array, i: number) =>
   ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
+const u32le = (b: Uint8Array, i: number) =>
+  (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
 const fourcc = (b: Uint8Array, i: number) =>
   String.fromCharCode(b[i], b[i + 1], b[i + 2], b[i + 3]);
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32Update(crc: number, b: Uint8Array, start: number, end: number): number {
+  let c = crc >>> 0;
+  for (let i = start; i < end; i++) {
+    c = CRC32_TABLE[(c ^ b[i]) & 0xff] ^ (c >>> 8);
+  }
+  return c >>> 0;
+}
+
+function writeU32Be(b: Uint8Array, at: number, v: number): void {
+  b[at] = (v >>> 24) & 0xff;
+  b[at + 1] = (v >>> 16) & 0xff;
+  b[at + 2] = (v >>> 8) & 0xff;
+  b[at + 3] = v & 0xff;
+}
 
 function startsWith(b: Uint8Array, at: number, text: string): boolean {
   if (at < 0 || at + text.length > b.length) return false;
@@ -112,6 +149,7 @@ const TIFF_TYPE_SIZE: Record<number, number> = {
   13: 4, // IFD
 };
 
+const TAG_SUB_IFDS = 0x014a;
 const TAG_GPS_IFD = 0x8825;
 const TAG_EXIF_IFD = 0x8769;
 const TAG_INTEROP_IFD = 0xa005;
@@ -206,6 +244,18 @@ function scrubTiff(b: Uint8Array, start: number, end: number): boolean {
         continue; // the next entry now sits at index i
       }
       if (tag === TAG_EXIF_IFD || tag === TAG_INTEROP_IFD) queue.push(r32(entry + 8));
+      if (tag === TAG_SUB_IFDS) {
+        const subType = r16(entry + 2);
+        const subCount = r32(entry + 4);
+        if ((subType !== 4 && subType !== 13) || subCount > 32) return false;
+        if (subCount === 1) {
+          queue.push(r32(entry + 8));
+        } else if (subCount > 1) {
+          const arrOff = r32(entry + 8);
+          at(arrOff, subCount * 4);
+          for (let k = 0; k < subCount; k++) queue.push(r32(arrOff + k * 4));
+        }
+      }
       if (tag === TAG_XMP) {
         const value = valueOf(entry);
         if (!value) return false;
@@ -272,10 +322,68 @@ const NAME = '[A-Za-z_][\\w.\\-]*';
 const QNAME_START = '(?<![\\w.:\\-])';
 /** Start tag, prefix optional: `<exif:GPSLatitude`, `<GPSLatitude`. */
 const START_TAG = new RegExp(`<(?:(${NAME}):)?(${NAME})(?=[\\s/>])`, 'g');
-/** Prefixed attribute with its quoted value. */
-const ATTRIBUTE = new RegExp(`${QNAME_START}(${NAME}):(${NAME})\\s*=\\s*("[^"]*"|'[^']*')`, 'g');
 /** Any prefixed name, for the final check. */
 const QNAME = new RegExp(`${QNAME_START}(${NAME}):(${NAME})`, 'g');
+
+function isNameStart(code: number): boolean {
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95;
+}
+
+function isNameChar(code: number): boolean {
+  return (
+    isNameStart(code) ||
+    (code >= 48 && code <= 57) ||
+    code === 46 ||
+    code === 45 ||
+    code === 58
+  );
+}
+
+/**
+ * Scan attributes inside a single start tag (`s[attrStart, tagEnd)`),
+ * collecting ranges of both prefixed (`exif:GPSLatitude="..."`) and unprefixed
+ * (`GPSLatitude="..."`) location attributes. Returns false if attribute syntax
+ * is malformed.
+ */
+function scanTagLocationAttributes(
+  s: string,
+  attrStart: number,
+  tagEnd: number,
+  blanks: Array<[number, number]>,
+): boolean {
+  const attrLimit = s[tagEnd - 2] === '/' ? tagEnd - 2 : tagEnd - 1;
+  let i = attrStart;
+  while (i < attrLimit) {
+    while (i < attrLimit && /\s/.test(s[i])) i++;
+    if (i >= attrLimit) break;
+    const nameStart = i;
+    if (!isNameStart(s.charCodeAt(i))) return false;
+    i++;
+    while (i < attrLimit && isNameChar(s.charCodeAt(i))) i++;
+    const rawName = s.slice(nameStart, i);
+    const colon = rawName.indexOf(':');
+    const prefix = colon >= 0 ? rawName.slice(0, colon) : '';
+    const local = colon >= 0 ? rawName.slice(colon + 1) : rawName;
+    if (!local || local.includes(':') || !isNameStart(local.charCodeAt(0))) return false;
+
+    while (i < attrLimit && /\s/.test(s[i])) i++;
+    if (i >= attrLimit || s[i] !== '=') return false;
+    i++;
+    while (i < attrLimit && /\s/.test(s[i])) i++;
+    if (i >= attrLimit) return false;
+    const quote = s[i];
+    if (quote !== '"' && quote !== "'") return false;
+    i++;
+    const closeQuote = s.indexOf(quote, i);
+    if (closeQuote < 0 || closeQuote >= attrLimit) return false;
+    i = closeQuote + 1;
+
+    if (rawName !== 'xmlns' && prefix !== 'xmlns' && isLocationName(local)) {
+      blanks.push([nameStart, i]);
+    }
+  }
+  return true;
+}
 
 /** Index just past the `>` closing the tag whose name ends at `from`, or -1. */
 function endOfTag(s: string, from: number): number {
@@ -329,40 +437,49 @@ export function scrubXmpLocation(b: Uint8Array, start: number, end: number): boo
   const s = Buffer.from(b.buffer, b.byteOffset + start, contentEnd - start).toString('latin1');
   const blanks: Array<[number, number]> = [];
 
-  // Start tags inside an element already blanked are skipped: its range
-  // covers them, and walking each nested one to its end tag again would be
-  // quadratic in the nesting depth.
-  let blankedUntil = 0;
+  // Start tags inside an element already blanked (or inside attributes of an
+  // already-scanned start tag) are skipped: the outer range covers them, and
+  // walking each nested one again would be quadratic in nesting depth.
+  let tagScanUntil = 0;
   for (const m of s.matchAll(START_TAG)) {
     const [, prefix, local] = m;
-    if (m.index < blankedUntil) continue;
-    if (prefix === 'xmlns' || !isLocationName(local)) continue;
+    if (m.index < tagScanUntil) continue;
     const tagEnd = endOfTag(s, m.index + m[0].length);
     if (tagEnd < 0) return false;
-    if (s[tagEnd - 2] === '/') {
-      blanks.push([m.index, tagEnd]);
-      blankedUntil = tagEnd;
+    if (prefix !== 'xmlns' && isLocationName(local)) {
+      if (s[tagEnd - 2] === '/') {
+        blanks.push([m.index, tagEnd]);
+        tagScanUntil = tagEnd;
+        continue;
+      }
+      const close = endOfElement(s, prefix ? `${prefix}:${local}` : local, tagEnd);
+      if (close < 0) return false;
+      blanks.push([m.index, close]);
+      tagScanUntil = close;
       continue;
     }
-    const close = endOfElement(s, prefix ? `${prefix}:${local}` : local, tagEnd);
-    if (close < 0) return false;
-    blanks.push([m.index, close]);
-    blankedUntil = close;
-  }
-  for (const m of s.matchAll(ATTRIBUTE)) {
-    if (m[1] === 'xmlns' || !isLocationName(m[2])) continue;
-    blanks.push([m.index, m.index + m[0].length]);
+    if (!scanTagLocationAttributes(s, m.index + m[0].length, tagEnd, blanks)) return false;
+    tagScanUntil = tagEnd;
   }
 
   for (const [from, to] of blanks) b.fill(0x20, start + from, start + to);
 
-  if (!blanks.length) return true;
-  const after = Buffer.from(b.buffer, b.byteOffset + start, contentEnd - start).toString('latin1');
+  const after = blanks.length
+    ? Buffer.from(b.buffer, b.byteOffset + start, contentEnd - start).toString('latin1')
+    : s;
   for (const m of after.matchAll(QNAME)) {
     if (m[1] !== 'xmlns' && isLocationName(m[2])) return false;
   }
+  let verifyUntil = 0;
   for (const m of after.matchAll(START_TAG)) {
+    if (m.index < verifyUntil) continue;
     if (!m[1] && isLocationName(m[2])) return false;
+    const tagEnd = endOfTag(after, m.index + m[0].length);
+    if (tagEnd < 0) return false;
+    const leftover: Array<[number, number]> = [];
+    if (!scanTagLocationAttributes(after, m.index + m[0].length, tagEnd, leftover)) return false;
+    if (leftover.length > 0) return false;
+    verifyUntil = tagEnd;
   }
   return true;
 }
@@ -1132,6 +1249,241 @@ class HeifScrubber implements Scrubber {
     }
     this.edits = remaining;
     return Math.max(base, safe);
+}
+}
+
+// ── PNG ──────────────────────────────────────────────────────────────────────
+
+const PNG_SIG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] as const;
+const PNG_FREE = new Uint8Array([0x66, 0x72, 0x45, 0x65]); // "frEe" — ancillary, safe-to-copy
+const PNG_LOCATION_OR_PROFILE_KEY = /xmp|exif|iptc|gps|location|latitude|longitude|raw profile/i;
+
+function isPngHead(b: Uint8Array): boolean {
+  if (b.length < PNG_SIG.length) return false;
+  for (let i = 0; i < PNG_SIG.length; i++) {
+    if (b[i] !== PNG_SIG[i]) return false;
+  }
+  return true;
+}
+
+function scrubPngTextChunk(
+  b: Uint8Array,
+  type: string,
+  s: number,
+  e: number,
+): 'kept' | 'scrubbed' | 'zero' {
+  const nul = b.subarray(s, e).indexOf(0);
+  if (nul < 0) return 'zero';
+  const keyword = Buffer.from(b.subarray(s, s + nul)).toString('latin1');
+  const isXmp = keyword === 'XML:com.adobe.xmp';
+  const isRisky = isXmp || PNG_LOCATION_OR_PROFILE_KEY.test(keyword);
+
+  if (type === 'tEXt') {
+    if (isXmp) return scrubXmpLocation(b, s + nul + 1, e) ? 'scrubbed' : 'zero';
+    return isRisky ? 'zero' : 'kept';
+  }
+  if (type === 'zTXt') {
+    return isRisky ? 'zero' : 'kept';
+  }
+  // iTXt: keyword\0 + compressionFlag + compressionMethod + languageTag\0 + translatedKeyword\0 + text
+  let p = s + nul + 1;
+  if (p + 2 > e) return 'zero';
+  const compFlag = b[p];
+  p += 2;
+  const langNul = b.subarray(p, e).indexOf(0);
+  if (langNul < 0) return 'zero';
+  p += langNul + 1;
+  const transNul = b.subarray(p, e).indexOf(0);
+  if (transNul < 0) return 'zero';
+  p += transNul + 1;
+
+  if (isXmp) {
+    if (compFlag !== 0) return 'zero';
+    return scrubXmpLocation(b, p, e) ? 'scrubbed' : 'zero';
+  }
+  return isRisky ? 'zero' : 'kept';
+}
+
+class PngScrubber implements Scrubber {
+  private pos = 8;
+  private passRemaining = 0;
+  private oversizeZero: { dataEnd: number; crc: number } | null = null;
+
+  advance(buf: Uint8Array, base: number, eof: boolean): number {
+    const end = base + buf.length;
+    for (;;) {
+      if (this.passRemaining > 0) {
+        const avail = end - this.pos;
+        if (avail <= 0) return end;
+        const step = Math.min(this.passRemaining, avail);
+        this.pos += step;
+        this.passRemaining -= step;
+        continue;
+      }
+
+      if (this.oversizeZero) {
+        const z = this.oversizeZero;
+        if (this.pos < z.dataEnd) {
+          const avail = end - this.pos;
+          if (avail <= 0) return end;
+          const step = Math.min(z.dataEnd - this.pos, avail);
+          const rel = this.pos - base;
+          buf.fill(0, rel, rel + step);
+          z.crc = crc32Update(z.crc, buf, rel, rel + step);
+          this.pos += step;
+          if (this.pos < z.dataEnd) return end;
+        }
+        const avail = end - this.pos;
+        if (avail < 4) return eof ? end : this.pos;
+        writeU32Be(buf, this.pos - base, (z.crc ^ 0xffffffff) >>> 0);
+        this.pos += 4;
+        this.oversizeZero = null;
+        continue;
+      }
+
+      if (this.pos >= end) return end;
+      const rel = this.pos - base;
+      const avail = buf.length - rel;
+      if (avail < 8) return eof ? end : this.pos;
+
+      const len = u32be(buf, rel);
+      const type = fourcc(buf, rel + 4);
+      if (len > 0x7fffffff) {
+        this.pos = end;
+        return end;
+      }
+      const dataStart = this.pos + 8;
+      const dataEnd = dataStart + len;
+      const chunkEnd = dataEnd + 4;
+
+      if (type === 'eXIf' || type === 'tEXt' || type === 'iTXt' || type === 'zTXt') {
+        if (len > MAX_ITEM_BYTES) {
+          buf.set(PNG_FREE, rel + 4);
+          const crc = crc32Update(0xffffffff, buf, rel + 4, rel + 8);
+          this.oversizeZero = { dataEnd, crc };
+          this.pos = dataStart;
+          continue;
+        }
+        if (chunkEnd > end) {
+          if (!eof) return this.pos;
+          // Truncated metadata chunk at EOF: zero available bytes and rename chunk.
+          buf.set(PNG_FREE, rel + 4);
+          zero(buf, rel + 8, buf.length);
+          this.pos = end;
+          return end;
+        }
+        const s = dataStart - base;
+        const e = dataEnd - base;
+        let action: 'kept' | 'scrubbed' | 'zero' = 'kept';
+        if (type === 'eXIf') {
+          action = scrubTiffGps(buf, s, e) ? 'scrubbed' : 'zero';
+        } else {
+          action = scrubPngTextChunk(buf, type, s, e);
+        }
+        if (action === 'zero') {
+          buf.set(PNG_FREE, rel + 4);
+          zero(buf, s, e);
+        }
+        if (action !== 'kept') {
+          const crc = (crc32Update(0xffffffff, buf, rel + 4, e) ^ 0xffffffff) >>> 0;
+          writeU32Be(buf, e, crc);
+        }
+        this.pos = chunkEnd;
+        continue;
+      }
+
+      const step = Math.min(chunkEnd - this.pos, avail);
+      this.passRemaining = chunkEnd - this.pos - step;
+      this.pos += step;
+    }
+  }
+}
+
+// ── WebP ─────────────────────────────────────────────────────────────────────
+
+const WEBP_KEPT_CHUNKS = new Set(['VP8 ', 'VP8L', 'VP8X', 'ICCP', 'ANIM', 'ANMF', 'ALPH']);
+
+class WebpScrubber implements Scrubber {
+  private pos = 12;
+  private passRemaining = 0;
+  private zeroRemaining = 0;
+
+  advance(buf: Uint8Array, base: number, eof: boolean): number {
+    const end = base + buf.length;
+    for (;;) {
+      if (this.zeroRemaining > 0) {
+        const avail = end - this.pos;
+        if (avail <= 0) return end;
+        const step = Math.min(this.zeroRemaining, avail);
+        const rel = this.pos - base;
+        buf.fill(0, rel, rel + step);
+        this.pos += step;
+        this.zeroRemaining -= step;
+        continue;
+      }
+
+      if (this.passRemaining > 0) {
+        const avail = end - this.pos;
+        if (avail <= 0) return end;
+        const step = Math.min(this.passRemaining, avail);
+        this.pos += step;
+        this.passRemaining -= step;
+        continue;
+      }
+
+      if (this.pos >= end) return end;
+      const rel = this.pos - base;
+      const avail = buf.length - rel;
+      if (avail < 8) return eof ? end : this.pos;
+
+      const type = fourcc(buf, rel);
+      const size = u32le(buf, rel + 4);
+      const padded = size + (size & 1);
+      const dataStart = this.pos + 8;
+      const dataEnd = dataStart + size;
+      const chunkEnd = dataStart + padded;
+
+      if (WEBP_KEPT_CHUNKS.has(type)) {
+        const step = Math.min(chunkEnd - this.pos, avail);
+        this.passRemaining = chunkEnd - this.pos - step;
+        this.pos += step;
+        continue;
+      }
+
+      if (size > MAX_ITEM_BYTES) {
+        this.zeroRemaining = size;
+        this.passRemaining = size & 1;
+        this.pos = dataStart;
+        continue;
+      }
+
+      if (dataEnd > end) {
+        if (!eof) return this.pos;
+        zero(buf, rel + 8, buf.length);
+        this.pos = end;
+        return end;
+      }
+
+      const s = dataStart - base;
+      const e = dataEnd - base;
+      if (type === 'EXIF') {
+        const ok = startsWith(buf, s, 'Exif\0\0')
+          ? scrubTiffGps(buf, s + 6, e)
+          : scrubTiffGps(buf, s, e);
+        if (!ok) zero(buf, s, e);
+      } else if (type === 'XMP ') {
+        if (!scrubXmpLocation(buf, s, e)) zero(buf, s, e);
+      } else {
+        // Unknown vendor chunk: zero payload so no unlisted location record escapes.
+        zero(buf, s, e);
+      }
+
+      const padAvail = end - dataEnd;
+      const padTotal = size & 1;
+      const padStep = Math.min(padTotal, Math.max(0, padAvail));
+      this.passRemaining = padTotal - padStep;
+      this.pos = dataEnd + padStep;
+    }
   }
 }
 
@@ -1142,7 +1494,7 @@ export type LocationScrubResult =
       ok: true;
       stream: ReadableStream<Uint8Array>;
       /** 'passthrough' for formats this module does not edit. */
-      format: 'jpeg' | 'heif' | 'video' | 'passthrough';
+      format: 'jpeg' | 'heif' | 'png' | 'webp' | 'video' | 'passthrough';
     }
   | { ok: false; reason: string };
 
@@ -1236,6 +1588,43 @@ export async function scrubLocationStream(
     return videoResult();
   }
 
+  // PNG: 8-byte signature followed by a 13-byte IHDR chunk (8 + 4 + 4 + 13 + 4 = 33 bytes).
+  if (isPngHead(b)) {
+    await fill(33);
+    b = pending.view();
+    if (b.length < 33 || u32be(b, 8) !== 13 || fourcc(b, 12) !== 'IHDR') {
+      return refuse('PNG head could not be parsed');
+    }
+    return {
+      ok: true,
+      format: 'png',
+      stream: scrubbedStream(reader, pending, new PngScrubber(), eof),
+    };
+  }
+
+  // WebP: RIFF <size> WEBP followed by VP8 / VP8L / VP8X first chunk header.
+  if (b.length >= 4 && fourcc(b, 0) === 'RIFF') {
+    await fill(12);
+    b = pending.view();
+    if (b.length >= 12 && fourcc(b, 8) === 'WEBP') {
+      await fill(20);
+      b = pending.view();
+      if (b.length < 20) return refuse('WebP head could not be parsed');
+      const riffSize = u32le(b, 4);
+      const firstType = fourcc(b, 12);
+      const firstSize = u32le(b, 16);
+      const validFirst = firstType === 'VP8 ' || firstType === 'VP8L' || firstType === 'VP8X';
+      if (riffSize < 12 || !validFirst || 12 + 8 + firstSize > 8 + riffSize) {
+        return refuse('WebP head could not be parsed');
+      }
+      return {
+        ok: true,
+        format: 'webp',
+        stream: scrubbedStream(reader, pending, new WebpScrubber(), eof),
+      };
+    }
+  }
+
   // Not a format we edit: send it as it is.
   return {
     ok: true,
@@ -1265,8 +1654,10 @@ const SCRUBBABLE_MIME = new Set([
   'image/heic',
   'image/heif',
   'image/avif',
+  'image/png',
+  'image/webp',
 ]);
-const SCRUBBABLE_EXT = /\.(jpe?g|jpe|jfif|heic|heif|hif|avif)$/i;
+const SCRUBBABLE_EXT = /\.(jpe?g|jpe|jfif|heic|heif|hif|avif|png|webp)$/i;
 /** MP4 and QuickTime, which lib/mp4Location.ts cleans (#829). */
 const SCRUBBABLE_VIDEO_MIME = new Set([
   'video/mp4',

@@ -364,9 +364,8 @@ describe('HEIF / AVIF', () => {
 });
 
 describe('other formats', () => {
-  it('passes PNG, TIFF/DNG and unknown bytes through unchanged', async () => {
+  it('passes TIFF/DNG and unknown bytes through unchanged', async () => {
     const samples = [
-      cat(bytes(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a), ascii('IHDR...GPS')),
       cameraTiff(true),
       // ISOBMFF that is neither HEIF nor video, e.g. JPEG XL.
       cat(be32(20), ascii('ftypjxl '), be32(0), ascii('jxl '), ascii('jxlc....')),
@@ -403,7 +402,8 @@ describe('isLocationScrubbable', () => {
     expect(isLocationScrubbable({ type: 'IMAGE', originalMimeType: 'image/x-adobe-dng' })).toBe(
       false,
     );
-    expect(isLocationScrubbable({ type: 'IMAGE', originalMimeType: 'image/png' })).toBe(false);
+    expect(isLocationScrubbable({ type: 'IMAGE', originalMimeType: 'image/png' })).toBe(true);
+    expect(isLocationScrubbable({ type: 'IMAGE', originalMimeType: 'image/webp' })).toBe(true);
     // MP4 and QuickTime are cleaned since #829; other containers are not.
     expect(isLocationScrubbable({ type: 'VIDEO', originalMimeType: 'video/mp4' })).toBe(true);
     expect(isLocationScrubbable({ type: 'VIDEO', originalMimeType: 'video/quicktime' })).toBe(true);
