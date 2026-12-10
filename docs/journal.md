@@ -27,6 +27,9 @@ standalone section with its own index, cover images, reading times, and drafts.
   <img src="assets/workflow-journal-studio.png" width="100%" alt="Journal workflow: Markdown files and 8 templates, split-screen Journal Studio block editor, and published essay with featured lead card, reading progress, and OG previews" />
 </p>
 
+> [!TIP]
+> **Looking for the fastest way to build a story?** Check the **[Journal Workflow Guide](journal-guide.md)** to compare all five authoring paths — from 1-click Lighttable Auto-Compose and Filmstrip drag-and-drop to live `layout: smart` albums, templates, and plain Markdown.
+
 ## Journal Entries
 
 Each entry is one Markdown file in `content/journal/`. The filename is the URL
@@ -221,13 +224,13 @@ layout: grid
 caption: Twelve from Seoul
 ```
 
-| Line           | Meaning                                                                         |
-| -------------- | ------------------------------------------------------------------------------- |
-| `::album <id>` | The Immich album id — the Studio's album picker fills it in.                    |
-| `count: N`     | How many photos. Default: the whole album.                                      |
-| `skip: N`      | Offset, so two blocks can split one album. Default 0.                           |
-| `layout: …`    | `grid` (rows of three, default), `pairs` (rows of two) or `wide` (one per row). |
-| `caption: …`   | One caption under the set.                                                      |
+| Line           | Meaning                                                                                                                               |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `::album <id>` | The Immich album id — the Studio's album picker fills it in.                                                                          |
+| `count: N`     | How many photos. Default: the whole album.                                                                                            |
+| `skip: N`      | Offset, so two blocks can split one album. Default 0.                                                                                 |
+| `layout: …`    | `grid` (rows of three, default), `pairs` (rows of two), `wide` (one per row), or `smart` (editorial rhythm from photo aspect ratios). |
+| `caption: …`   | One caption under the set.                                                                                                            |
 
 The block is expanded into ordinary photo blocks when the page renders, so
 the lightbox and everything else work as for hand-picked photos. Photos come
