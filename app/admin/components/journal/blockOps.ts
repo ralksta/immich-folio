@@ -185,3 +185,110 @@ export function moveBlock(
   next.splice(target, 0, moved);
   return next;
 }
+
+function mergeCaption(a?: string, b?: string): string {
+  return [a?.trim(), b?.trim()].filter(Boolean).join(' · ');
+}
+
+function snapAssetIntoTarget(
+  target: JournalBlock,
+  assetId: string,
+  extraCaption?: string,
+): JournalBlock | null {
+  if (!assetId) return null;
+  if (target.type === 'photo') {
+    if (!target.assetId) {
+      return {
+        ...target,
+        assetId,
+        caption: mergeCaption(target.caption, extraCaption),
+      };
+    }
+    if (target.assetId === assetId) return null;
+    return {
+      type: 'photo-pair',
+      assetIds: [target.assetId, assetId],
+      caption: mergeCaption(target.caption, extraCaption),
+    };
+  }
+  if (target.type === 'photo-pair') {
+    const emptyIdx = target.assetIds.findIndex((id) => !id);
+    if (emptyIdx !== -1) {
+      const pair: [string, string] = [target.assetIds[0], target.assetIds[1]];
+      pair[emptyIdx] = assetId;
+      return {
+        ...target,
+        assetIds: pair,
+        caption: mergeCaption(target.caption, extraCaption),
+      };
+    }
+    if (target.assetIds.includes(assetId)) return null;
+    return {
+      type: 'photo-grid',
+      assetIds: [target.assetIds[0], target.assetIds[1], assetId],
+      caption: mergeCaption(target.caption, extraCaption),
+    };
+  }
+  if (target.type === 'photo-grid') {
+    const emptyIdx = target.assetIds.findIndex((id) => !id);
+    if (emptyIdx !== -1) {
+      const nextIds = [...target.assetIds];
+      nextIds[emptyIdx] = assetId;
+      return {
+        ...target,
+        assetIds: nextIds,
+        caption: mergeCaption(target.caption, extraCaption),
+      };
+    }
+    if (target.assetIds.includes(assetId)) return null;
+    return {
+      ...target,
+      assetIds: [...target.assetIds, assetId],
+      caption: mergeCaption(target.caption, extraCaption),
+    };
+  }
+  return null;
+}
+
+/**
+ * Magnetically drop an Immich asset onto an existing photo/pair/grid block:
+ * - empty slot -> fills the slot
+ * - single `photo` -> promotes to `photo-pair`
+ * - `photo-pair` -> promotes to `photo-grid`
+ * - `photo-grid` -> appends to the grid
+ * Returns null if the target block is not a photo container or already holds the asset.
+ */
+export function dropAssetOntoBlock(
+  blocks: readonly JournalBlock[],
+  targetIndex: number,
+  assetId: string,
+): JournalBlock[] | null {
+  const target = blocks[targetIndex];
+  if (!target) return null;
+  const snapped = snapAssetIntoTarget(target, assetId);
+  if (!snapped) return null;
+  const next = [...blocks];
+  next[targetIndex] = snapped;
+  return next;
+}
+
+/**
+ * Magnetically snap an existing single `photo` block onto another
+ * photo/pair/grid block, removing the dragged source block cleanly.
+ */
+export function mergePhotoBlockIntoTarget(
+  blocks: readonly JournalBlock[],
+  sourceIndex: number,
+  targetIndex: number,
+): { blocks: JournalBlock[]; removedIndex: number } | null {
+  if (sourceIndex === targetIndex) return null;
+  const source = blocks[sourceIndex];
+  const target = blocks[targetIndex];
+  if (!source || !target || source.type !== 'photo' || !source.assetId) return null;
+  const snapped = snapAssetIntoTarget(target, source.assetId, source.caption);
+  if (!snapped) return null;
+  const next = [...blocks];
+  next[targetIndex] = snapped;
+  next.splice(sourceIndex, 1);
+  return { blocks: next, removedIndex: sourceIndex };
+}

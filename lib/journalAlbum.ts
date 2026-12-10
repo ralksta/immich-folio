@@ -6,10 +6,67 @@
  */
 
 import type { AlbumBlockLayout, JournalBlock } from './journal';
+import { composePhotoRhythm, type AdminAssetMeta } from './journalAutoCompose';
 
 export interface AlbumAssetRef {
   id: string;
   type: string;
+  originalFileName?: string;
+  fileCreatedAt?: string;
+  isFavorite?: boolean;
+  aspectRatio?: number;
+  width?: number | null;
+  height?: number | null;
+  isEdited?: boolean | null;
+  localDateTime?: string;
+  city?: string;
+  country?: string;
+  camera?: string;
+  exifInfo?: {
+    exifImageWidth?: number | null;
+    exifImageHeight?: number | null;
+    orientation?: string | null;
+    dateTimeOriginal?: string | null;
+    city?: string | null;
+    country?: string | null;
+    model?: string | null;
+  };
+}
+
+const ROTATED_ORIENTATIONS = new Set([5, 6, 7, 8]);
+
+function resolveRefAspectRatio(asset: AlbumAssetRef): number | undefined {
+  if (typeof asset.aspectRatio === 'number' && Number.isFinite(asset.aspectRatio)) {
+    return asset.aspectRatio;
+  }
+  if (asset.isEdited === true) {
+    return asset.width && asset.height && asset.width > 0 && asset.height > 0
+      ? asset.width / asset.height
+      : undefined;
+  }
+  const w = asset.exifInfo?.exifImageWidth ?? asset.width;
+  const h = asset.exifInfo?.exifImageHeight ?? asset.height;
+  if (!w || !h || h <= 0) return undefined;
+  const orientation = Number(asset.exifInfo?.orientation);
+  return ROTATED_ORIENTATIONS.has(orientation) ? h / w : w / h;
+}
+
+function toMeta(asset: AlbumAssetRef): AdminAssetMeta {
+  const city = asset.city ?? asset.exifInfo?.city ?? undefined;
+  const country = asset.country ?? asset.exifInfo?.country ?? undefined;
+  const camera = (asset.camera ?? asset.exifInfo?.model ?? '').trim() || undefined;
+  return {
+    id: asset.id,
+    type: asset.type,
+    originalFileName: asset.originalFileName ?? '',
+    fileCreatedAt: asset.fileCreatedAt ?? '',
+    isFavorite: asset.isFavorite ?? false,
+    aspectRatio: resolveRefAspectRatio(asset),
+    captureTime: asset.localDateTime || asset.exifInfo?.dateTimeOriginal || asset.fileCreatedAt,
+    ...(city ? { city } : {}),
+    ...(country ? { country } : {}),
+    ...(camera ? { camera } : {}),
+  };
 }
 
 /**
@@ -33,7 +90,23 @@ export function orderAlbumAssets<T extends { id: string }>(
   return [...pinned, ...rest];
 }
 
-function photoBlocks(ids: string[], layout: AlbumBlockLayout, caption?: string): JournalBlock[] {
+function photoBlocks(
+  slice: readonly AlbumAssetRef[],
+  layout: AlbumBlockLayout,
+  caption?: string,
+): JournalBlock[] {
+  const ids = slice.map((a) => a.id);
+  if (layout === 'smart') {
+    const rhythmBlocks = composePhotoRhythm(slice.map(toMeta), 'editorial');
+    if (caption && rhythmBlocks.length > 0) {
+      const lastIdx = rhythmBlocks.length - 1;
+      const last = rhythmBlocks[lastIdx];
+      if (last.type === 'photo' || last.type === 'photo-pair' || last.type === 'photo-grid') {
+        rhythmBlocks[lastIdx] = { ...last, caption };
+      }
+    }
+    return rhythmBlocks;
+  }
   if (layout === 'wide') {
     return ids.map((assetId, i) => ({
       type: 'photo',
@@ -95,13 +168,23 @@ export function expandAlbumBlocks(
       manualOrders?.[block.albumId],
     );
     const skip = block.skip ?? 0;
-    const ids = ordered
-      .slice(skip, block.count !== undefined ? skip + block.count : undefined)
-      .map((a) => a.id);
-    if (ids.length === 0) return [];
+    const selected = ordered.slice(
+      skip,
+      block.count !== undefined ? skip + block.count : undefined,
+    );
+    if (selected.length === 0) return [];
 
-    albumAssetIds.push(...ids);
-    return photoBlocks(ids, block.layout, block.caption);
+    const expanded = photoBlocks(selected, block.layout, block.caption);
+    for (const exp of expanded) {
+      if (exp.type === 'photo' && exp.assetId) albumAssetIds.push(exp.assetId);
+      else if (exp.type === 'photo-pair') {
+        if (exp.assetIds[0]) albumAssetIds.push(exp.assetIds[0]);
+        if (exp.assetIds[1]) albumAssetIds.push(exp.assetIds[1]);
+      } else if (exp.type === 'photo-grid') {
+        albumAssetIds.push(...exp.assetIds.filter(Boolean));
+      }
+    }
+    return expanded;
   });
   return { blocks: out, albumAssetIds: Array.from(new Set(albumAssetIds)) };
 }

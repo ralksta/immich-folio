@@ -44,6 +44,14 @@ describe('album block syntax', () => {
     expect(serializeJournalMarkdown(parsed)).toBe(md);
     expect(serializeJournalMarkdown(parseJournalMarkdown('::album'))).toBe('::album');
     expect(collectAssetIds(parsed.blocks)).toEqual([]);
+
+    const smartMd = ['::album abc-123', 'layout: smart'].join('\n');
+    expect(parseJournalMarkdown(smartMd).blocks[0]).toEqual({
+      type: 'album',
+      albumId: 'abc-123',
+      layout: 'smart',
+    });
+    expect(serializeJournalMarkdown(parseJournalMarkdown(smartMd))).toBe(smartMd);
   });
 });
 
@@ -129,6 +137,28 @@ describe('expandAlbumBlocks', () => {
     const mixed = [...assets(2), { id: 'x', type: 'OTHER' }, { id: 'v', type: 'VIDEO' }];
     const { blocks } = expandAlbumBlocks([albumBlock()], () => mixed);
     expect(blocks).toEqual([{ type: 'photo-grid', assetIds: ['p1', 'p2', 'v'] }]);
+  });
+
+  it('lays out smart rhythm with pairs/wides from aspect ratios and attaches caption last', () => {
+    const smartAssets = [
+      {
+        id: 'p1',
+        type: 'IMAGE',
+        isFavorite: true,
+        exifInfo: { exifImageWidth: 4000, exifImageHeight: 3000 },
+      },
+      { id: 'p2', type: 'IMAGE', exifInfo: { exifImageWidth: 3000, exifImageHeight: 4000 } },
+      { id: 'p3', type: 'IMAGE', exifInfo: { exifImageWidth: 3000, exifImageHeight: 4000 } },
+      { id: 'p4', type: 'IMAGE', exifInfo: { exifImageWidth: 4000, exifImageHeight: 2500 } },
+    ];
+    const { blocks, albumAssetIds } = expandAlbumBlocks(
+      [albumBlock({ layout: 'smart', caption: 'Dynamic set' })],
+      () => smartAssets,
+    );
+    expect(albumAssetIds).toEqual(['p1', 'p2', 'p3', 'p4']);
+    expect(blocks.some((b) => b.type === 'photo-pair')).toBe(true);
+    const last = blocks[blocks.length - 1];
+    expect('caption' in last ? last.caption : undefined).toBe('Dynamic set');
   });
 
   it('orderAlbumAssets pins first occurrences only', () => {

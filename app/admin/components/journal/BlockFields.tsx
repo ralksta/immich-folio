@@ -663,13 +663,14 @@ export function BlockFields({
                 onChange={(e) =>
                   onChange({
                     ...block,
-                    layout: e.target.value as 'grid' | 'pairs' | 'wide',
+                    layout: e.target.value as 'grid' | 'pairs' | 'wide' | 'smart',
                   })
                 }
               >
                 <option value="grid">{t.albumLayoutGrid}</option>
                 <option value="pairs">{t.albumLayoutPairs}</option>
                 <option value="wide">{t.albumLayoutWide}</option>
+                <option value="smart">{t.albumLayoutSmart}</option>
               </select>
             </label>
           </div>

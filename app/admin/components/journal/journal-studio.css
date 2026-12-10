@@ -1480,3 +1480,237 @@
   font-size: 0.82rem;
   opacity: 0.8;
 }
+
+/* ── Wave 3: Filmstrip Side Panel & Magnetic Snap DnD ────────────────────── */
+
+.journal-filmstrip-pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--admin-bg, #0d0d0d);
+  border-left: 1px solid var(--admin-border, #222);
+}
+
+.journal-filmstrip-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--admin-border, #222);
+  background: var(--admin-bg-raised, #141414);
+}
+
+.journal-filmstrip-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.journal-filmstrip-album-select select {
+  width: 100%;
+  font-size: 0.8rem;
+}
+
+.journal-filmstrip-search {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--admin-text-muted, #888);
+}
+
+.journal-filmstrip-search .asset-picker-search-input {
+  min-width: 0;
+  font-size: 0.8rem;
+  padding: 0.35rem 0.55rem;
+}
+
+.journal-filmstrip-notice {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--admin-warning, #f59e0b);
+}
+
+.journal-filmstrip-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  opacity: 0.65;
+  line-height: 1.35;
+}
+
+.journal-filmstrip-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.75rem;
+}
+
+.journal-filmstrip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 0.45rem;
+}
+
+.journal-filmstrip-tile {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--admin-bg-input, #1a1a1a);
+  cursor: grab;
+  transition:
+    transform 0.12s ease,
+    border-color 0.12s ease,
+    opacity 0.12s ease;
+}
+
+.journal-filmstrip-tile:hover {
+  border-color: var(--admin-accent, #6366f1);
+  transform: translateY(-1px);
+}
+
+.journal-filmstrip-tile.is-used {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+
+.journal-filmstrip-tile.is-dragging {
+  opacity: 0.4;
+  cursor: grabbing;
+}
+
+.journal-filmstrip-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+.journal-filmstrip-badge {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(13, 13, 13, 0.8);
+  color: #fff;
+  pointer-events: none;
+}
+
+.journal-filmstrip-fav {
+  top: 4px;
+  left: 4px;
+  color: #facc15;
+}
+
+.journal-filmstrip-used {
+  top: 4px;
+  right: 4px;
+  background: #16a34a;
+}
+
+.journal-filmstrip-more {
+  display: flex;
+  justify-content: center;
+  padding: 0.85rem 0 0.25rem;
+}
+
+.journal-insert-slot.is-drop-over .journal-insert-line::before {
+  background: var(--admin-accent, #6366f1);
+  height: 3px;
+  opacity: 1;
+}
+
+.journal-insert-drop-pill {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--admin-accent, #6366f1);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.journal-snap-wrap {
+  position: relative;
+  border-radius: 10px;
+  transition: box-shadow 0.12s ease;
+}
+
+.journal-snap-wrap.is-snap-over {
+  box-shadow: 0 0 0 2px var(--admin-accent, #6366f1);
+}
+
+.journal-snap-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: rgba(99, 102, 241, 0.18);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+
+.journal-snap-overlay span {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: var(--admin-accent, #6366f1);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.journal-snap-strip {
+  margin: 0.25rem 0 0;
+  padding: 0.4rem 0.75rem;
+  border: 1.5px dashed rgba(99, 102, 241, 0.55);
+  border-radius: 8px;
+  text-align: center;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--admin-accent, #818cf8);
+  background: rgba(99, 102, 241, 0.08);
+}
+
+.journal-snap-strip.is-snap-over {
+  background: rgba(99, 102, 241, 0.22);
+  border-style: solid;
+  color: #fff;
+}
+
+.journal-drag-overlay-thumb {
+  width: 78px;
+  height: 78px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 2px solid var(--admin-accent, #6366f1);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+.journal-drag-overlay-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.journal-drag-overlay-block {
+  padding: 0.35rem 0.65rem;
+  border-radius: 8px;
+  background: var(--admin-bg-raised, #1a1a1a);
+  border: 1px solid var(--admin-accent, #6366f1);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}

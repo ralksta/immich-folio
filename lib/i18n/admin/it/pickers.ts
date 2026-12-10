@@ -60,6 +60,11 @@ export const pickers: AdminDictionary['pickers'] = {
     uuidPlaceholder: 'Oppure incolla direttamente l’UUID dell’asset...',
     uuidLabel: 'UUID dell’asset',
     invalidUuid: 'Formato UUID non valido',
+    smartSearchToggle: 'Intelligente',
+    smartSearchHint: 'Cerca per contenuto visivo con Immich CLIP (es. «tramonto sul mare»)',
+    smartSearchPlaceholder: 'Descrivi una scena (es. «tramonto in spiaggia», «cane sulla neve»)…',
+    smartSearchFallback:
+      'La ricerca intelligente non è disponibile — mostrati risultati per nome e descrizione.',
   },
 
   /** The editor for `sort: manual`: pinned photos first, the rest in Immich order. */

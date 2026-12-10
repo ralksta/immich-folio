@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { canSelectMore, matchesQuery, toggleSelection } from '@/lib/admin/assetSelection';
-import { IconCheck, IconFolder, IconImage, IconSearch, IconStar } from './Icons';
+import { IconCheck, IconFolder, IconImage, IconSearch, IconSparkles, IconStar } from './Icons';
 import { useScrollLock } from './useScrollLock';
 import AlbumPicker from './AlbumPicker';
 import { useAdminDictionary } from './AdminI18n';
@@ -106,6 +106,8 @@ export default function AssetPicker({
   const [hasMore, setHasMore] = useState(false);
   const [queryInput, setQueryInput] = useState('');
   const [query, setQuery] = useState('');
+  const [searchMode, setSearchMode] = useState<'text' | 'smart'>('text');
+  const [smartFallback, setSmartFallback] = useState(false);
   const [selected, setSelected] = useState<string[]>(initialSelectedAssetIds);
   const [uuidInput, setUuidInput] = useState('');
   const [uuidError, setUuidError] = useState('');
@@ -164,10 +166,17 @@ export default function AssetPicker({
           page: pageNum.toString(),
           favorites: tab === 'favorites' ? 'true' : 'false',
         });
-        if (serverQuery) params.set('q', serverQuery);
+        if (serverQuery) {
+          params.set('q', serverQuery);
+          if (searchMode === 'smart') params.set('mode', 'smart');
+        }
         url = `/api/admin/assets?${params}`;
       }
-      const r = await adminGet<{ assets: AssetInfo[]; nextPage: unknown }>(url, dict.shell);
+      const r = await adminGet<{
+        assets: AssetInfo[];
+        nextPage: unknown;
+        smartFallback?: boolean;
+      }>(url, dict.shell);
       if (!current()) return;
       if (r.error !== null) {
         setLoadError(r.error);
@@ -180,13 +189,14 @@ export default function AssetPicker({
           const seen = new Set(prev.map((a) => a.id));
           return [...prev, ...incoming.filter((a) => !seen.has(a.id))];
         });
+        setSmartFallback(Boolean(data.smartFallback));
         setHasMore(data.nextPage !== null);
         setPage(pageNum);
       }
       setLoading(false);
       setLoadingMore(false);
     },
-    [tab, activeAlbumId, serverQuery, dict.shell],
+    [tab, activeAlbumId, serverQuery, searchMode, dict.shell],
   );
 
   useEffect(() => {
@@ -348,11 +358,34 @@ export default function AssetPicker({
               }
             }}
             maxLength={100}
-            placeholder={tab === 'album' ? t.filterAlbumPlaceholder : t.searchPlaceholder}
+            placeholder={
+              tab === 'album'
+                ? t.filterAlbumPlaceholder
+                : searchMode === 'smart'
+                  ? t.smartSearchPlaceholder
+                  : t.searchPlaceholder
+            }
             aria-label={t.searchLabel}
             className="asset-picker-search-input"
           />
+          {tab !== 'album' && (
+            <button
+              type="button"
+              className={`admin-btn admin-btn-xs ${searchMode === 'smart' ? 'admin-btn-primary' : ''}`}
+              aria-pressed={searchMode === 'smart'}
+              title={t.smartSearchHint}
+              onClick={() => setSearchMode((m) => (m === 'smart' ? 'text' : 'smart'))}
+            >
+              <IconSparkles size={12} />
+              {t.smartSearchToggle}
+            </button>
+          )}
         </div>
+        {tab !== 'album' && searchMode === 'smart' && smartFallback && serverQuery && (
+          <p className="empty-hint" style={{ padding: '0.25rem 1rem 0', margin: 0 }}>
+            {t.smartSearchFallback}
+          </p>
+        )}
 
         {/* Asset Grid */}
         <div

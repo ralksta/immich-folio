@@ -102,4 +102,64 @@ describe('GET /api/admin/assets — search (#602)', () => {
     const { status } = await get('q=x');
     expect(status).toBe(502);
   });
+
+  it('calls POST /search/smart when mode=smart is requested', async () => {
+    respond({ items: [item('clip-1')], nextPage: null });
+    const { status, body } = await get('page=1&favorites=true&q=sunset%20beach&mode=smart');
+    expect(status).toBe(200);
+    expect(body).toEqual({ assets: [item('clip-1')], nextPage: null });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('http://immich.test/api/search/smart');
+    expect(bodies()[0]).toEqual({
+      query: 'sunset beach',
+      type: 'IMAGE',
+      size: 50,
+      page: 1,
+      isFavorite: true,
+    });
+  });
+
+  it('falls back to /search/metadata with smartFallback: true when /search/smart fails', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response('CLIP unavailable', { status: 503 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ assets: { items: [item('fn')], nextPage: null } }), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ assets: { items: [item('desc')], nextPage: null } }), {
+          status: 200,
+        }),
+      );
+
+    const { status, body } = await get('page=1&q=harbour&mode=smart');
+    expect(status).toBe(200);
+    expect(fetchMock.mock.calls[0][0]).toBe('http://immich.test/api/search/smart');
+    expect(fetchMock.mock.calls[1][0]).toBe('http://immich.test/api/search/metadata');
+    expect(fetchMock.mock.calls[2][0]).toBe('http://immich.test/api/search/metadata');
+    expect(body).toEqual({
+      assets: [item('fn'), item('desc')],
+      nextPage: null,
+      smartFallback: true,
+    });
+  });
+
+  it('falls back to /search/metadata when /search/smart throws a network error', async () => {
+    fetchMock
+      .mockRejectedValueOnce(new Error('network error'))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ assets: { items: [item('a')], nextPage: null } }), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ assets: { items: [], nextPage: null } }), { status: 200 }),
+      );
+
+    const { status, body } = await get('page=1&q=harbour&mode=smart');
+    expect(status).toBe(200);
+    expect(body.smartFallback).toBe(true);
+    expect(body.assets.map((a: Item) => a.id)).toEqual(['a']);
+  });
 });

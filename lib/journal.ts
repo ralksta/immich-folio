@@ -39,7 +39,7 @@ export type JournalBlock =
       caption?: string;
     };
 
-export type AlbumBlockLayout = 'grid' | 'pairs' | 'wide';
+export type AlbumBlockLayout = 'grid' | 'pairs' | 'wide' | 'smart';
 
 /**
  * What an author puts on a journal map, in the order the line is drawn.
@@ -630,7 +630,10 @@ export function parseJournalMarkdown(rawContent: string): ParsedJournal {
         const value = raw.slice(colon + 1).trim();
         if (key === 'count' && /^\d+$/.test(value)) count = Number(value);
         else if (key === 'skip' && /^\d+$/.test(value)) skip = Number(value);
-        else if (key === 'layout' && (value === 'grid' || value === 'pairs' || value === 'wide'))
+        else if (
+          key === 'layout' &&
+          (value === 'grid' || value === 'pairs' || value === 'wide' || value === 'smart')
+        )
           layout = value;
         else if (key === 'caption' && value) caption = renderInlineMarkdown(value);
       }

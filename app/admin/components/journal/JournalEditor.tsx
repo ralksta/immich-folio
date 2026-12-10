@@ -15,7 +15,28 @@ import {
   type RhythmStyle,
 } from '@/lib/journalAutoCompose';
 import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  pointerWithin,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type CollisionDetection,
+  type DragEndEvent,
+  type DragStartEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  arrayMove,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import {
   IconFileText,
+  IconFilm,
   IconSparkles,
   IconQuote,
   IconCamera,
@@ -35,8 +56,7 @@ import {
 } from '../Icons';
 import AssetPicker from '../AssetPicker';
 import AlbumPicker from '../AlbumPicker';
-import { SortableBlockList, SortableBlockCard } from '../SortableBlocks';
-import { arrayMove } from '@dnd-kit/sortable';
+import { SortableBlockCard } from '../SortableBlocks';
 import type { AlbumAssetRef } from '@/lib/journalAlbum';
 import { BlockBadge } from '../BlockBadge';
 import { useUnsavedGuard } from '../useUnsavedGuard';
@@ -51,6 +71,7 @@ import { BlockFields, type AssetPickTarget } from './BlockFields';
 import { StorySettingsModal } from './StorySettingsModal';
 import { PageSettingsPanel } from './PageSettingsPanel';
 import { JournalPreview } from './JournalPreview';
+import { FilmstripPanel } from './FilmstripPanel';
 import {
   SlashCommandMenu,
   buildSlashCommands,
@@ -61,7 +82,9 @@ import {
   createBlock,
   createPhotoBlocks,
   createUnifiedPhotoBlock,
+  dropAssetOntoBlock,
   insertBlocksAt,
+  mergePhotoBlockIntoTarget,
   moveBlock,
   pairWithNextPhoto,
   splitPhotoPair,
@@ -97,6 +120,77 @@ interface JournalEditorProps {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+type ActiveDragState =
+  | { id: string; kind: 'filmstrip'; assetId: string }
+  | { id: string; kind: 'block'; blockIndex: number; blockType: JournalBlock['type'] };
+
+function InsertSlotDroppable({
+  at,
+  canDrop,
+  dropLabel,
+  isOpen,
+  children,
+}: {
+  at: number;
+  canDrop: boolean;
+  dropLabel: string;
+  isOpen: boolean;
+  children: React.ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `slot:${at}`,
+    disabled: !canDrop,
+    data: { kind: 'insert-slot', index: at },
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`journal-insert-slot${isOpen ? ' is-open' : ''}${canDrop && isOver ? ' is-drop-over' : ''}`}
+    >
+      {children}
+      {canDrop && isOver && <span className="journal-insert-drop-pill">{dropLabel}</span>}
+    </div>
+  );
+}
+
+function PhotoSnapTarget({
+  blockId,
+  mode,
+  snapLabel,
+  children,
+}: {
+  blockId: string;
+  mode: 'off' | 'card' | 'strip';
+  snapLabel: string;
+  children: React.ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `snap:${blockId}`,
+    disabled: mode === 'off',
+    data: { kind: 'photo-snap', blockId },
+  });
+
+  return (
+    <div
+      ref={mode === 'card' ? setNodeRef : undefined}
+      className={`journal-snap-wrap${mode === 'card' && isOver ? ' is-snap-over' : ''}`}
+    >
+      {children}
+      {mode === 'card' && isOver && (
+        <div className="journal-snap-overlay" aria-hidden="true">
+          <span>{snapLabel}</span>
+        </div>
+      )}
+      {mode === 'strip' && (
+        <div ref={setNodeRef} className={`journal-snap-strip${isOver ? ' is-snap-over' : ''}`}>
+          {snapLabel}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function JournalEditor({
   slug,
   mapEnabled,
@@ -114,7 +208,8 @@ export function JournalEditor({
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [editorMode, setEditorMode] = useState<'blocks' | 'markdown'>('blocks');
-  const [sidePanel, setSidePanel] = useState<'focus' | 'preview'>('focus');
+  const [sidePanel, setSidePanel] = useState<'focus' | 'filmstrip' | 'preview'>('focus');
+  const [activeDrag, setActiveDrag] = useState<ActiveDragState | null>(null);
 
   // Draggable divider between authoring pane and preview.
   const {
@@ -482,7 +577,7 @@ export function JournalEditor({
     null,
   );
 
-  // Keyboard shortcuts: Cmd/Ctrl+S (Save), Cmd/Ctrl+Z / Shift+Z / Ctrl+Y (Undo/Redo), Cmd/Ctrl+Shift+P (Preview)
+  // Keyboard shortcuts: Cmd/Ctrl+S (Save), Cmd/Ctrl+Z / Shift+Z / Ctrl+Y (Undo/Redo), Cmd/Ctrl+Shift+P (Preview), Cmd/Ctrl+Shift+F (Filmstrip)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
@@ -495,6 +590,11 @@ export function JournalEditor({
       if (key === 'p' && e.shiftKey) {
         e.preventDefault();
         setSidePanel((prev) => (prev === 'preview' ? 'focus' : 'preview'));
+        return;
+      }
+      if (key === 'f' && e.shiftKey) {
+        e.preventDefault();
+        setSidePanel((prev) => (prev === 'filmstrip' ? 'focus' : 'filmstrip'));
         return;
       }
       if (editorMode === 'blocks' && !showMetaModal && !assetPickerTarget && !albumPickerTarget) {
@@ -522,7 +622,7 @@ export function JournalEditor({
       const albumId = block.albumId;
       albumRequested.current.add(albumId);
       adminGet<{ assets: AlbumAssetRef[] }>(
-        `/api/admin/albums/${albumId}/assets?types=all`,
+        `/api/admin/albums/${albumId}/assets?types=all&meta=1`,
         dict.shell,
       ).then((r) => {
         if (r.error !== null) {
@@ -537,23 +637,27 @@ export function JournalEditor({
     }
   }, [parsed.blocks, dict.shell]);
 
+  const ensureAlbums = async (): Promise<Parameters<typeof AlbumPicker>[0]['albums'] | null> => {
+    if (albumList !== null) return albumList;
+    const r = await adminGet<{ albums?: NonNullable<typeof albumList> }>(
+      '/api/admin/albums',
+      dict.shell,
+    );
+    if (r.error !== null) {
+      notify('error', t.albumListFailed(r.error));
+      return null;
+    }
+    const list = r.data.albums ?? [];
+    setAlbumList(list);
+    return list;
+  };
+
   // A failed load opens no picker: an empty list would read as "no albums in
   // Immich". The next click tries again.
   const openAlbumPicker = (onSelect: (albumId: string) => void) => {
-    if (albumList !== null) {
-      setAlbumPickerTarget(() => onSelect);
-      return;
-    }
-    adminGet<{ albums?: NonNullable<typeof albumList> }>('/api/admin/albums', dict.shell).then(
-      (r) => {
-        if (r.error !== null) {
-          notify('error', t.albumListFailed(r.error));
-          return;
-        }
-        setAlbumList(r.data.albums ?? []);
-        setAlbumPickerTarget(() => onSelect);
-      },
-    );
+    void ensureAlbums().then((list) => {
+      if (list !== null) setAlbumPickerTarget(() => onSelect);
+    });
   };
 
   // Block manipulation
@@ -658,6 +762,116 @@ export function JournalEditor({
     });
   };
 
+  const handleInsertAssetFromFilmstrip = (assetId: string) => {
+    const lastIdx = parsed.blocks.length - 1;
+    const last = parsed.blocks[lastIdx];
+    if (last?.type === 'photo' && !last.assetId) {
+      handleUpdateBlock(lastIdx, { ...last, assetId });
+      return;
+    }
+    insertBlocksAtIndex(parsed.blocks.length, [
+      { type: 'photo', assetId, caption: '', layout: 'contained' },
+    ]);
+  };
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const collisionDetection: CollisionDetection = (args) => {
+    const activeId = String(args.active.id);
+    if (activeId.startsWith('filmstrip:')) {
+      const filmstripTargets = args.droppableContainers.filter((c) => {
+        const id = String(c.id);
+        return id.startsWith('slot:') || id.startsWith('snap:');
+      });
+      const hit = pointerWithin({ ...args, droppableContainers: filmstripTargets });
+      if (hit.length > 0) return hit;
+      const slotTargets = args.droppableContainers.filter((c) => String(c.id).startsWith('slot:'));
+      return closestCenter({ ...args, droppableContainers: slotTargets });
+    }
+
+    const activeIdx = blockIds.indexOf(activeId);
+    const activeBlock = activeIdx !== -1 ? parsed.blocks[activeIdx] : undefined;
+    if (activeBlock?.type === 'photo' && activeBlock.assetId) {
+      const snapTargets = args.droppableContainers.filter((c) => {
+        const id = String(c.id);
+        return id.startsWith('snap:') && id !== `snap:${activeId}`;
+      });
+      const snapHit = pointerWithin({ ...args, droppableContainers: snapTargets });
+      if (snapHit.length > 0) return snapHit;
+    }
+
+    const blockIdSet = new Set(blockIds);
+    const blockTargets = args.droppableContainers.filter((c) => blockIdSet.has(String(c.id)));
+    return closestCenter({ ...args, droppableContainers: blockTargets });
+  };
+
+  const handleDndStart = (event: DragStartEvent) => {
+    const id = String(event.active.id);
+    if (id.startsWith('filmstrip:')) {
+      setActiveDrag({ id, kind: 'filmstrip', assetId: id.slice('filmstrip:'.length) });
+      return;
+    }
+    const idx = blockIds.indexOf(id);
+    const block = idx !== -1 ? parsed.blocks[idx] : undefined;
+    if (block) {
+      setActiveDrag({ id, kind: 'block', blockIndex: idx, blockType: block.type });
+    }
+  };
+
+  const handleDndEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    setActiveDrag(null);
+    if (!over) return;
+
+    const activeId = String(active.id);
+    const overId = String(over.id);
+
+    if (activeId.startsWith('filmstrip:')) {
+      const assetId = activeId.slice('filmstrip:'.length);
+      if (overId.startsWith('slot:')) {
+        const at = Number(overId.slice('slot:'.length));
+        if (Number.isInteger(at)) {
+          insertBlocksAtIndex(at, [{ type: 'photo', assetId, caption: '', layout: 'contained' }]);
+        }
+        return;
+      }
+      if (overId.startsWith('snap:')) {
+        const targetId = overId.slice('snap:'.length);
+        const targetIdx = blockIds.indexOf(targetId);
+        const nextBlocks =
+          targetIdx !== -1 ? dropAssetOntoBlock(parsed.blocks, targetIdx, assetId) : null;
+        if (nextBlocks) {
+          handleBlocksChange(nextBlocks, { ids: blockIds, coalesce: false });
+        }
+      }
+      return;
+    }
+
+    const from = blockIds.indexOf(activeId);
+    if (from === -1) return;
+
+    if (overId.startsWith('snap:')) {
+      const targetId = overId.slice('snap:'.length);
+      const to = blockIds.indexOf(targetId);
+      if (to !== -1 && to !== from) {
+        const merged = mergePhotoBlockIntoTarget(parsed.blocks, from, to);
+        if (merged) {
+          const nextIds = blockIds.filter((_, i) => i !== merged.removedIndex);
+          handleBlocksChange(merged.blocks, { ids: nextIds, coalesce: false });
+        }
+      }
+      return;
+    }
+
+    const to = blockIds.indexOf(overId);
+    if (to !== -1 && from !== to) {
+      handleReorderBlock(from, to);
+    }
+  };
+
   const handleDeleteBlock = (index: number) => {
     const nextBlocks = parsed.blocks.filter((_, i) => i !== index);
     const nextIds = blockIds.filter((_, i) => i !== index);
@@ -756,6 +970,15 @@ export function JournalEditor({
   };
 
   const storyPhotoIds = useMemo(() => collectAssetIds(parsed.blocks), [parsed.blocks]);
+  const usedAssetIds = useMemo(() => {
+    const ids = new Set(storyPhotoIds);
+    if (parsed.frontmatter.coverAssetId) ids.add(parsed.frontmatter.coverAssetId);
+    return ids;
+  }, [storyPhotoIds, parsed.frontmatter.coverAssetId]);
+  const firstAlbumId = useMemo(() => {
+    const albumBlock = parsed.blocks.find((b) => b.type === 'album' && b.albumId);
+    return albumBlock?.type === 'album' ? albumBlock.albumId : undefined;
+  }, [parsed.blocks]);
   const storyAssetsMeta = useMemo(
     () => storyPhotoIds.map((id) => assetMeta[id]).filter((m): m is AdminAssetMeta => Boolean(m)),
     [storyPhotoIds, assetMeta],
@@ -764,7 +987,12 @@ export function JournalEditor({
   const renderInsertSlot = (at: number) => {
     const isOpen = openInsertIdx === at;
     return (
-      <div className={`journal-insert-slot${isOpen ? ' is-open' : ''}`}>
+      <InsertSlotDroppable
+        at={at}
+        canDrop={activeDrag?.kind === 'filmstrip'}
+        dropLabel={t.dropPhotoHere}
+        isOpen={isOpen}
+      >
         <div className="journal-insert-line">
           <button
             type="button"
@@ -839,7 +1067,7 @@ export function JournalEditor({
             )}
           </div>
         )}
-      </div>
+      </InsertSlotDroppable>
     );
   };
 
@@ -884,11 +1112,7 @@ export function JournalEditor({
       />
     ) : (
       <div className="journal-canvas-column">
-        <SortableBlockList
-          count={parsed.blocks.length}
-          ids={blockIds}
-          onReorder={handleReorderBlock}
-        >
+        <SortableContext items={blockIds} strategy={verticalListSortingStrategy}>
           <div className="journal-blocks-list" ref={blocksListRef}>
             {renderInsertSlot(0)}
             {parsed.blocks.map((block, idx) => {
@@ -903,135 +1127,150 @@ export function JournalEditor({
                 !rawParagraph.includes('\n') &&
                 slashDismissedId !== blockId;
               const slashQuery = slashOpen ? rawParagraph.slice(1) : '';
+              const isPhotoContainer =
+                block.type === 'photo' ||
+                block.type === 'photo-pair' ||
+                block.type === 'photo-grid';
+              const snapMode: 'off' | 'card' | 'strip' = !isPhotoContainer
+                ? 'off'
+                : activeDrag?.kind === 'filmstrip'
+                  ? 'card'
+                  : activeDrag?.kind === 'block' &&
+                      activeDrag.blockType === 'photo' &&
+                      activeDrag.id !== blockId
+                    ? 'strip'
+                    : 'off';
 
               return (
                 <div key={blockId} data-block-id={blockId}>
-                  <SortableBlockCard
-                    index={idx}
-                    id={blockId}
-                    variant="quiet"
-                    badge={<BlockBadge type={block.type} />}
-                    actions={
-                      <div className="essay-block-actions">
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-xs"
-                          disabled={idx === 0}
-                          aria-label={t.moveUp}
-                          onClick={() => handleMoveBlock(idx, 'up')}
-                        >
-                          <IconChevronUp size={12} />
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-xs"
-                          disabled={idx === parsed.blocks.length - 1}
-                          aria-label={t.moveDown}
-                          onClick={() => handleMoveBlock(idx, 'down')}
-                        >
-                          <IconChevronDown size={12} />
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn admin-btn-xs admin-btn-danger"
-                          aria-label={t.deleteBlock}
-                          onClick={() => handleDeleteBlock(idx)}
-                        >
-                          <IconTrash size={12} />
-                        </button>
-                      </div>
-                    }
-                  >
-                    <BlockFields
-                      block={block}
-                      onChange={(updated) => handleUpdateBlock(idx, updated)}
-                      onPickAsset={setAssetPickerTarget}
-                      onPickAlbum={openAlbumPicker}
-                      albumAssets={albumAssets}
-                      albumErrors={albumErrors}
-                      albumList={albumList}
-                      mapEnabled={mapEnabled}
-                      mapTiles={mapTiles}
-                      assetMeta={assetMeta}
-                      storyAssetsMeta={storyAssetsMeta}
-                      entryPhotoIds={storyPhotoIds}
-                      coverAssetId={parsed.frontmatter.coverAssetId}
-                      onSetCover={(assetId) =>
-                        handleFrontmatterChange({
-                          coverAssetId:
-                            parsed.frontmatter.coverAssetId === assetId ? undefined : assetId,
-                        })
+                  <PhotoSnapTarget blockId={blockId} mode={snapMode} snapLabel={t.snapToCombine}>
+                    <SortableBlockCard
+                      index={idx}
+                      id={blockId}
+                      variant="quiet"
+                      badge={<BlockBadge type={block.type} />}
+                      actions={
+                        <div className="essay-block-actions">
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-xs"
+                            disabled={idx === 0}
+                            aria-label={t.moveUp}
+                            onClick={() => handleMoveBlock(idx, 'up')}
+                          >
+                            <IconChevronUp size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-xs"
+                            disabled={idx === parsed.blocks.length - 1}
+                            aria-label={t.moveDown}
+                            onClick={() => handleMoveBlock(idx, 'down')}
+                          >
+                            <IconChevronDown size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn-xs admin-btn-danger"
+                            aria-label={t.deleteBlock}
+                            onClick={() => handleDeleteBlock(idx)}
+                          >
+                            <IconTrash size={12} />
+                          </button>
+                        </div>
                       }
-                      canPairWithNext={canPairWithNext}
-                      onPairWithNext={canPairWithNext ? () => handlePairWithNext(idx) : undefined}
-                      onSplitPair={
-                        block.type === 'photo-pair' ? () => handleSplitPair(idx) : undefined
-                      }
-                      onSplitParagraph={
-                        block.type === 'paragraph'
-                          ? (beforeHtml, afterHtml) =>
-                              handleSplitParagraph(idx, beforeHtml, afterHtml)
-                          : undefined
-                      }
-                      onBackspaceEmpty={
-                        block.type === 'paragraph' ||
-                        block.type === 'heading' ||
-                        block.type === 'quote'
-                          ? () => handleBackspaceEmpty(idx)
-                          : undefined
-                      }
-                      onParagraphKeyDown={
-                        slashOpen
-                          ? (e) => {
-                              const matches = filterSlashCommands(
-                                buildSlashCommands(slashLabels, isPage),
-                                slashQuery,
-                              );
-                              if (e.key === 'Escape') {
-                                e.preventDefault();
-                                setSlashDismissedId(blockId);
-                              } else if (e.key === 'ArrowDown') {
-                                e.preventDefault();
-                                setSlashActiveIndex((i) => i + 1);
-                              } else if (e.key === 'ArrowUp') {
-                                e.preventDefault();
-                                setSlashActiveIndex((i) => i - 1);
-                              } else if (
-                                e.key === 'Enter' &&
-                                !e.shiftKey &&
-                                !e.metaKey &&
-                                !e.ctrlKey &&
-                                !e.altKey &&
-                                matches.length > 0
-                              ) {
-                                e.preventDefault();
-                                const len = matches.length;
-                                const chosen = matches[((slashActiveIndex % len) + len) % len];
-                                handleSlashSelect(idx, chosen.id);
+                    >
+                      <BlockFields
+                        block={block}
+                        onChange={(updated) => handleUpdateBlock(idx, updated)}
+                        onPickAsset={setAssetPickerTarget}
+                        onPickAlbum={openAlbumPicker}
+                        albumAssets={albumAssets}
+                        albumErrors={albumErrors}
+                        albumList={albumList}
+                        mapEnabled={mapEnabled}
+                        mapTiles={mapTiles}
+                        assetMeta={assetMeta}
+                        storyAssetsMeta={storyAssetsMeta}
+                        entryPhotoIds={storyPhotoIds}
+                        coverAssetId={parsed.frontmatter.coverAssetId}
+                        onSetCover={(assetId) =>
+                          handleFrontmatterChange({
+                            coverAssetId:
+                              parsed.frontmatter.coverAssetId === assetId ? undefined : assetId,
+                          })
+                        }
+                        canPairWithNext={canPairWithNext}
+                        onPairWithNext={canPairWithNext ? () => handlePairWithNext(idx) : undefined}
+                        onSplitPair={
+                          block.type === 'photo-pair' ? () => handleSplitPair(idx) : undefined
+                        }
+                        onSplitParagraph={
+                          block.type === 'paragraph'
+                            ? (beforeHtml, afterHtml) =>
+                                handleSplitParagraph(idx, beforeHtml, afterHtml)
+                            : undefined
+                        }
+                        onBackspaceEmpty={
+                          block.type === 'paragraph' ||
+                          block.type === 'heading' ||
+                          block.type === 'quote'
+                            ? () => handleBackspaceEmpty(idx)
+                            : undefined
+                        }
+                        onParagraphKeyDown={
+                          slashOpen
+                            ? (e) => {
+                                const matches = filterSlashCommands(
+                                  buildSlashCommands(slashLabels, isPage),
+                                  slashQuery,
+                                );
+                                if (e.key === 'Escape') {
+                                  e.preventDefault();
+                                  setSlashDismissedId(blockId);
+                                } else if (e.key === 'ArrowDown') {
+                                  e.preventDefault();
+                                  setSlashActiveIndex((i) => i + 1);
+                                } else if (e.key === 'ArrowUp') {
+                                  e.preventDefault();
+                                  setSlashActiveIndex((i) => i - 1);
+                                } else if (
+                                  e.key === 'Enter' &&
+                                  !e.shiftKey &&
+                                  !e.metaKey &&
+                                  !e.ctrlKey &&
+                                  !e.altKey &&
+                                  matches.length > 0
+                                ) {
+                                  e.preventDefault();
+                                  const len = matches.length;
+                                  const chosen = matches[((slashActiveIndex % len) + len) % len];
+                                  handleSlashSelect(idx, chosen.id);
+                                }
                               }
-                            }
-                          : undefined
-                      }
-                      slashMenu={
-                        slashOpen ? (
-                          <SlashCommandMenu
-                            query={slashQuery}
-                            activeIndex={slashActiveIndex}
-                            isPage={isPage}
-                            labels={slashLabels}
-                            onHover={setSlashActiveIndex}
-                            onSelect={(cmdId) => handleSlashSelect(idx, cmdId)}
-                          />
-                        ) : undefined
-                      }
-                    />
-                  </SortableBlockCard>
+                            : undefined
+                        }
+                        slashMenu={
+                          slashOpen ? (
+                            <SlashCommandMenu
+                              query={slashQuery}
+                              activeIndex={slashActiveIndex}
+                              isPage={isPage}
+                              labels={slashLabels}
+                              onHover={setSlashActiveIndex}
+                              onSelect={(cmdId) => handleSlashSelect(idx, cmdId)}
+                            />
+                          ) : undefined
+                        }
+                      />
+                    </SortableBlockCard>
+                  </PhotoSnapTarget>
                   {renderInsertSlot(idx + 1)}
                 </div>
               );
             })}
           </div>
-        </SortableBlockList>
+        </SortableContext>
       </div>
     );
 
@@ -1108,6 +1347,15 @@ export function JournalEditor({
               onClick={() => setSidePanel('focus')}
             >
               {t.panelFocus}
+            </button>
+            <button
+              type="button"
+              className={`segment-btn ${sidePanel === 'filmstrip' ? 'active' : ''}`}
+              aria-pressed={sidePanel === 'filmstrip'}
+              title={`${t.panelFilmstrip} (⌘⇧F)`}
+              onClick={() => setSidePanel('filmstrip')}
+            >
+              <IconFilm size={13} /> {t.panelFilmstrip}
             </button>
             <button
               type="button"
@@ -1239,43 +1487,74 @@ export function JournalEditor({
         onDismiss={draft.dismiss}
       />
 
-      {/* Single-Pane Editorial Canvas OR Split Preview */}
-      {sidePanel === 'focus' ? (
-        <div className="journal-editor-single">
-          <div className="journal-editor-pane-left journal-editor-canvas">{authoringContent}</div>
-        </div>
-      ) : (
-        <div
-          className={`journal-editor-split${dragging ? ' is-dragging' : ''}`}
-          ref={splitRef}
-          style={{ ['--journal-split-left' as string]: `${splitPct}%` }}
-        >
-          <div className="journal-editor-pane-left journal-editor-canvas">{authoringContent}</div>
-
-          <div
-            className="journal-editor-resizer"
-            role="separator"
-            aria-orientation="vertical"
-            aria-label={t.resize}
-            aria-valuenow={Math.round(splitPct)}
-            aria-valuemin={SPLIT_MIN}
-            aria-valuemax={SPLIT_MAX}
-            tabIndex={0}
-            onMouseDown={onResizerMouseDown}
-            onDoubleClick={onResizerDoubleClick}
-            onKeyDown={onResizerKeyDown}
-          >
-            <span className="journal-editor-resizer-grip" aria-hidden="true" />
+      {/* Single-Pane Editorial Canvas OR Split Filmstrip / Preview */}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={collisionDetection}
+        onDragStart={handleDndStart}
+        onDragEnd={handleDndEnd}
+        onDragCancel={() => setActiveDrag(null)}
+      >
+        {sidePanel === 'focus' ? (
+          <div className="journal-editor-single">
+            <div className="journal-editor-pane-left journal-editor-canvas">{authoringContent}</div>
           </div>
+        ) : (
+          <div
+            className={`journal-editor-split${dragging ? ' is-dragging' : ''}`}
+            ref={splitRef}
+            style={{ ['--journal-split-left' as string]: `${splitPct}%` }}
+          >
+            <div className="journal-editor-pane-left journal-editor-canvas">{authoringContent}</div>
 
-          <JournalPreview
-            parsed={parsed}
-            albumAssets={albumAssets}
-            assetMeta={assetMeta}
-            mapTiles={mapTiles}
-          />
-        </div>
-      )}
+            <div
+              className="journal-editor-resizer"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={t.resize}
+              aria-valuenow={Math.round(splitPct)}
+              aria-valuemin={SPLIT_MIN}
+              aria-valuemax={SPLIT_MAX}
+              tabIndex={0}
+              onMouseDown={onResizerMouseDown}
+              onDoubleClick={onResizerDoubleClick}
+              onKeyDown={onResizerKeyDown}
+            >
+              <span className="journal-editor-resizer-grip" aria-hidden="true" />
+            </div>
+
+            {sidePanel === 'filmstrip' ? (
+              <FilmstripPanel
+                usedAssetIds={usedAssetIds}
+                albumList={albumList}
+                onEnsureAlbums={ensureAlbums}
+                initialAlbumId={firstAlbumId}
+                onInsertAsset={handleInsertAssetFromFilmstrip}
+                onMetaLoaded={(incoming) => setAssetMeta((prev) => ({ ...prev, ...incoming }))}
+              />
+            ) : (
+              <JournalPreview
+                parsed={parsed}
+                albumAssets={albumAssets}
+                assetMeta={assetMeta}
+                mapTiles={mapTiles}
+              />
+            )}
+          </div>
+        )}
+        <DragOverlay dropAnimation={null}>
+          {activeDrag?.kind === 'filmstrip' ? (
+            <div className="journal-drag-overlay-thumb">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/api/admin/thumbnail/${activeDrag.assetId}`} alt="" />
+            </div>
+          ) : activeDrag?.kind === 'block' ? (
+            <div className="journal-drag-overlay-block">
+              <BlockBadge type={activeDrag.blockType} />
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
 
       {/* Page settings: a side panel, so editing never means going back (#722). */}
       {showMetaModal && isPage && (

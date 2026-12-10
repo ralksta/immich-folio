@@ -79,6 +79,45 @@ export const GET = withAdmin(async (request: NextRequest) => {
   if (q.length > MAX_QUERY_LENGTH) {
     return NextResponse.json({ error: 'Search query too long' }, { status: 400 });
   }
+  const smartRequested = searchParams.get('mode') === 'smart' && q.length > 0;
+
+  let smartFallback = false;
+  if (smartRequested) {
+    try {
+      const smartBody: Record<string, unknown> = {
+        query: q,
+        type: 'IMAGE',
+        size: PAGE_SIZE,
+        page,
+      };
+      if (favoritesOnly) smartBody.isFavorite = true;
+      const smartRes = await fetch(`${config.immich.apiUrl}/search/smart`, {
+        method: 'POST',
+        headers: {
+          'x-api-key': config.immich.apiKey,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify(smartBody),
+      });
+      if (smartRes.ok) {
+        const smartData = (await smartRes.json()) as ImmichSearchResult;
+        const assets = (smartData.assets?.items ?? []).map((asset) => ({
+          id: asset.id,
+          originalFileName: asset.originalFileName,
+          fileCreatedAt: asset.fileCreatedAt,
+          isFavorite: asset.isFavorite,
+        }));
+        return NextResponse.json({
+          assets,
+          nextPage: smartData.assets?.nextPage ? page + 1 : null,
+        });
+      }
+      smartFallback = true;
+    } catch {
+      smartFallback = true;
+    }
+  }
 
   const base: Record<string, unknown> = {
     type: 'IMAGE',
@@ -136,6 +175,7 @@ export const GET = withAdmin(async (request: NextRequest) => {
     return NextResponse.json({
       assets,
       nextPage: results.some((r) => r.assets.nextPage) ? page + 1 : null,
+      ...(smartFallback ? { smartFallback: true } : {}),
     });
   } catch (err) {
     if (err instanceof ImmichStatusError) {

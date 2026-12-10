@@ -156,7 +156,7 @@ describe('the journal editor’s album picker', () => {
 });
 
 describe('an album block’s photos', () => {
-  const assetsUrl = '/api/admin/albums/trip/assets?types=all';
+  const assetsUrl = '/api/admin/albums/trip/assets?types=all&meta=1';
   const entry = () =>
     json({
       entry: { slug: 'story', rawMarkdown: '---\ntitle: "Story"\n---\n\n::album trip\n' },
