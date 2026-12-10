@@ -26,9 +26,12 @@
  * XMP) are held until complete. `mdat` passes through without being held, so
  * it does not matter whether `moov` comes before or after it.
  *
- * Not covered: GPS recorded as a timed metadata track (GoPro GPMF, Google
- * CAMM, some dashcams). Those samples live in `mdat`, and finding them means
- * reading the sample tables, which may only arrive after `mdat` has passed.
+ * Not covered in-stream: GPS recorded as a timed metadata track (GoPro GPMF,
+ * Google CAMM, Sony RTMD). Those samples live inside `mdat` and removing them
+ * requires rewriting sample tables, which may arrive after `mdat` has passed.
+ * `Mp4LocationScrubber` records detected timed location tracks (`gpmd`, `camm`,
+ * `rtmd`) on `timedMetadataTracks` via `hdlr` and `stsd` so playback planning
+ * (`lib/videoPlayback.ts`) can refuse un-scrubbable videos before streaming.
  */
 
 import { scrubXmpLocation } from './locationScrub';
@@ -40,9 +43,11 @@ const XMP_UUID = 'be7acfcb97a942e89c71999491e3afac';
 const C2PA_UUID = 'd8fec3d61b0e483c92975828877ec481';
 
 /** Boxes walked into because metadata can sit inside them. */
-const STRUCTURE = new Set(['moov', 'trak', 'mdia', 'minf']);
+const STRUCTURE = new Set(['moov', 'trak', 'mdia', 'minf', 'stbl']);
 /** Metadata containers: anything unreadable inside them is zeroed. */
 const METADATA = new Set(['udta']);
+/** Timed metadata track codecs/handlers whose GPS samples live inside mdat. */
+const TIMED_LOCATION_TRACKS = new Set(['gpmd', 'camm', 'rtmd']);
 
 const u32be = (b: Uint8Array, i: number) =>
   ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
@@ -117,6 +122,8 @@ export class Mp4LocationScrubber {
   private stack: Frame[] = [{ kind: 'top', end: Infinity }];
   /** Ranges still to be zeroed as they stream past. */
   private zeros: Range[] = [];
+  /** Timed metadata track formats detected in `hdlr`/`stsd` (`gpmd`, `camm`, `rtmd`). */
+  readonly timedMetadataTracks = new Set<string>();
 
   /** `start`: where the MP4 data begins (0 for a video file, later in a motion photo). */
   constructor(start: number) {
@@ -297,6 +304,37 @@ export class Mp4LocationScrubber {
     if (type === COPYRIGHT_XYZ || type === 'loci') {
       buf.set(FREE, boxStart - base + 4); // the header is in this buffer
       this.zeroLater(content, boxEnd);
+      return 'next';
+    }
+    if (type === 'hdlr' && frame.kind === 'structure') {
+      if (needWhole() === 'hold') return 'hold';
+      const at = content - base;
+      const boxEndRel = Math.min(boxEnd, bufEnd) - base;
+      if (at + 12 <= boxEndRel) {
+        const handler = fourcc(buf, at + 8);
+        if (TIMED_LOCATION_TRACKS.has(handler)) {
+          this.timedMetadataTracks.add(handler);
+        }
+      }
+      return 'next';
+    }
+    if (type === 'stsd' && frame.kind === 'structure') {
+      if (needWhole() === 'hold') return 'hold';
+      const at = content - base;
+      const boxEndRel = Math.min(boxEnd, bufEnd) - base;
+      if (at + 8 <= boxEndRel) {
+        const entryCount = u32be(buf, at + 4);
+        let p = at + 8;
+        for (let i = 0; i < entryCount && p + 8 <= boxEndRel; i++) {
+          const entrySize = u32be(buf, p);
+          const format = fourcc(buf, p + 4);
+          if (TIMED_LOCATION_TRACKS.has(format)) {
+            this.timedMetadataTracks.add(format);
+          }
+          if (entrySize < 8 || p + entrySize > boxEndRel) break;
+          p += entrySize;
+        }
+      }
       return 'next';
     }
     if (type === 'XMP_') {

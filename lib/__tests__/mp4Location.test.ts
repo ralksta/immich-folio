@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { scrubLocationStream } from '../locationScrub';
-import { findMp4Start, isLocationKey, isVideoBrand } from '../mp4Location';
+import { Mp4LocationScrubber, findMp4Start, isLocationKey, isVideoBrand } from '../mp4Location';
 import {
   ascii,
   be32,
@@ -26,6 +26,7 @@ import {
   appleMeta,
   box,
   ftyp,
+  hdlr,
   itunesMeta,
   latin1Bytes,
   loci,
@@ -230,5 +231,19 @@ describe('helpers', () => {
     const clip = ftyp('mp42');
     const trailer = cat(ascii('noise ftyp here'), ascii('MotionPhoto_Data'), clip);
     expect(findMp4Start(trailer, 0)).toBe(trailer.length - clip.length);
+  });
+
+  it('detects timed GPS metadata tracks (gpmd, camm) in hdlr and stsd', () => {
+    const gpmdHdlr = box('moov', box('trak', box('mdia', hdlr('gpmd'))));
+    const s1 = new Mp4LocationScrubber(0);
+    s1.advance(gpmdHdlr, 0, true);
+    expect(s1.timedMetadataTracks.has('gpmd')).toBe(true);
+
+    const cammEntry = box('camm', bytes(0, 0, 0, 0, 0, 0, 0, 1));
+    const stsd = box('stsd', bytes(0, 0, 0, 0), be32(1), cammEntry);
+    const cammStsd = box('moov', box('trak', box('mdia', box('minf', box('stbl', stsd)))));
+    const s2 = new Mp4LocationScrubber(0);
+    s2.advance(cammStsd, 0, true);
+    expect(s2.timedMetadataTracks.has('camm')).toBe(true);
   });
 });

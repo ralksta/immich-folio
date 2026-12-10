@@ -520,11 +520,11 @@ describe('location metadata', () => {
         { id: 'asset-2', type: 'IMAGE', originalFileName: 'photo-2.jpg' },
       ],
     });
-    const webp = new TextEncoder().encode('RIFF\x10\x00\x00\x00WEBPVP8 edited-webp');
+    const jxl = new TextEncoder().encode('\x00\x00\x00\x14ftypjxl \x00\x00\x00\x00jxl edited-jxl');
     mockStream.mockImplementation((id: string) =>
       Promise.resolve(
         id === 'asset-1'
-          ? { stream: chunked(webp, 64), contentType: 'image/webp', contentLength: null }
+          ? { stream: chunked(jxl, 64), contentType: 'image/jxl', contentLength: null }
           : originStream('second-original'),
       ),
     );
@@ -533,7 +533,7 @@ describe('location metadata', () => {
     const logged = warn.mock.calls.map((args) => String(args[0]));
     expect(logged.some((l) => l.includes('edited asset asset-1'))).toBe(true);
     warn.mockRestore();
-    expect(zip).not.toContain('edited-webp');
+    expect(zip).not.toContain('edited-jxl');
     expect(zip).not.toContain('IMG_9262');
     expect(zip).toContain('second-original');
   });

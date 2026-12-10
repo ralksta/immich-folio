@@ -513,6 +513,18 @@ export function streamArchive(
           );
           continue;
         }
+        // Non-scrubbable formats (TIFF/DNG RAW, WebM, …) are omitted when
+        // Immich reports GPS coordinates so un-scrubbed location never leaks.
+        const hasKnownLocation =
+          asset.exifInfo?.latitude != null || asset.exifInfo?.longitude != null;
+        if (scrubbed.format === 'passthrough' && hasKnownLocation) {
+          dropped++;
+          await scrubbed.stream.cancel().catch(() => {});
+          console.warn(
+            `[Download] Left asset ${asset.id} out of the archive "${albumName}": non-scrubbable format (${result.contentType || 'unknown'}) has GPS coordinates.`,
+          );
+          continue;
+        }
         // An edited photo's rendition is expected as JPEG (#831); one the
         // scrubber passes through untouched stays out, as for the single
         // download.
@@ -520,7 +532,7 @@ export function streamArchive(
           dropped++;
           await scrubbed.stream.cancel().catch(() => {});
           console.warn(
-            `[Download] Left edited asset ${asset.id} out of the archive "${albumName}": Immich sent ${result.contentType || 'no type'}, which is not a JPEG or HEIF-family file.`,
+            `[Download] Left edited asset ${asset.id} out of the archive "${albumName}": Immich sent ${result.contentType || 'no type'}, which is not a scrubbable image format.`,
           );
           continue;
         }
