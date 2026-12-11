@@ -556,6 +556,76 @@
   --border-hover: #c1c8be;
 }
 
+/* ── Atelier: Warm Slate & Brushed Brass Palette ─ */
+[data-preset='atelier'] {
+  --bg-primary: #131417;
+  --bg-secondary: #0e0f12;
+  --bg-card: #191b20;
+  --bg-card-hover: #21242b;
+  --bg-overlay: rgba(14, 15, 18, 0.98);
+
+  --text-primary: #efede8;
+  --text-secondary: #bab6ac;
+  --text-muted: #989388;
+
+  --border-subtle: #272a32;
+  --border-hover: #3b404c;
+
+  --max-width: 1360px;
+}
+
+[data-preset='atelier'][data-theme='light'] {
+  --bg-primary: #f4f1ea;
+  --bg-secondary: #eae6dc;
+  --bg-card: #faf8f3;
+  --bg-card-hover: #eeeae0;
+  --bg-overlay: rgba(244, 241, 234, 0.96);
+
+  --text-primary: #191816;
+  --text-secondary: #4a463f;
+  --text-muted: #625d54;
+
+  --border-subtle: #dcd6ca;
+  --border-hover: #c4bcae;
+
+  --error: #b02020;
+}
+
+/* ── Darkroom: Analog Charcoal & Amber Palette ─── */
+[data-preset='darkroom'] {
+  --bg-primary: #11100f;
+  --bg-secondary: #0c0b0a;
+  --bg-card: #181614;
+  --bg-card-hover: #211e1b;
+  --bg-overlay: rgba(12, 11, 10, 0.98);
+
+  --text-primary: #f0ebe3;
+  --text-secondary: #beb6aa;
+  --text-muted: #9b9284;
+
+  --border-subtle: #2a2622;
+  --border-hover: #403a34;
+
+  --max-width: 1360px;
+}
+
+[data-preset='darkroom'][data-theme='light'] {
+  --bg-primary: #f3efe8;
+  --bg-secondary: #e8e2d7;
+  --bg-card: #faf7f2;
+  --bg-card-hover: #ede7dc;
+  --bg-overlay: rgba(243, 239, 232, 0.96);
+
+  --text-primary: #1a1714;
+  --text-secondary: #4d453c;
+  --text-muted: #665c50;
+
+  --border-subtle: #dbd3c6;
+  --border-hover: #c3b8a7;
+
+  --error: #b02020;
+}
+
 /* ── Reset ────────────────────────────────────────── */
 *,
 *::before,

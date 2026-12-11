@@ -87,6 +87,11 @@ export interface ShowbookCopy {
     lead: string;
     showcaseLabel: string;
     matrixTitle: string;
+    coverStylesCard: {
+      title: string;
+      subtitle: string;
+      items: string;
+    };
   };
   themesCurated: {
     kicker: string;

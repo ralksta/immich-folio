@@ -42,6 +42,8 @@ const PRESETS = [
   'cyanotype',
   'salon',
   'birch',
+  'atelier',
+  'darkroom',
 ];
 const FIXED_PAGES = ['/about', '/map', '/contact', '/journal', '/impressum'];
 

@@ -290,6 +290,36 @@ export const STUDIO_THEMES: ThemeSwatch[] = [
       nl: 'Noords daglicht, zachte 6px-hoeken & dennengroen',
     },
   },
+  {
+    id: 'atelier',
+    name: 'Atelier',
+    accent: '#d4b06a',
+    surface: '#131417',
+    fonts: 'Cormorant Garamond · DM Sans',
+    note: {
+      en: 'Warm slate vitrine, brushed brass & acrylic stack covers',
+      de: 'Schiefer-Vitrine, gebürstetes Messing & Acryl-Stapel',
+      fr: 'Vitrine ardoise, laiton brossé & piles acryliques',
+      es: 'Vitrina pizarra, latón cepillado y pilas acrílicas',
+      it: 'Vetrina ardesia, ottone spazzolato e pile in acrilico',
+      nl: 'Leisteen-vitrine, geborsteld messing & acrylstapels',
+    },
+  },
+  {
+    id: 'darkroom',
+    name: 'Darkroom',
+    accent: '#e59a38',
+    surface: '#11100f',
+    fonts: 'Newsreader · IBM Plex Mono',
+    note: {
+      en: 'Analog charcoal, Kodak-amber & backlit 6×7 slide mounts',
+      de: 'Dunkelkammer-Anthrazit, Amber & 6×7 Leuchttisch-Dias',
+      fr: 'Anthracite argentique, ambre & diapos rétroéclairées 6×7',
+      es: 'Carbón analógico, ámbar y diapositivas 6×7 en mesa de luz',
+      it: 'Antracite analogico, ambra e diapositive 6×7 retroilluminate',
+      nl: 'Analoog antraciet, amber & 6×7 lichtbak-dia’s',
+    },
+  },
 ];
 
 export const SHOWBOOK_COPY: Record<Lang, ShowbookCopy> = {

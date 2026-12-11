@@ -235,6 +235,47 @@ export const settings: AdminDictionary['settings'] = {
         desc: 'Schermata iniziale a tutto schermo con un solo link «Entra»',
       },
     },
+    albumCardStyle: 'Stile copertine album',
+    albumCardStyles: {
+      default: { label: 'Piatto classico', desc: 'Riquadro standard pulito senza rilievo 3D' },
+      acrylic: { label: 'Blocco acrilico', desc: 'Lastra acrilica museale con riflesso 3D' },
+      'acrylic-stack': {
+        label: 'Acrilico + pila',
+        desc: 'Lastra acrilica con stampe posteriori a ventaglio',
+      },
+      slipcase: {
+        label: 'Cofano d’archivio',
+        desc: 'Dorso in lino con stampe sfalsate estraibili',
+      },
+      'baryt-fan': {
+        label: 'Ventaglio passe-partout',
+        desc: 'Quattro stampe con passe-partout che si aprono',
+      },
+      'acrylic-scrub': {
+        label: 'Sfoglia su acrilico',
+        desc: 'Scorri orizzontalmente sul vetro per sfogliare',
+      },
+      slides: {
+        label: 'Diapositive su tavolo luminoso',
+        desc: 'Pila retroilluminata in telaietti medio formato 6×7',
+      },
+    },
+    slideLabelMode: 'Dicitura sul telaietto',
+    slideLabelModes: {
+      technical: {
+        label: 'Tecnica (01 · 6×7)',
+        desc: 'Indice neutro medio formato e numero di pose',
+      },
+      'site-title': {
+        label: 'Titolo del sito',
+        desc: 'Stampa il titolo del sito sul telaietto diapositiva',
+      },
+      custom: { label: 'Testo personalizzato', desc: 'La tua sigla breve di studio o autore' },
+      none: { label: 'Telaietto pulito', desc: 'Nessuna dicitura tecnica in alto sul telaietto' },
+    },
+    slideLabelText: 'Dicitura personalizzata',
+    slideLabelTextPlaceholder: 'es. STUDIO NORD · ARCHIVIO',
+    slideLabelHint: 'Mostrata in alto in «Diapositive su tavolo luminoso» (max 32 caratteri).',
     lookTitle: 'Aspetto e movimento',
     lookSub: 'Effetti e piccoli controlli su ogni pagina.',
     transitions: 'Transizioni tra le pagine',

@@ -240,6 +240,50 @@ export const settings: AdminDictionary['settings'] = {
         desc: 'Pantalla completa de bienvenida con un único enlace «Entrar»',
       },
     },
+    albumCardStyle: 'Estilo de portada de álbum',
+    albumCardStyles: {
+      default: { label: 'Plano clásico', desc: 'Tarjeta estándar limpia sin relieve 3D' },
+      acrylic: { label: 'Bloque acrílico', desc: 'Placa acrílica de museo con reflejo 3D' },
+      'acrylic-stack': {
+        label: 'Acrílico + pila',
+        desc: 'Placa acrílica con fotos de respaldo en abanico',
+      },
+      slipcase: {
+        label: 'Estuche de archivo',
+        desc: 'Lomo de lino con copias que se deslizan fuera',
+      },
+      'baryt-fan': {
+        label: 'Abanico con paspartú',
+        desc: 'Cuatro copias con paspartú que se abren en abanico',
+      },
+      'acrylic-scrub': {
+        label: 'Hojear en acrílico',
+        desc: 'Desliza el cursor horizontalmente para hojear fotos',
+      },
+      slides: {
+        label: 'Diapositivas en mesa de luz',
+        desc: 'Pila retroiluminada en marcos 6×7 de formato medio',
+      },
+    },
+    slideLabelMode: 'Inscripción del marco',
+    slideLabelModes: {
+      technical: {
+        label: 'Técnica (01 · 6×7)',
+        desc: 'Índice neutro de formato medio y conteo de tomas',
+      },
+      'site-title': {
+        label: 'Título del sitio',
+        desc: 'Imprime el título de tu sitio en el marco de diapositiva',
+      },
+      custom: { label: 'Texto propio', desc: 'Tu propia marca corta de estudio o fotógrafo' },
+      none: {
+        label: 'Marco limpio',
+        desc: 'Sin inscripción superior en el marco de la diapositiva',
+      },
+    },
+    slideLabelText: 'Inscripción personalizada',
+    slideLabelTextPlaceholder: 'p. ej. ESTUDIO NORTE · ARCHIVO',
+    slideLabelHint: 'Se muestra arriba en «Diapositivas en mesa de luz» (máx. 32 caracteres).',
     lookTitle: 'Aspecto y movimiento',
     lookSub: 'Efectos y pequeños controles en todas las páginas.',
     transitions: 'Transiciones entre páginas',

@@ -29,6 +29,8 @@ you get `studio-modern`, the default.
 | **cyanotype**     | Prussian blue, drawing sheet   | 🔵 `#1a4d88` | Jost + DM Mono                    | Split       | None         | ✗     |
 | **salon**         | Oxblood salon, fine fillet     | 🟤 `#7d1f2c` | Gloock + Work Sans                | Fullbleed   | None         | ✗     |
 | **birch**         | Nordic daylight, soft corners  | 🟢 `#2c5d44` | Albert Sans                       | Stacked     | None         | ✗     |
+| **atelier**       | Gallery vitrine, brushed brass | 🟡 `#7a5916` | Cormorant Garamond + DM Sans      | Split       | None         | ✗     |
+| **darkroom**      | Analog light table, amber      | 🟠 `#8c4b00` | Newsreader + DM Sans              | Fullbleed   | None         | ✓     |
 
 **`studio-modern` is the default** if no theme is specified.
 
@@ -101,6 +103,10 @@ their accent, fonts and framing in both modes.
 
 **Birch** — Scandinavian daylight: birch-white and pine-night over green-tinted greys, with pine and lichen as the only accent. Albert Sans throughout and no uppercase or letter-spacing anywhere in the interface, where every other preset uses tracked caps. Soft 6px corners on photos and covers, EXIF as a pill chip on hover, a stacked hero with the photo inset and sentence-case strip labels. Suits landscape, outdoor, hiking, travel and family work. Pairs best with `layout: justified` (experimental) or `masonry`.
 
+**Atelier** — A warm slate and ivory gallery vitrine: Cormorant Garamond serif headings, DM Sans UI text, IBM Plex Mono metadata, and brushed brass accents (`#d4b06a` dark / `#7a5916` light). Defaults to `albumCardStyle: acrylic-stack` with generous 44px album cover breathing room.
+
+**Darkroom** — An analog light-table surround in warm charcoal and archival paper: Newsreader titles, DM Sans UI text, IBM Plex Mono technical markings, subtle film grain, and Kodak-amber accents (`#e59a38` dark / `#8c4b00` light). Defaults to `albumCardStyle: slides` (6×7 backlit slide mounts).
+
 ## Custom Theme
 
 Start from any preset and override individual properties:
@@ -118,6 +124,9 @@ theme:
   grain: false # film grain overlay on photos
   headerDot: false # accent-colored dot in the nav bar
   heroStyle: split # "split" | "fullbleed" | "minimal" | "stacked" | "typographic" | "mosaic" | "cover"
+  albumCardStyle: default # "default" | "acrylic" | "acrylic-stack" | "slipcase" | "baryt-fan" | "acrylic-scrub" | "slides"
+  slideLabelMode: technical # "technical" | "site-title" | "custom" | "none" (used with slides)
+  slideLabelText: '' # custom slide mount imprint when slideLabelMode: custom (max 32 chars)
 ```
 
 All properties are optional — omitted values fall back to the preset defaults.
@@ -262,7 +271,7 @@ The column count follows the configuration, the spacing belongs to the look.
 `monograph` sets 1px, `minimal` and `editorial` 2px, `studio-modern` 20px;
 `classic` and `noir` set nothing and get the 4px default from `globals.css`.
 Of the later presets, `kunsthalle` sets 40px, `ma` 48px, `cyanotype` 24px,
-`salon` 32px and `birch` 16px.
+`salon` 32px, `birch` 16px, and `atelier` / `darkroom` 44px.
 A custom preset does the same:
 
 ```css
@@ -273,6 +282,34 @@ A custom preset does the same:
 
 Do not set `gap` directly there — an explicit per-page gap is passed as an
 inline custom property and would no longer win.
+
+## 3D Album Cover Styles
+
+Beyond classic flat album tiles (`default`), Immich Folio includes **six AI-free 3D album cover presentations** built purely with CSS 3D transforms and real companion photos from each Immich album (`theme.albumCardStyle` in `settings.yaml`, or `coverStyle` per subpage in `gallery.yaml`):
+
+| Style           | Presentation                                                                               | Extra album photos |
+| --------------- | ------------------------------------------------------------------------------------------ | ------------------ |
+| `default`       | Classic flat album cover tile                                                              | 0                  |
+| `acrylic`       | Thick museum-grade acrylic block with polished 3D edges, glare & recessed photo            | 0                  |
+| `acrylic-stack` | Acrylic front block backed by up to 2 fanning album photos on hover (default in `atelier`) | up to 3            |
+| `slipcase`      | Tactile linen spine with up to 2 companion archival prints sliding out rightwards on hover | up to 3            |
+| `baryt-fan`     | Up to 4 matted museum passepartout prints fanning smoothly around the bottom-left corner   | up to 3            |
+| `acrylic-scrub` | Acrylic plate where moving the cursor horizontally flips through up to 4 album photos live | up to 3            |
+| `slides`        | Backlit 6×7 medium-format slide mounts with configurable imprint (default in `darkroom`)   | up to 3            |
+
+For `slides`, set `theme.slideLabelMode` (`technical` → `01 · 6×7` + `{count} EXP`, `site-title` → your configured site title, `custom` → up to 32 chars in `theme.slideLabelText`, or `none` → clean unprinted mount). All motion respects `prefers-reduced-motion: reduce` and skips hover-tilt on touch devices.
+
+<p align="center">
+  <img src="screenshots/album-cards-acrylic-stack.png" width="49%" alt="Acrylic + Stack album covers" />
+  <img src="screenshots/album-cards-baryt-fan.png" width="49%" alt="Passepartout Fan album covers" />
+  <img src="screenshots/album-cards-slipcase.png" width="49%" alt="Archival Slipcase album covers" />
+  <img src="screenshots/album-cards-slides.png" width="49%" alt="Light-Table Slides album covers" />
+</p>
+
+<p align="center">
+  <img src="screenshots/theme-atelier-home.png" width="49%" alt="Atelier theme home" />
+  <img src="screenshots/theme-darkroom-home.png" width="49%" alt="Darkroom theme home" />
+</p>
 
 ## Examples
 

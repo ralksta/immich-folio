@@ -231,6 +231,38 @@ export const settings: AdminDictionary['settings'] = {
         desc: 'Schermvullend openingsbeeld met één Binnenkomen-link',
       },
     },
+    albumCardStyle: 'Stijl van albumomslagen',
+    albumCardStyles: {
+      default: { label: 'Klassiek vlak', desc: 'Strakke standaardtegel zonder 3D-diepte' },
+      acrylic: { label: 'Acrylblok', desc: 'Dikke museumacrylplaat met 3D-lichtreflectie' },
+      'acrylic-stack': {
+        label: 'Acryl + stapel',
+        desc: 'Acrylplaat met uitwaaierende albumfoto’s erachter',
+      },
+      slipcase: { label: 'Archiefcassette', desc: 'Linnen rug waaruit afdrukken getrapt schuiven' },
+      'baryt-fan': {
+        label: 'Passe-partoutwaaier',
+        desc: 'Vier ingelijste afdrukken die openwaaieren',
+      },
+      'acrylic-scrub': {
+        label: 'Bladeren door acryl',
+        desc: 'Beweeg horizontaal over het glas om te bladeren',
+      },
+      slides: { label: 'Lichtbak-dia’s', desc: 'Achterverlichte 6×7-middenformaat diaraampjes' },
+    },
+    slideLabelMode: 'Opdruk op diaraam',
+    slideLabelModes: {
+      technical: {
+        label: 'Technisch (01 · 6×7)',
+        desc: 'Neutraal middenformaatnummer en aantal opnamen',
+      },
+      'site-title': { label: 'Sitetitel', desc: 'Drukt je ingestelde sitetitel op het diaraam' },
+      custom: { label: 'Eigen tekst', desc: 'Je eigen korte studio- of fotografenstempel' },
+      none: { label: 'Schoon kader', desc: 'Geen technische opdruk bovenaan het diaraam' },
+    },
+    slideLabelText: 'Eigen dia-opdruk',
+    slideLabelTextPlaceholder: 'bijv. STUDIO NOORD · ARCHIEF',
+    slideLabelHint: 'Zichtbaar bovenaan bij „Lichtbak-dia’s“ (max. 32 tekens).',
     lookTitle: 'Uiterlijk & beweging',
     lookSub: 'Effecten en kleine bedieningselementen op elke pagina.',
     transitions: 'Paginaovergangen',

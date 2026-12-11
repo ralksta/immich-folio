@@ -239,6 +239,41 @@ export const settings: AdminDictionary['settings'] = {
         desc: 'Vollbild-Startseite mit einem einzigen „Eintreten“-Link',
       },
     },
+    albumCardStyle: 'Album-Cover-Stil',
+    albumCardStyles: {
+      default: { label: 'Klassisch flach', desc: 'Schlichte Standard-Kachel ohne 3D-Tiefe' },
+      acrylic: { label: 'Acrylglas-Block', desc: 'Massive Museums-Acrylscheibe mit 3D-Reflex' },
+      'acrylic-stack': {
+        label: 'Acryl + Foto-Stapel',
+        desc: 'Acrylscheibe mit auffächernden Begleitfotos',
+      },
+      slipcase: { label: 'Archiv-Schuber', desc: 'Leinen-Rücken mit herausgleitenden Abzügen' },
+      'baryt-fan': {
+        label: 'Passepartout-Fächer',
+        desc: 'Vier gerahmte Abzüge, die sich auffächern',
+      },
+      'acrylic-scrub': {
+        label: 'Acryl-Durchblättern',
+        desc: 'Horizontal übers Glas fahren zum Blättern',
+      },
+      slides: { label: 'Leuchttisch-Dias', desc: 'Hinterleuchtete 6×7-Mittelformat-Diarahmen' },
+    },
+    slideLabelMode: 'Dia-Rahmenprägung',
+    slideLabelModes: {
+      technical: {
+        label: 'Technisch (01 · 6×7)',
+        desc: 'Neutrale Mittelformat-Nummer & Bildanzahl',
+      },
+      'site-title': {
+        label: 'Website-Titel',
+        desc: 'Zeigt deinen konfigurierten Website-Titel auf dem Dia',
+      },
+      custom: { label: 'Eigener Text', desc: 'Eigener kurzer Studio- oder Fotografen-Stempel' },
+      none: { label: 'Ohne Prägung', desc: 'Schlichter Diarahmen ohne obere Beschriftung' },
+    },
+    slideLabelText: 'Eigene Dia-Beschriftung',
+    slideLabelTextPlaceholder: 'z. B. ATELIER NORD · ARCHIV',
+    slideLabelHint: 'Erscheint oben auf dem Diarahmen bei „Leuchttisch-Dias“ (max. 32 Zeichen).',
     lookTitle: 'Optik & Bewegung',
     lookSub: 'Effekte und kleine Bedienelemente auf jeder Seite.',
     transitions: 'Seitenübergänge',

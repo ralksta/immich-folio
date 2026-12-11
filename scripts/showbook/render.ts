@@ -289,6 +289,16 @@ export function renderShowbookHtml(
             <div class="swatch-card__note">${escapeHtml(t.note[lang])}</div>
           </div>`,
         ).join('')}
+        <div class="swatch-card swatch-card--covers">
+          <div>
+            <div class="swatch-card__top">
+              <span class="swatch-card__name">${escapeHtml(c.themesOverview.coverStylesCard.title)}</span>
+              <span class="swatch-card__fonts" style="margin-top: 0;">0 % AI · CSS 3D</span>
+            </div>
+            <div class="swatch-card__fonts">${escapeHtml(c.themesOverview.coverStylesCard.subtitle)}</div>
+          </div>
+          <div class="swatch-card__note">${escapeHtml(c.themesOverview.coverStylesCard.items)}</div>
+        </div>
       </div>
     </div>
     ${renderChromeFoot(c.editionLabel, 7)}

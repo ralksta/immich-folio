@@ -203,6 +203,9 @@ export const pages = {
     coverGrid: 'Album Cover Grid',
     coverGridHint:
       "Overrides how the album covers are tiled on this page — the photos inside the albums are not affected. Leave the column count empty to follow the site-wide grid setting, and the gap empty to keep the theme's own spacing. Tablet widths show at most two covers per row.",
+    coverStyle: 'Album Cover Style',
+    coverStyleInherit: 'Inherit from site theme',
+    coverStyleHint: 'Overrides the 3D presentation style of album covers on this page only.',
     photoGrid: 'Photo Grid (Albums On This Page)',
     photoGridHint:
       'How the photos inside every album on this page are laid out. Leave both empty to follow Settings › Grid; a single album can still override this in gallery.yaml.',

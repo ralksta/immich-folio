@@ -146,6 +146,7 @@ const everySubpageKey: Required<SubpageYaml> = {
   location: 'city',
   grid: { columns: 4, gap: 6, aspectRatio: '3/2', layout: 'justified' },
   coverGrid: { columns: 2, gap: 8, aspectRatio: '1', layout: 'masonry' },
+  coverStyle: 'acrylic-stack',
 };
 
 describe('subpage keys', () => {

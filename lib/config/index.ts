@@ -5,7 +5,7 @@ import { resolveAuthSecret } from '../secret';
 import { resolveSiteUrl } from '../siteUrl';
 import { getInstallCredentials, installFilePath } from '../install';
 import { loadYaml, clearYamlCache, validateUuid } from './parser';
-import { resolveTheme, VALID_LAYOUTS, DEFAULT_PRESET } from './theme';
+import { resolveTheme, isAlbumCardStyle, VALID_LAYOUTS, DEFAULT_PRESET } from './theme';
 import { ALBUM_SORT_MODES, isAlbumSortMode, type AlbumSortMode } from '../albumSort';
 import { LOCATION_PRECISIONS, isLocationPrecision, type LocationPrecision } from '../mapPrecision';
 import {
@@ -584,6 +584,7 @@ export function deriveGallery(gallery: GalleryYaml): GalleryDerivation {
         essayText: sp.essayText,
         enabled: sp.enabled !== false,
         hidden: sp.hidden === true,
+        ...(isAlbumCardStyle(sp.coverStyle) ? { coverStyle: sp.coverStyle } : {}),
         ...buildSubpageGrids(sp.grid, sp.coverGrid),
       };
     });
@@ -623,6 +624,7 @@ export function deriveGallery(gallery: GalleryYaml): GalleryDerivation {
         essayText: sp.essayText,
         enabled: sp.enabled !== false,
         hidden: sp.hidden === true,
+        ...(isAlbumCardStyle(sp.coverStyle) ? { coverStyle: sp.coverStyle } : {}),
         ...buildSubpageGrids(sp.grid, sp.coverGrid),
       };
     });

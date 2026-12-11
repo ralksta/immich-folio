@@ -36,8 +36,8 @@ export const de: ShowbookCopy = {
       },
       {
         num: '03',
-        title: 'Zwölf Themes',
-        sub: 'Darkroom, Gallery & eigene Tokens',
+        title: '14 Themes & 3D-Cover',
+        sub: 'Atelier, Darkroom, 3D-Karten & Tokens',
         page: 'S. 07',
       },
       {
@@ -192,25 +192,41 @@ export const de: ShowbookCopy = {
     ],
   },
   themesOverview: {
-    kicker: '03 — ZWÖLF THEMES · DARK & LIGHT',
-    title: 'ZWÖLF CHARAKTERE. BEIDE MODI.',
-    lead: 'Jedes integrierte Preset bringt abgestimmte Dark- und Light-Paletten, Font-Duos und Bildrahmen mit. Besucher wechseln live den Modus, während Akzentfarbe und Handschrift erhalten bleiben.',
+    kicker: '03 — VIERZEHN THEMES · DARK & LIGHT',
+    title: 'VIERZEHN CHARAKTERE. BEIDE MODI.',
+    lead: 'Jedes Preset bringt abgestimmte Dark- und Light-Paletten, Font-Duos und optionale 3D-Albumcover mit. Besucher wechseln live den Modus, während deine Handschrift erhalten bleibt.',
     showcaseLabel: 'ABB. 02 — STUDIO MODERN · DARK MODE VS. LIGHT MODE',
-    matrixTitle: 'ALLE 12 INTEGRIERTEN PRESETS',
+    matrixTitle: 'ALLE 14 PRESETS & 3D-ALBUMCOVER-STILE',
+    coverStylesCard: {
+      title: '6 AI-FREIE 3D-ALBUMCOVER-STILE',
+      subtitle: 'Global oder je Seite · Echte Album-Begleitfotos',
+      items:
+        'Acrylglas-Block · Acryl + Stapel · Archiv-Schuber · Passepartout-Fächer · Acryl-Durchblättern · Leuchttisch-Dias',
+    },
   },
   themesCurated: {
-    kicker: '03 — KURATIERTE PRESETS & EIGENE TOKENS',
+    kicker: '03 — KURATIERTE PRESETS & 3D-COVER',
     title: 'MIT PRESET STARTEN. FEINJUSTIEREN.',
-    lead: 'Jedes Theme geht tiefer als reine Farben — von der neutralgrauen ISO-3664-Wand in Kunsthalle über japanisches Washi-Papier in Ma bis zu Eckmarkierungen in Cyanotype.',
+    lead: 'Jedes Theme geht tiefer als reine Farben — von Acrylglas-Stapeln in Atelier und 6×7-Leuchttisch-Dias in Darkroom bis zur ISO-3664-Wand in Kunsthalle und Washi-Papier in Ma.',
     customHeading: 'EIGENE DESIGN-TOKENS',
     customSpecs: [
       { key: 'AKZENTFARBE', val: 'Freier Hex-Wert (z.B. #e60012)' },
       { key: 'SCHRIFTEN', val: '3 Google-Font-Slots, lokal gecacht' },
-      { key: 'BILDRAHMEN', val: 'Ohne · Passepartout · Schlagschatten' },
+      { key: '3D-COVER', val: '6 haptische CSS-3D-Stile + Dia-Prägung' },
       { key: 'TEXTUR', val: 'Optionales Filmkorn & Eckenradius' },
     ],
     plateCaption: 'TAFEL 02 · MONOCHROM-STUDIE · ',
     presets: [
+      {
+        name: 'ATELIER',
+        meta: 'MESSING · ACRYL-STAPEL',
+        file: '/screenshots/album-cards-acrylic-stack.png',
+      },
+      {
+        name: 'DARKROOM',
+        meta: 'KODAK AMBER · 6×7 DIAS',
+        file: '/screenshots/album-cards-slides.png',
+      },
       {
         name: 'EDITORIAL',
         meta: 'BODONI MODA · MAGAZIN',
@@ -220,16 +236,6 @@ export const de: ShowbookCopy = {
         name: 'MONOGRAPH',
         meta: 'INSTRUMENT SERIF · BUCH',
         file: '/screenshots/theme-monograph-home.png',
-      },
-      {
-        name: 'NOIR',
-        meta: 'LIBRE BASKERVILLE · DUNKELKAMMER',
-        file: '/screenshots/theme-noir-home.png',
-      },
-      {
-        name: 'MINIMAL',
-        meta: 'GEIST · SCHWEIZER RASTER',
-        file: '/screenshots/theme-minimal-grid.png',
       },
     ],
   },
@@ -396,7 +402,7 @@ export const de: ShowbookCopy = {
       { label: 'STACK', value: 'Next.js 16 · React 19 · TypeScript · Vanilla CSS' },
       { label: 'IMAGE', value: 'ghcr.io/phareworks/immich-folio:latest (~150 MB non-root)' },
       { label: 'IMMICH', value: 'Immich Server 3.0+ (lokale LAN-URL + scoped API-Key)' },
-      { label: 'THEMING', value: '12 Dark/Light-Presets · 7 Heros · 6+ Grid-Layouts' },
+      { label: 'THEMING', value: '14 Dark/Light-Presets · 6 3D-Cover-Stile · 7 Heros · 6+ Grids' },
       { label: 'SICHERHEIT', value: 'Reverse Proxy · AES-256 Asset-Tokens · IP-Rate-Limit' },
       { label: 'PERFORMANCE', value: 'In-Memory-TTL-Cache · Stale-Fallback · optionales CDN' },
       { label: 'SPRACHEN', value: 'Deutsch, English, Français, Español, Italiano, Nederlands' },

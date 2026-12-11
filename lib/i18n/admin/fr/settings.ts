@@ -232,6 +232,47 @@ export const settings: AdminDictionary['settings'] = {
         desc: 'Écran d’accueil plein écran avec un seul lien Entrer',
       },
     },
+    albumCardStyle: 'Style des couvertures d’albums',
+    albumCardStyles: {
+      default: { label: 'Classique à plat', desc: 'Vignette standard épurée sans relief 3D' },
+      acrylic: { label: 'Bloc acrylique', desc: 'Plaque acrylique de musée avec reflets 3D' },
+      'acrylic-stack': {
+        label: 'Acrylique + pile',
+        desc: 'Plaque acrylique avec photos en éventail derrière',
+      },
+      slipcase: {
+        label: 'Étui d’archives',
+        desc: 'Dos toilé laissant glisser des tirages décalés',
+      },
+      'baryt-fan': {
+        label: 'Éventail passe-partout',
+        desc: 'Quatre tirages sous passe-partout en éventail',
+      },
+      'acrylic-scrub': {
+        label: 'Feuilletage acrylique',
+        desc: 'Survolez horizontalement pour feuilleter le verre',
+      },
+      slides: {
+        label: 'Diapositives rétroéclairées',
+        desc: 'Pile de caches 6×7 sur table lumineuse',
+      },
+    },
+    slideLabelMode: 'Marquage du cache diapo',
+    slideLabelModes: {
+      technical: {
+        label: 'Technique (01 · 6×7)',
+        desc: 'Index moyen format neutre et nombre de vues',
+      },
+      'site-title': { label: 'Titre du site', desc: 'Imprime le titre du site sur le cache diapo' },
+      custom: {
+        label: 'Texte personnalisé',
+        desc: 'Votre propre signature courte d’atelier ou de studio',
+      },
+      none: { label: 'Cadre vierge', desc: 'Aucun marquage technique en haut du cache' },
+    },
+    slideLabelText: 'Texte personnalisé du cache',
+    slideLabelTextPlaceholder: 'ex. ATELIER NORD · ARCHIVE',
+    slideLabelHint: 'Affiché en haut du cache pour « Diapositives rétroéclairées » (32 car. max).',
     lookTitle: 'Apparence & mouvement',
     lookSub: 'Effets et petites commandes sur chaque page.',
     transitions: 'Transitions entre pages',

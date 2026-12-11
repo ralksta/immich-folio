@@ -44,6 +44,7 @@ import {
   PHOTO_GRID_GAP_MAX,
   slugify,
 } from '@/lib/config/schema';
+import { VALID_ALBUM_CARD_STYLES } from '@/lib/config/theme';
 import { useAdminDictionary } from '../AdminI18n';
 import { PAGE_LAYOUTS } from '@/lib/admin/layouts';
 
@@ -122,6 +123,7 @@ export default function SubpageDrawer({
 }: SubpageDrawerProps) {
   const dict = useAdminDictionary();
   const t = dict.pages.subpageDrawer;
+  const cardStyleLabels = dict.settings.theme.albumCardStyles;
   const sheet = (
     <div
       className={`subpage-drawer-container${inline ? ' subpage-drawer-container--inline' : ''}`}
@@ -387,19 +389,42 @@ export default function SubpageDrawer({
                                   vanishes while you edit is worse than one that
                                   has no effect yet. */}
                 {sp.grid?.layout !== 'essay' && sp.essayText == null && (
-                  <GridOverrideFields
-                    label={t.coverGrid}
-                    hint={t.coverGridHint}
-                    columnsMin={COVER_GRID_COLUMNS_MIN}
-                    columnsMax={COVER_GRID_COLUMNS_MAX}
-                    gapMax={COVER_GRID_GAP_MAX}
-                    value={sp.coverGrid}
-                    onChange={(next) =>
-                      updateSubpage(spIndex, {
-                        coverGrid: normalizeSubpageGrid(next),
-                      })
-                    }
-                  />
+                  <>
+                    <div className="admin-field" style={{ marginTop: '1rem' }}>
+                      <label htmlFor="subpage-cover-style">{t.coverStyle}</label>
+                      <select
+                        id="subpage-cover-style"
+                        value={sp.coverStyle ?? ''}
+                        onChange={(e) =>
+                          updateSubpage(spIndex, {
+                            coverStyle: e.target.value || undefined,
+                          })
+                        }
+                      >
+                        <option value="">{t.coverStyleInherit}</option>
+                        {VALID_ALBUM_CARD_STYLES.map((style) => (
+                          <option key={style} value={style}>
+                            {cardStyleLabels[style].label}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="admin-field-hint">{t.coverStyleHint}</p>
+                    </div>
+
+                    <GridOverrideFields
+                      label={t.coverGrid}
+                      hint={t.coverGridHint}
+                      columnsMin={COVER_GRID_COLUMNS_MIN}
+                      columnsMax={COVER_GRID_COLUMNS_MAX}
+                      gapMax={COVER_GRID_GAP_MAX}
+                      value={sp.coverGrid}
+                      onChange={(next) =>
+                        updateSubpage(spIndex, {
+                          coverGrid: normalizeSubpageGrid(next),
+                        })
+                      }
+                    />
+                  </>
                 )}
 
                 {/* Photo grid — the albums opened from this page.

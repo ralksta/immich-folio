@@ -222,6 +222,10 @@ export const pages: AdminDictionary['pages'] = {
     coverGrid: 'Grille des couvertures d’albums',
     coverGridHint:
       'Remplace la disposition des couvertures d’albums sur cette page — les photos à l’intérieur des albums ne sont pas concernées. Laissez le nombre de colonnes vide pour suivre la grille du site, et l’espacement vide pour garder celui du thème. Sur tablette, au plus deux couvertures s’affichent par rangée.',
+    coverStyle: 'Style des couvertures d’albums',
+    coverStyleInherit: 'Hériter du thème du site',
+    coverStyleHint:
+      'Remplace le style de présentation 3D des couvertures d’albums uniquement sur cette page.',
     photoGrid: 'Grille des photos (albums de cette page)',
     photoGridHint:
       'La disposition des photos à l’intérieur de chaque album de cette page. Laissez les deux champs vides pour suivre Paramètres › Grille ; un album peut toujours la remplacer dans gallery.yaml.',

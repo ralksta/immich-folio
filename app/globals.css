@@ -10,6 +10,8 @@
 @import url('./themes/cyanotype.css');
 @import url('./themes/salon.css');
 @import url('./themes/birch.css');
+@import url('./themes/atelier.css');
+@import url('./themes/darkroom.css');
 
 @import url('./tokens.css');
 @import url('./leaflet.css');
@@ -25,6 +27,7 @@
 @import url('./styles/main.css');
 @import url('./styles/hero.css');
 @import url('./styles/subpage.css');
+@import url('./styles/album-cards.css');
 @import url('./styles/album.css');
 @import url('./styles/states.css');
 @import url('./styles/controls.css');

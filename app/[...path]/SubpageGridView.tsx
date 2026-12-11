@@ -1,9 +1,14 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { imageUrl, type ImageRef } from '@/lib/urls';
-import { SubpageSectionConfig } from '@/lib/config';
+import {
+  SubpageSectionConfig,
+  type AlbumCardStyle,
+  type SlideLabelMode,
+} from '@/lib/config/schema';
 import { getServerDictionary } from '@/lib/i18n/server';
 import { BackLink } from '@/components/BackLink';
+import { AlbumCoverCard } from '@/components/AlbumCoverCard';
 
 interface SubpageAlbum {
   id: string;
@@ -13,6 +18,8 @@ interface SubpageAlbum {
   albumThumbnailAssetId: string | null;
   /** The cover asset as Immich has it, so an edited cover gets its edit marker (#831). */
   cover?: ImageRef;
+  /** Additional real album assets used by layered 3D card styles. */
+  previewCovers?: ImageRef[];
   /** EXPERIMENTAL: focal point for the cover crop (CSS object-position) */
   coverPosition?: string;
 }
@@ -35,6 +42,14 @@ interface SubpageGridViewProps {
   gridStyle?: React.CSSProperties;
   /** The subpage that follows this one in the nav/homepage order, if any (#591). */
   nextSubpage?: { slug: string; name: string };
+  /** Album cover presentation style (theme default or per-subpage override). */
+  cardStyle?: AlbumCardStyle;
+  /** Slide-mount top imprint mode for `slides` style. */
+  slideLabelMode?: SlideLabelMode;
+  /** Custom slide-mount imprint text when `slideLabelMode === 'custom'`. */
+  slideLabelText?: string;
+  /** Configured portfolio title, used when `slideLabelMode === 'site-title'`. */
+  siteTitle?: string;
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -46,27 +61,64 @@ function AlbumGrid({
   slug,
   gridStyle,
   priorityFirstRow = false,
+  cardStyle = 'default',
+  slideLabelMode,
+  slideLabelText,
+  siteTitle,
 }: {
   albums: SubpageAlbum[];
   placeholderMap: Map<string, Placeholder | null>;
   slug: string;
   gridStyle?: React.CSSProperties;
   priorityFirstRow?: boolean;
+  cardStyle?: AlbumCardStyle;
+  slideLabelMode?: SlideLabelMode;
+  slideLabelText?: string;
+  siteTitle?: string;
 }) {
+  const isStyled = cardStyle !== 'default';
   return (
-    <div className="subpage-grid" style={gridStyle}>
+    <div className={`subpage-grid${isStyled ? ' subpage-grid--styled' : ''}`} style={gridStyle}>
       {albums.map((album, i) => {
         const ph = placeholderMap.get(album.id) ?? null;
         const isPriority = priorityFirstRow && i < 3;
+        const coverRef = album.cover ?? album.albumThumbnailAssetId;
+        const coverSrc = coverRef ? imageUrl(coverRef, 'preview') : null;
+        const ariaLabel = getServerDictionary().subpage.coverAria(
+          album.albumName,
+          photoCount(album.assetCount),
+        );
+
+        if (isStyled) {
+          return (
+            <AlbumCoverCard
+              key={album.id}
+              href={`/${slug}/${album.slug}`}
+              ariaLabel={ariaLabel}
+              cardStyle={cardStyle}
+              index={i}
+              albumName={album.albumName}
+              photoCountText={photoCount(album.assetCount)}
+              assetCount={album.assetCount}
+              coverSrc={coverSrc}
+              coverBlurDataURL={ph?.blurDataURL}
+              coverPosition={album.coverPosition}
+              dominantColor={ph?.dominantColor}
+              priority={isPriority}
+              previewSrcs={(album.previewCovers ?? []).map((ref) => imageUrl(ref, 'preview'))}
+              slideLabelMode={slideLabelMode}
+              slideLabelText={slideLabelText}
+              siteTitle={siteTitle}
+            />
+          );
+        }
+
         return (
           <Link
             key={album.id}
             href={`/${slug}/${album.slug}`}
             className="subpage-grid__item"
-            aria-label={getServerDictionary().subpage.coverAria(
-              album.albumName,
-              photoCount(album.assetCount),
-            )}
+            aria-label={ariaLabel}
           >
             {/* The loading colour belongs to the image, not the card: presets
                 with a caption bar below the cover (studio-modern) would
@@ -129,6 +181,10 @@ export function SubpageGridView({
   index,
   gridStyle,
   nextSubpage,
+  cardStyle = 'default',
+  slideLabelMode,
+  slideLabelText,
+  siteTitle,
 }: SubpageGridViewProps) {
   // Build lookup maps once
   const albumMap = new Map(albums.map((a) => [a.id, a]));
@@ -192,6 +248,10 @@ export function SubpageGridView({
                 slug={slug}
                 gridStyle={gridStyle}
                 priorityFirstRow={secIdx === 0}
+                cardStyle={cardStyle}
+                slideLabelMode={slideLabelMode}
+                slideLabelText={slideLabelText}
+                siteTitle={siteTitle}
               />
             </section>
           );
@@ -204,6 +264,10 @@ export function SubpageGridView({
           slug={slug}
           gridStyle={gridStyle}
           priorityFirstRow
+          cardStyle={cardStyle}
+          slideLabelMode={slideLabelMode}
+          slideLabelText={slideLabelText}
+          siteTitle={siteTitle}
         />
       )}
 

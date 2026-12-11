@@ -214,6 +214,10 @@ export const pages: AdminDictionary['pages'] = {
     coverGrid: 'Cuadrícula de portadas de álbumes',
     coverGridHint:
       'Cambia cómo se distribuyen las portadas de los álbumes en esta página; las fotos de dentro de los álbumes no se ven afectadas. Deja vacío el número de columnas para seguir el ajuste de cuadrícula del sitio, y el espaciado vacío para mantener el del tema. En anchos de tableta se muestran como máximo dos portadas por fila.',
+    coverStyle: 'Estilo de portadas de álbumes',
+    coverStyleInherit: 'Heredar del tema del sitio',
+    coverStyleHint:
+      'Cambia el estilo de presentación 3D de las portadas de álbumes solo en esta página.',
     photoGrid: 'Cuadrícula de fotos (álbumes de esta página)',
     photoGridHint:
       'Cómo se distribuyen las fotos dentro de cada álbum de esta página. Deja ambos vacíos para seguir Ajustes › Cuadrícula; un álbum concreto aún puede cambiarlo en gallery.yaml.',

@@ -4,7 +4,12 @@ import { useState, type CSSProperties } from 'react';
 import * as Icons from '../Icons';
 import OptionGrid, { toOptions } from '../fields/OptionGrid';
 import ToggleCard from '../fields/ToggleCard';
-import { DEFAULT_PRESET } from '@/lib/config/theme';
+import {
+  DEFAULT_PRESET,
+  SLIDE_LABEL_MAX_LENGTH,
+  VALID_ALBUM_CARD_STYLES,
+  VALID_SLIDE_LABEL_MODES,
+} from '@/lib/config/theme';
 import { PRESET_IDS, PRESET_REGISTRY } from '@/lib/config/presets';
 import { effectiveTheme, FieldError, InfoPopover, SplitSection } from './fields';
 import type { SectionProps } from './types';
@@ -12,6 +17,8 @@ import { rich, useAdminDictionary } from '../AdminI18n';
 
 const PHOTO_FRAMES = ['none', 'passepartout', 'shadow'];
 const HERO_STYLES = ['split', 'fullbleed', 'minimal', 'stacked', 'typographic', 'mosaic', 'cover'];
+const ALBUM_CARD_STYLES = [...VALID_ALBUM_CARD_STYLES];
+const SLIDE_LABEL_MODES = [...VALID_SLIDE_LABEL_MODES];
 
 /** The accent swatches; their names come from `settings.theme.swatches`. */
 const SWATCHES = [
@@ -29,6 +36,35 @@ function PhotoFramePreview({ value }: { value: string }) {
     <div className="frame-card-preview">
       <div className={`mini-frame-demo frame-${value}`}>
         <div className="mini-frame-photo" />
+      </div>
+    </div>
+  );
+}
+
+function AlbumCardStylePreview({ value }: { value: string }) {
+  return (
+    <div className="frame-card-preview">
+      <div className={`mini-album-card-demo style-${value}`}>
+        {(value === 'acrylic-stack' ||
+          value === 'acrylic-scrub' ||
+          value === 'slipcase' ||
+          value === 'baryt-fan' ||
+          value === 'slides') && <div className="mini-card-back back-2" />}
+        {(value === 'acrylic-stack' ||
+          value === 'acrylic-scrub' ||
+          value === 'slipcase' ||
+          value === 'baryt-fan' ||
+          value === 'slides') && <div className="mini-card-back back-1" />}
+        {value === 'slipcase' && <div className="mini-card-spine" />}
+        <div className="mini-card-front">
+          {value === 'acrylic-scrub' && (
+            <div className="mini-card-scrub">
+              <span className="is-on" />
+              <span />
+              <span />
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -344,7 +380,7 @@ export default function ThemeSection({ settings, update, fieldErrors }: SectionP
         num={v3.num.framing}
         title={t.frameTitle}
         description={t.frameSub}
-        keywords={`${t.frameTitle} ${t.photoFrame} ${t.heroStyle} passepartout shadow split fullbleed minimal stacked typographic mosaic cover`}
+        keywords={`${t.frameTitle} ${t.photoFrame} ${t.heroStyle} ${t.albumCardStyle} ${t.slideLabelMode} passepartout shadow split fullbleed minimal stacked typographic mosaic cover acrylic slipcase slides`}
       >
         <OptionGrid
           label={t.photoFrame}
@@ -354,6 +390,52 @@ export default function ThemeSection({ settings, update, fieldErrors }: SectionP
           cardClassName="frame-card"
           renderPreview={(o) => <PhotoFramePreview value={o.value} />}
         />
+
+        <OptionGrid
+          label={t.albumCardStyle}
+          options={toOptions(ALBUM_CARD_STYLES, t.albumCardStyles)}
+          value={theme.albumCardStyle ?? 'default'}
+          onSelect={(v) => update('theme.albumCardStyle', v)}
+          cardClassName="frame-card"
+          renderPreview={(o) => <AlbumCardStylePreview value={o.value} />}
+        />
+
+        <div className="v3-surface-box" style={{ marginTop: '0.75rem' }}>
+          <div className="v3-fields-2col">
+            <div className="admin-field">
+              <label htmlFor="theme-slide-label-mode">{t.slideLabelMode}</label>
+              <select
+                id="theme-slide-label-mode"
+                value={theme.slideLabelMode ?? 'technical'}
+                onChange={(e) => update('theme.slideLabelMode', e.target.value)}
+              >
+                {SLIDE_LABEL_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {t.slideLabelModes[mode].label}
+                  </option>
+                ))}
+              </select>
+              <p className="admin-field-hint">
+                {t.slideLabelModes[theme.slideLabelMode ?? 'technical']?.desc}
+              </p>
+            </div>
+
+            {(theme.slideLabelMode ?? 'technical') === 'custom' && (
+              <div className="admin-field">
+                <label htmlFor="theme-slide-label-text">{t.slideLabelText}</label>
+                <input
+                  id="theme-slide-label-text"
+                  type="text"
+                  maxLength={SLIDE_LABEL_MAX_LENGTH}
+                  value={settings.theme?.slideLabelText ?? theme.slideLabelText ?? ''}
+                  onChange={(e) => update('theme.slideLabelText', e.target.value)}
+                  placeholder={t.slideLabelTextPlaceholder}
+                />
+                <p className="admin-field-hint">{t.slideLabelHint}</p>
+              </div>
+            )}
+          </div>
+        </div>
 
         <OptionGrid
           label={t.heroStyle}

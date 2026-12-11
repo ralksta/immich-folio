@@ -202,9 +202,9 @@ body {
 
         <figure class="plate">
           <div class="frame frame--light">
-            <img src="${spreads.themes}" alt="Immich Folio Showbook Page 07 Twelve Theme Presets" />
+            <img src="${spreads.themes}" alt="Immich Folio Showbook Page 07 Fourteen Theme Presets and 3D Album Covers" />
           </div>
-          <figcaption class="caption"><span class="num">07</span> TWELVE THEME PRESETS</figcaption>
+          <figcaption class="caption"><span class="num">07</span> 14 THEMES &amp; 3D COVERS</figcaption>
         </figure>
 
         <figure class="plate">

@@ -254,6 +254,46 @@ export const PRESET_REGISTRY: readonly PresetDefinition[] = [
     card: { bg: '#f3f5f1', tile: '#e9ece6', accent: '#2c5d44', type: 'sans', gap: 3 },
     ownStyles: true,
   },
+  {
+    id: 'atelier',
+    label: 'Atelier',
+    tagline: 'Gallery vitrine, brushed brass',
+    description:
+      'Warm slate and ivory vitrine: Cormorant Garamond, DM Sans, brushed brass and acrylic album stacks.',
+    theme: {
+      accent: '#7a5916',
+      accentDark: '#d4b06a',
+      fonts: { heading: 'Cormorant Garamond', body: 'DM Sans', caption: 'IBM Plex Mono' },
+      radius: 2,
+      photoFrame: 'none',
+      grain: false,
+      headerDot: true,
+      heroStyle: 'split',
+      albumCardStyle: 'acrylic-stack',
+    },
+    card: { bg: '#131417', tile: '#191b20', accent: '#d4b06a', type: 'serif', gap: 6 },
+    ownStyles: true,
+  },
+  {
+    id: 'darkroom',
+    label: 'Darkroom',
+    tagline: 'Analog light table, amber',
+    description:
+      'Warm darkroom charcoal, Kodak-amber accents, subtle grain and backlit 6×7 slide mounts.',
+    theme: {
+      accent: '#8c4b00',
+      accentDark: '#e59a38',
+      fonts: { heading: 'Newsreader', body: 'DM Sans', caption: 'IBM Plex Mono' },
+      radius: 2,
+      photoFrame: 'none',
+      grain: true,
+      headerDot: false,
+      heroStyle: 'fullbleed',
+      albumCardStyle: 'slides',
+    },
+    card: { bg: '#11100f', tile: '#181614', accent: '#e59a38', type: 'serif', gap: 6 },
+    ownStyles: true,
+  },
 ];
 
 /** Preset ids in registry order: the order every picker shows them in. */
