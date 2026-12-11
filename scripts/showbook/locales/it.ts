@@ -198,7 +198,7 @@ export const it: ShowbookCopy = {
     showcaseLabel: 'FIG. 02 — STUDIO MODERN · SCURO VS. CHIARO',
     matrixTitle: 'TUTTI I 14 TEMI INTEGRATI E COPERTINE 3D',
     coverStylesCard: {
-      title: '6 COPERTINE ALBUM 3D SENZA IA',
+      title: '6 COPERTINE ALBUM 3D',
       subtitle: 'Globale o per pagina · Vere foto dell’album',
       items:
         'Blocco acrilico · Acrilico + pila · Cofano d’archivio · Ventaglio passe-partout · Sfoglia su acrilico · Diapositive 6×7',

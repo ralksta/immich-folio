@@ -293,7 +293,7 @@ export function renderShowbookHtml(
           <div>
             <div class="swatch-card__top">
               <span class="swatch-card__name">${escapeHtml(c.themesOverview.coverStylesCard.title)}</span>
-              <span class="swatch-card__fonts" style="margin-top: 0;">0 % AI · CSS 3D</span>
+              <span class="swatch-card__fonts" style="margin-top: 0;">PURE CSS 3D</span>
             </div>
             <div class="swatch-card__fonts">${escapeHtml(c.themesOverview.coverStylesCard.subtitle)}</div>
           </div>

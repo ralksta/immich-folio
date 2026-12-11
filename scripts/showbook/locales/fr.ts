@@ -198,7 +198,7 @@ export const fr: ShowbookCopy = {
     showcaseLabel: 'FIG. 02 — STUDIO MODERN · MODE SOMBRE VS. MODE CLAIR',
     matrixTitle: 'LES 14 THÈMES INTÉGRÉS & COUVERTURES 3D',
     coverStylesCard: {
-      title: '6 COUVERTURES D’ALBUM 3D SANS IA',
+      title: '6 COUVERTURES D’ALBUM 3D',
       subtitle: 'Global ou par page · Vraies photos de l’album',
       items:
         'Bloc acrylique · Acrylique + pile · Étui d’archives · Éventail passe-partout · Feuilletage · Diapositives 6×7',
