@@ -77,6 +77,7 @@ export function parseGalleryYaml(raw: Record<string, unknown>): GalleryState {
       grid: sp.grid as Subpage['grid'],
       coverGrid:
         (sp.coverGrid as Subpage['coverGrid']) ?? seedCoverGrid(sp.grid as Subpage['grid']),
+      coverStyle: sp.coverStyle as string | undefined,
     }));
   } else if (raw.subpages && typeof raw.subpages === 'object') {
     subpages = Object.entries(raw.subpages as Record<string, unknown>).map(([name, value]) => {
@@ -101,6 +102,7 @@ export function parseGalleryYaml(raw: Record<string, unknown>): GalleryState {
         grid: sp.grid as Subpage['grid'],
         coverGrid:
           (sp.coverGrid as Subpage['coverGrid']) ?? seedCoverGrid(sp.grid as Subpage['grid']),
+        coverStyle: sp.coverStyle as string | undefined,
       };
     });
   }
@@ -135,6 +137,7 @@ export function serializeGallery(gallery: GalleryState): Record<string, unknown>
       if (sp.essayFile) entry.essayFile = sp.essayFile;
       if (sp.grid) entry.grid = sp.grid;
       if (sp.coverGrid) entry.coverGrid = sp.coverGrid;
+      if (sp.coverStyle) entry.coverStyle = sp.coverStyle;
       if (sp.location) entry.location = sp.location;
 
       if (sp.sections && sp.sections.length > 0) {

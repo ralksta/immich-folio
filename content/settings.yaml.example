@@ -89,11 +89,15 @@ scrollToTop: true
 
 # ── Theme configuration ──────────────────────────────────────────
 # Presets: studio-modern (default), studio, minimal, editorial, classic,
-#          noir, monograph, kunsthalle, ma, cyanotype, salon, birch
+#          noir, monograph, kunsthalle, ma, cyanotype, salon, birch,
+#          atelier, darkroom
 theme:
   preset: "studio-modern"
   # accent: "#e60012"
   # photoFrame: "passepartout" # none, passepartout, shadow
+  # albumCardStyle: "default" # default, acrylic, acrylic-stack, slipcase, baryt-fan, acrylic-scrub, slides
+  # slideLabelMode: "technical" # technical, site-title, custom, none (when albumCardStyle: slides)
+  # slideLabelText: "" # optional custom imprint when slideLabelMode: custom (max 32 chars)
   # grain: true
   # heroStyle: "split" # split, fullbleed, minimal, stacked, typographic, mosaic, cover (EXPERIMENTAL)
   #   Note: "mosaic" needs at least 3 hero images in gallery.yaml (optimal: 6)

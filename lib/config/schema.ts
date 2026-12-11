@@ -10,6 +10,11 @@ export interface SubpageSectionConfig {
   albumIds: string[];
 }
 
+export type AlbumCardStyle =
+  'default' | 'acrylic' | 'acrylic-stack' | 'slipcase' | 'baryt-fan' | 'acrylic-scrub' | 'slides';
+
+export type SlideLabelMode = 'technical' | 'site-title' | 'custom' | 'none';
+
 export interface SubpageConfig {
   name: string;
   slug: string;
@@ -25,6 +30,8 @@ export interface SubpageConfig {
    * is what a pre-#523 gallery.yaml renders with (#523).
    */
   coverGrid?: Partial<GridConfig>;
+  /** Per-subpage 3D album cover style override (falls back to theme.albumCardStyle). */
+  coverStyle?: AlbumCardStyle;
   proofing?: boolean;
   /** Lightbox zoom for the albums here, over the site setting (#467). */
   zoom?: boolean;
@@ -47,6 +54,8 @@ export interface SubpageObjectValue {
   grid?: Partial<GridConfig>;
   /** Album-cover tiles only; falls back to `grid` when unset (#523). */
   coverGrid?: Partial<GridConfig>;
+  /** Per-subpage 3D album cover style override. */
+  coverStyle?: string;
   proofing?: boolean;
   /** Lightbox zoom for the albums here, over the site setting (#467). */
   zoom?: boolean;
@@ -139,6 +148,9 @@ export interface ThemeConfig {
   grain: boolean;
   headerDot: boolean;
   heroStyle: 'split' | 'fullbleed' | 'minimal' | 'stacked' | 'typographic' | 'mosaic' | 'cover';
+  albumCardStyle?: AlbumCardStyle;
+  slideLabelMode?: SlideLabelMode;
+  slideLabelText?: string;
 }
 
 export interface GridConfig {
@@ -503,6 +515,7 @@ export interface GallerySubpageYaml {
     aspectRatio?: string;
     layout?: string;
   };
+  coverStyle?: string;
 }
 
 export interface SettingsYaml {
@@ -550,6 +563,9 @@ export interface SettingsYaml {
         grain?: boolean;
         headerDot?: boolean;
         heroStyle?: string;
+        albumCardStyle?: string;
+        slideLabelMode?: string;
+        slideLabelText?: string;
       };
   grid?: {
     columns?: number;

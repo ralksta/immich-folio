@@ -214,6 +214,10 @@ export const pages: AdminDictionary['pages'] = {
     coverGrid: 'Raster van albumomslagen',
     coverGridHint:
       'Bepaalt hoe de albumomslagen op deze pagina worden ingedeeld — de foto’s in de albums blijven ongewijzigd. Laat het aantal kolommen leeg om de rasterinstelling van de site te volgen, en de tussenruimte leeg om de eigen tussenruimte van het thema te houden. Op tabletbreedte staan er hooguit twee omslagen per rij.',
+    coverStyle: 'Stijl van albumomslagen',
+    coverStyleInherit: 'Overnemen van het sitethema',
+    coverStyleHint:
+      'Overschrijft de 3D-presentatiestijl van de albumomslagen alleen op deze pagina.',
     photoGrid: 'Fotoraster (albums op deze pagina)',
     photoGridHint:
       'Hoe de foto’s in elk album op deze pagina worden ingedeeld. Laat beide leeg om Instellingen › Raster te volgen; een afzonderlijk album kan dit in gallery.yaml nog steeds overschrijven.',

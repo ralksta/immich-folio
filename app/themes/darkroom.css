@@ -1,0 +1,46 @@
+/* ══════════════════════════════════════════════════════
+   THEME: Darkroom — Analog Light Table & Amber
+   ══════════════════════════════════════════════════════
+
+   Warm darkroom charcoal and archival paper in light mode,
+   Newsreader editorial serif titles paired with IBM Plex Mono
+   technical markings and generous spacing for 6×7 slide mounts. */
+
+/* ── Header ───────────────────────────────────────── */
+[data-preset='darkroom'] .header {
+  background: color-mix(in srgb, var(--bg-primary) 92%, transparent);
+  border-bottom-color: var(--border-subtle);
+}
+
+[data-preset='darkroom'] .header__nav-link {
+  font-family: var(--font-caption);
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+}
+
+/* ── Editorial & technical metadata ──────────────── */
+[data-preset='darkroom'] .hero__title,
+[data-preset='darkroom'] .subpage-title,
+[data-preset='darkroom'] .album-header__title {
+  font-weight: 400;
+}
+
+[data-preset='darkroom'] .section-label,
+[data-preset='darkroom'] .subpage-toc__num,
+[data-preset='darkroom'] .photo-grid__item-exif {
+  font-family: var(--font-caption);
+}
+
+/* ── Album cover grid: light-table breathing room ── */
+[data-preset='darkroom'] .subpage-grid {
+  --subpage-gap: 44px;
+}
+
+/* ── Photo grid: contact-sheet rhythm ────────────── */
+[data-preset='darkroom'] .photo-grid {
+  --grid-gap: 14px;
+}
+
+[data-preset='darkroom'] .photo-grid__item:hover img {
+  transform: scale(1.015);
+}

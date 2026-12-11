@@ -37,6 +37,9 @@ export interface Settings {
     grain?: boolean;
     headerDot?: boolean;
     heroStyle?: string;
+    albumCardStyle?: string;
+    slideLabelMode?: string;
+    slideLabelText?: string;
   };
   grid?: {
     columns?: number;

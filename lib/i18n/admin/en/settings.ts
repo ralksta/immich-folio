@@ -231,6 +231,41 @@ export const settings = {
       mosaic: { label: 'Mosaic', desc: 'Dynamic photo collage layout' },
       cover: { label: 'Cover (Experimental)', desc: 'Fullscreen splash with a single Enter link' },
     },
+    albumCardStyle: 'Album Cover Style',
+    albumCardStyles: {
+      default: { label: 'Classic Flat', desc: 'Clean standard cover tile' },
+      acrylic: { label: 'Acrylic Block', desc: 'Deep museum-grade acrylic plate with 3D glare' },
+      'acrylic-stack': {
+        label: 'Acrylic + Stack',
+        desc: 'Acrylic plate backed by fanning album photos',
+      },
+      slipcase: {
+        label: 'Archival Slipcase',
+        desc: 'Linen spine with staggered prints sliding out',
+      },
+      'baryt-fan': { label: 'Passepartout Fan', desc: 'Four matted fine-art prints fanning out' },
+      'acrylic-scrub': {
+        label: 'Acrylic Scrub',
+        desc: 'Hover horizontally across glass to flip photos',
+      },
+      slides: { label: 'Light-Table Slides', desc: 'Backlit 6×7 medium-format slide stack' },
+    },
+    slideLabelMode: 'Slide Frame Imprint',
+    slideLabelModes: {
+      technical: {
+        label: 'Technical (01 · 6×7)',
+        desc: 'Neutral medium-format frame index & exposure count',
+      },
+      'site-title': {
+        label: 'Site Title',
+        desc: 'Prints your configured site title on the slide mount',
+      },
+      custom: { label: 'Custom Text', desc: 'Prints your own short studio or photographer mark' },
+      none: { label: 'Clean Frame', desc: 'No top technical imprint on the slide mount' },
+    },
+    slideLabelText: 'Custom Slide Imprint',
+    slideLabelTextPlaceholder: 'e.g. STUDIO NORD · ARCHIVE',
+    slideLabelHint: 'Shown on the top border of Light-Table Slides (max 32 characters).',
     lookTitle: 'Look & motion',
     lookSub: 'Effects and small controls on every page.',
     transitions: 'Page transitions',

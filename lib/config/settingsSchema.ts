@@ -168,6 +168,9 @@ const themeObjectSchema = z.looseObject({
   grain: bool,
   headerDot: bool,
   heroStyle: str,
+  albumCardStyle: str,
+  slideLabelMode: str,
+  slideLabelText: str,
 });
 
 export type SettingsFieldErrorCode =

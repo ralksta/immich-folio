@@ -217,6 +217,10 @@ export const pages: AdminDictionary['pages'] = {
     coverGrid: 'Griglia delle copertine degli album',
     coverGridHint:
       'Modifica la disposizione delle copertine degli album in questa pagina; le foto all’interno degli album non cambiano. Lascia vuoto il numero di colonne per seguire l’impostazione della griglia del sito, e vuota la spaziatura per mantenere quella del tema. Sui tablet compaiono al massimo due copertine per riga.',
+    coverStyle: 'Stile delle copertine degli album',
+    coverStyleInherit: 'Eredita dal tema del sito',
+    coverStyleHint:
+      'Sostituisce lo stile di presentazione 3D delle copertine degli album solo in questa pagina.',
     photoGrid: 'Griglia delle foto (album di questa pagina)',
     photoGridHint:
       'Come sono disposte le foto dentro ogni album di questa pagina. Lascia vuoti entrambi i campi per seguire Impostazioni › Griglia; un singolo album può comunque modificarlo in gallery.yaml.',

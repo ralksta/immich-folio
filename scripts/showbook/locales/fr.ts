@@ -36,8 +36,8 @@ export const fr: ShowbookCopy = {
       },
       {
         num: '03',
-        title: 'Douze thèmes',
-        sub: 'Sombre, clair & jetons personnalisés',
+        title: '14 thèmes & couvertures 3D',
+        sub: 'Atelier, Darkroom, cartes 3D & jetons',
         page: 'P. 07',
       },
       {
@@ -192,25 +192,41 @@ export const fr: ShowbookCopy = {
     ],
   },
   themesOverview: {
-    kicker: '03 — DOUZE THÈMES · SOMBRE & CLAIR',
-    title: 'DOUZE VOIX CURATÉES. DEUX MODES.',
-    lead: 'Chaque thème intégré inclut des palettes sombre et claire équilibrées, ses paires typographiques et ses cadres. Les visiteurs basculent en direct sans trahir votre identité.',
+    kicker: '03 — QUATORZE THÈMES · SOMBRE & CLAIR',
+    title: 'QUATORZE VOIX CURATÉES. DEUX MODES.',
+    lead: 'Chaque thème intégré inclut des palettes sombre et claire équilibrées, ses paires typographiques et des couvertures d’album 3D en option. Basculez en direct sans trahir votre identité.',
     showcaseLabel: 'FIG. 02 — STUDIO MODERN · MODE SOMBRE VS. MODE CLAIR',
-    matrixTitle: 'LES 12 THÈMES INTÉGRÉS',
+    matrixTitle: 'LES 14 THÈMES INTÉGRÉS & COUVERTURES 3D',
+    coverStylesCard: {
+      title: '6 COUVERTURES D’ALBUM 3D SANS IA',
+      subtitle: 'Global ou par page · Vraies photos de l’album',
+      items:
+        'Bloc acrylique · Acrylique + pile · Étui d’archives · Éventail passe-partout · Feuilletage · Diapositives 6×7',
+    },
   },
   themesCurated: {
-    kicker: '03 — THÈMES CURATÉS & JETONS',
+    kicker: '03 — THÈMES CURATÉS & COUVERTURES 3D',
     title: 'PARTEZ D’UN THÈME. FAITES-LE VÔTRE.',
-    lead: 'Chaque preset va bien au-delà des couleurs — du mur gris neutre ISO 3664 de Kunsthalle aux proportions washi de Ma jusqu’aux repères techniques de Cyanotype.',
+    lead: 'Chaque preset va bien au-delà des couleurs — des piles acryliques d’Atelier et diapos 6×7 de Darkroom au mur ISO 3664 de Kunsthalle et aux repères techniques de Cyanotype.',
     customHeading: 'JETONS PERSONNALISABLES',
     customSpecs: [
       { key: 'ACCENT', val: 'Couleur hex libre (#e60012)' },
       { key: 'POLICES', val: '3 emplacements Google Fonts locaux' },
-      { key: 'CADRE PHOTO', val: 'Aucun · Passe-partout · Ombre' },
+      { key: 'COUVERTURES 3D', val: '6 styles CSS 3D tactiles + cache diapo' },
       { key: 'TEXTURE', val: 'Grain argentique & rayons en option' },
     ],
     plateCaption: 'PLANCHE 02 · ÉTUDE MONOCHROME · ',
     presets: [
+      {
+        name: 'ATELIER',
+        meta: 'LAITON BROSSÉ · PILE ACRYLIQUE',
+        file: '/screenshots/album-cards-acrylic-stack.png',
+      },
+      {
+        name: 'DARKROOM',
+        meta: 'AMBRE KODAK · DIAPOS 6×7',
+        file: '/screenshots/album-cards-slides.png',
+      },
       {
         name: 'EDITORIAL',
         meta: 'BODONI MODA · MAGAZINE',
@@ -220,16 +236,6 @@ export const fr: ShowbookCopy = {
         name: 'MONOGRAPH',
         meta: 'INSTRUMENT SERIF · LIVRE',
         file: '/screenshots/theme-monograph-home.png',
-      },
-      {
-        name: 'NOIR',
-        meta: 'LIBRE BASKERVILLE · LABO',
-        file: '/screenshots/theme-noir-home.png',
-      },
-      {
-        name: 'MINIMAL',
-        meta: 'GEIST · BRUTALISME SUISSE',
-        file: '/screenshots/theme-minimal-grid.png',
       },
     ],
   },
@@ -396,7 +402,7 @@ export const fr: ShowbookCopy = {
       { label: 'STACK', value: 'Next.js 16 · React 19 · TypeScript · Vanilla CSS' },
       { label: 'IMAGE', value: 'ghcr.io/phareworks/immich-folio:latest (~150 Mo non-root)' },
       { label: 'IMMICH', value: 'Serveur Immich 3.0+ (URL LAN locale + clé API restreinte)' },
-      { label: 'THÈMES', value: '12 presets sombre/clair · 7 héros · 6+ grilles' },
+      { label: 'THÈMES', value: '14 presets sombre/clair · 6 styles 3D · 7 héros · 6+ grilles' },
       { label: 'SÉCURITÉ', value: 'Reverse proxy · jetons AES-256 · limite de débit par IP' },
       { label: 'PERFORMANCE', value: 'Cache TTL mémoire · repli sur erreur · CDN pull optionnel' },
       { label: 'LANGUES', value: 'Français, English, Deutsch, Español, Italiano, Nederlands' },

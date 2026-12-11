@@ -1,4 +1,4 @@
-import type { ThemeConfig, SettingsYaml } from './schema';
+import type { AlbumCardStyle, SlideLabelMode, ThemeConfig, SettingsYaml } from './schema';
 import { PRESET_REGISTRY } from './presets.ts';
 
 /** The preset used when none is configured. */
@@ -10,6 +10,43 @@ export const THEME_PRESETS: Record<string, ThemeConfig> = Object.fromEntries(
 );
 
 export const VALID_PHOTO_FRAMES = ['none', 'passepartout', 'shadow'];
+export const VALID_ALBUM_CARD_STYLES: readonly AlbumCardStyle[] = [
+  'default',
+  'acrylic',
+  'acrylic-stack',
+  'slipcase',
+  'baryt-fan',
+  'acrylic-scrub',
+  'slides',
+];
+export const MULTI_PHOTO_CARD_STYLES: ReadonlySet<AlbumCardStyle> = new Set([
+  'acrylic-stack',
+  'slipcase',
+  'baryt-fan',
+  'acrylic-scrub',
+  'slides',
+]);
+export const VALID_SLIDE_LABEL_MODES: readonly SlideLabelMode[] = [
+  'technical',
+  'site-title',
+  'custom',
+  'none',
+];
+export const SLIDE_LABEL_MAX_LENGTH = 32;
+
+export function isAlbumCardStyle(value: unknown): value is AlbumCardStyle {
+  return typeof value === 'string' && VALID_ALBUM_CARD_STYLES.includes(value as AlbumCardStyle);
+}
+
+function isSlideLabelMode(value: unknown): value is SlideLabelMode {
+  return typeof value === 'string' && VALID_SLIDE_LABEL_MODES.includes(value as SlideLabelMode);
+}
+
+function resolveSlideLabelText(raw: unknown, fallback?: string): string | undefined {
+  if (typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim().slice(0, SLIDE_LABEL_MAX_LENGTH);
+  return trimmed || fallback;
+}
 export const VALID_HERO_STYLES = [
   'split',
   'fullbleed',
@@ -167,8 +204,16 @@ function resolveThemeBoolean(raw: unknown, fallback: boolean): boolean {
   return typeof raw === 'boolean' ? raw : fallback;
 }
 
+function withThemeDefaults(preset: ThemeConfig): ThemeConfig {
+  return {
+    ...preset,
+    albumCardStyle: preset.albumCardStyle ?? 'default',
+    slideLabelMode: preset.slideLabelMode ?? 'technical',
+  };
+}
+
 export function resolveTheme(raw?: SettingsYaml['theme']): ThemeConfig {
-  if (!raw) return { ...THEME_PRESETS[DEFAULT_PRESET] };
+  if (!raw) return withThemeDefaults(THEME_PRESETS[DEFAULT_PRESET]);
 
   if (typeof raw === 'string') {
     const preset = THEME_PRESETS[raw];
@@ -177,7 +222,7 @@ export function resolveTheme(raw?: SettingsYaml['theme']): ThemeConfig {
         `Unknown theme preset "${raw}". Valid presets: ${Object.keys(THEME_PRESETS).join(', ')}`,
       );
     }
-    return { ...preset };
+    return withThemeDefaults(preset);
   }
 
   const baseName = raw.preset ?? DEFAULT_PRESET;
@@ -213,6 +258,15 @@ export function resolveTheme(raw?: SettingsYaml['theme']): ThemeConfig {
     heroStyle: VALID_HERO_STYLES.includes(raw.heroStyle ?? '')
       ? (raw.heroStyle as ThemeConfig['heroStyle'])
       : base.heroStyle,
+    albumCardStyle: isAlbumCardStyle(raw.albumCardStyle)
+      ? raw.albumCardStyle
+      : (base.albumCardStyle ?? 'default'),
+    slideLabelMode: isSlideLabelMode(raw.slideLabelMode)
+      ? raw.slideLabelMode
+      : (base.slideLabelMode ?? 'technical'),
+    ...(resolveSlideLabelText(raw.slideLabelText, base.slideLabelText)
+      ? { slideLabelText: resolveSlideLabelText(raw.slideLabelText, base.slideLabelText) }
+      : {}),
   };
 }
 

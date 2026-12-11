@@ -1,0 +1,56 @@
+/* ══════════════════════════════════════════════════════
+   THEME: Atelier — Warm Slate & Brushed Brass Vitrine
+   ══════════════════════════════════════════════════════
+
+   Gallery vitrine aesthetic built for layered 3D album
+   presentations: warm slate night and ivory plaster day,
+   Cormorant Garamond serif headings, DM Sans body, IBM Plex
+   Mono metadata, and generous spacing for tilted cards. */
+
+/* ── Header ───────────────────────────────────────── */
+[data-preset='atelier'] .header {
+  background: color-mix(in srgb, var(--bg-primary) 90%, transparent);
+  border-bottom-color: var(--border-subtle);
+}
+
+[data-preset='atelier'] .header__wordmark {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+[data-preset='atelier'] .header__nav-link {
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+}
+
+/* ── Split hero & section typography ─────────────── */
+[data-preset='atelier'] .hero__title,
+[data-preset='atelier'] .subpage-title,
+[data-preset='atelier'] .album-header__title {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+[data-preset='atelier'] .hero__nav-index,
+[data-preset='atelier'] .hero__nav-count,
+[data-preset='atelier'] .subpage-header__kicker,
+[data-preset='atelier'] .subpage-header__meta {
+  font-family: var(--font-caption);
+  letter-spacing: 0.08em;
+}
+
+/* ── Album cover grid: gallery vitrine breathing room ─ */
+[data-preset='atelier'] .subpage-grid {
+  --subpage-gap: 44px;
+}
+
+/* ── Photo grid: clean museum spacing ────────────── */
+[data-preset='atelier'] .photo-grid {
+  --grid-gap: 18px;
+}
+
+[data-preset='atelier'] .photo-grid__item-exif {
+  font-family: var(--font-caption);
+  letter-spacing: 0.04em;
+}

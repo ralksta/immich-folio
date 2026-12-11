@@ -36,8 +36,8 @@ export const nl: ShowbookCopy = {
       },
       {
         num: '03',
-        title: 'Twaalf thema’s',
-        sub: 'Donker, licht & eigen tokens',
+        title: '14 thema’s & 3D-omslagen',
+        sub: 'Atelier, Darkroom, 3D-kaarten & tokens',
         page: 'P. 07',
       },
       {
@@ -192,25 +192,41 @@ export const nl: ShowbookCopy = {
     ],
   },
   themesOverview: {
-    kicker: '03 — TWAALF THEMA’S · DONKER & LICHT',
-    title: 'TWAALF KARAKTERS. BEIDE MODI.',
-    lead: 'Elke ingebouwde preset biedt afgestemde donkere en lichte paletten, lettertypecombinaties en kaders. Bezoekers schakelen live om terwijl jouw signatuur overeind blijft.',
+    kicker: '03 — VEERTIEN THEMA’S · DONKER & LICHT',
+    title: 'VEERTIEN KARAKTERS. BEIDE MODI.',
+    lead: 'Elke ingebouwde preset biedt afgestemde donkere en lichte paletten, lettertypecombinaties en optionele 3D-albumomslagen. Bezoekers schakelen live om terwijl jouw signatuur blijft staan.',
     showcaseLabel: 'AFB. 02 — STUDIO MODERN · DONKERE VS. LICHTE MODUS',
-    matrixTitle: 'ALLE 12 INGEBOUWDE PRESETS',
+    matrixTitle: 'ALLE 14 INGEBOUWDE PRESETS & 3D-OMSLAGEN',
+    coverStylesCard: {
+      title: '6 AI-VRIJE 3D-ALBUMOMSLAGEN',
+      subtitle: 'Globaal of per pagina · Echte albumfoto’s',
+      items:
+        'Acrylblok · Acryl + stapel · Archiefcassette · Passe-partoutwaaier · Bladeren door acryl · Lichtbak-dia’s',
+    },
   },
   themesCurated: {
-    kicker: '03 — GECUREERDE PRESETS & TOKENS',
+    kicker: '03 — GECUREERDE PRESETS & 3D-OMSLAGEN',
     title: 'START VANUIT EEN PRESET. MAAK HEM EIGEN.',
-    lead: 'Elk thema gaat verder dan kleur alleen — van de neutraalgrijze ISO-3664-wand in Kunsthalle en Japans washi-papier in Ma tot hoekmarkeringen in Cyanotype.',
+    lead: 'Elk thema gaat verder dan kleur alleen — van de acrylstapels in Atelier en 6×7 lichtbak-dia’s in Darkroom tot de ISO-3664-wand in Kunsthalle en hoekmarkeringen in Cyanotype.',
     customHeading: 'EIGEN DESIGN-TOKENS',
     customSpecs: [
       { key: 'ACCENT', val: 'Vrije hex-kleur (#e60012)' },
       { key: 'FONTS', val: '3 Google-Font-slots, lokaal gecacht' },
-      { key: 'FOTOKADER', val: 'Geen · Passe-partout · Schaduw' },
+      { key: '3D-OMSLAGEN', val: '6 tactiele CSS-3D-stijlen + dia-opdruk' },
       { key: 'TEXTUUR', val: 'Optionele filmkorrel & hoekradius' },
     ],
     plateCaption: 'PLAAT 02 · MONOCHROME STUDIE · ',
     presets: [
+      {
+        name: 'ATELIER',
+        meta: 'MESSING · ACRYLSTAPEL',
+        file: '/screenshots/album-cards-acrylic-stack.png',
+      },
+      {
+        name: 'DARKROOM',
+        meta: 'KODAK AMBER · 6×7 DIA’S',
+        file: '/screenshots/album-cards-slides.png',
+      },
       {
         name: 'EDITORIAL',
         meta: 'BODONI MODA · MAGAZINE',
@@ -220,16 +236,6 @@ export const nl: ShowbookCopy = {
         name: 'MONOGRAPH',
         meta: 'INSTRUMENT SERIF · BOEK',
         file: '/screenshots/theme-monograph-home.png',
-      },
-      {
-        name: 'NOIR',
-        meta: 'LIBRE BASKERVILLE · DOKA',
-        file: '/screenshots/theme-noir-home.png',
-      },
-      {
-        name: 'MINIMAL',
-        meta: 'GEIST · ZWITSERSE STIJL',
-        file: '/screenshots/theme-minimal-grid.png',
       },
     ],
   },
@@ -396,7 +402,7 @@ export const nl: ShowbookCopy = {
       { label: 'STACK', value: 'Next.js 16 · React 19 · TypeScript · Vanilla CSS' },
       { label: 'IMAGE', value: 'ghcr.io/phareworks/immich-folio:latest (~150 MB non-root)' },
       { label: 'IMMICH', value: 'Immich Server 3.0+ (lokale LAN-URL + beperkte API-sleutel)' },
-      { label: 'THEMA’S', value: '12 donker/licht-presets · 7 hero’s · 6+ rasters' },
+      { label: 'THEMA’S', value: '14 donker/licht-presets · 6 3D-stijlen · 7 hero’s · 6+ rasters' },
       { label: 'BEVEILIGING', value: 'Reverse proxy · AES-256 asset-tokens · IP-rate-limiting' },
       { label: 'PRESTATIES', value: 'In-memory TTL-cache · stale-fallback · optionele CDN' },
       { label: 'TALEN', value: 'Nederlands, English, Deutsch, Français, Español, Italiano' },

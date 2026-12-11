@@ -137,6 +137,14 @@ export const REFUSAL_PALETTES: Record<string, { dark: Palette; light: Palette }>
     dark: { bg: '#121613', text: '#e9eee9', muted: '#aab5ac' },
     light: { bg: '#f3f5f1', text: '#19201b', muted: '#434e46' },
   },
+  atelier: {
+    dark: { bg: '#131417', text: '#efede8', muted: '#bab6ac' },
+    light: { bg: '#f4f1ea', text: '#191816', muted: '#4a463f' },
+  },
+  darkroom: {
+    dark: { bg: '#11100f', text: '#f0ebe3', muted: '#beb6aa' },
+    light: { bg: '#f3efe8', text: '#1a1714', muted: '#4d453c' },
+  },
 };
 
 const HEX_COLOUR = /^#[0-9a-f]{3,8}$/i;

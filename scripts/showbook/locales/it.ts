@@ -36,8 +36,8 @@ export const it: ShowbookCopy = {
       },
       {
         num: '03',
-        title: 'Dodici temi',
-        sub: 'Scuro, chiaro e token su misura',
+        title: '14 temi e copertine 3D',
+        sub: 'Atelier, Darkroom, schede 3D e token',
         page: 'P. 07',
       },
       {
@@ -192,25 +192,41 @@ export const it: ShowbookCopy = {
     ],
   },
   themesOverview: {
-    kicker: '03 — DODICI TEMI · SCURO E CHIARO',
-    title: 'DODICI VOCI CURATE. DUE MODALITÀ.',
-    lead: 'Ogni tema integrato include palette scura e chiara calibrate, coppie tipografiche e cornici. I visitatori cambiano modalità dal vivo senza alterare la tua identità.',
+    kicker: '03 — QUATTORDICI TEMI · SCURO E CHIARO',
+    title: 'QUATTORDICI VOCI CURATE. DUE MODALITÀ.',
+    lead: 'Ogni tema integrato include palette scura e chiara calibrate, coppie tipografiche e copertine album 3D opzionali. I visitatori cambiano modalità dal vivo senza alterare la tua identità.',
     showcaseLabel: 'FIG. 02 — STUDIO MODERN · SCURO VS. CHIARO',
-    matrixTitle: 'TUTTI I 12 TEMI INTEGRATI',
+    matrixTitle: 'TUTTI I 14 TEMI INTEGRATI E COPERTINE 3D',
+    coverStylesCard: {
+      title: '6 COPERTINE ALBUM 3D SENZA IA',
+      subtitle: 'Globale o per pagina · Vere foto dell’album',
+      items:
+        'Blocco acrilico · Acrilico + pila · Cofano d’archivio · Ventaglio passe-partout · Sfoglia su acrilico · Diapositive 6×7',
+    },
   },
   themesCurated: {
-    kicker: '03 — TEMI CURATI E TOKEN',
+    kicker: '03 — TEMI CURATI E COPERTINE 3D',
     title: 'PARTI DA UN TEMA. FALLO TUO.',
-    lead: 'Ogni preset va ben oltre i colori — dalla parete grigia ISO 3664 di Kunsthalle e la carta washi di Ma fino ai crocini tecnici di Cyanotype.',
+    lead: 'Ogni preset va ben oltre i colori — dalle pile in acrilico di Atelier e diapositive 6×7 di Darkroom fino alla parete ISO 3664 di Kunsthalle e ai crocini di Cyanotype.',
     customHeading: 'TOKEN PERSONALIZZABILI',
     customSpecs: [
       { key: 'ACCENTO', val: 'Qualsiasi colore hex (#e60012)' },
       { key: 'FONT', val: '3 slot Google Fonts in cache locale' },
-      { key: 'CORNICE FOTO', val: 'Nessuna · Passepartout · Ombra' },
+      { key: 'COPERTINE 3D', val: '6 stili CSS 3D tattili + dicitura dia' },
       { key: 'TEXTURE', val: 'Grana pellicola e raggio opzionali' },
     ],
     plateCaption: 'TAVOLA 02 · STUDIO MONOCROMO · ',
     presets: [
+      {
+        name: 'ATELIER',
+        meta: 'OTTONE SPAZZOLATO · PILA ACRILICA',
+        file: '/screenshots/album-cards-acrylic-stack.png',
+      },
+      {
+        name: 'DARKROOM',
+        meta: 'AMBRA KODAK · DIAPOSITIVE 6×7',
+        file: '/screenshots/album-cards-slides.png',
+      },
       {
         name: 'EDITORIAL',
         meta: 'BODONI MODA · RIVISTA',
@@ -220,16 +236,6 @@ export const it: ShowbookCopy = {
         name: 'MONOGRAPH',
         meta: 'INSTRUMENT SERIF · LIBRO',
         file: '/screenshots/theme-monograph-home.png',
-      },
-      {
-        name: 'NOIR',
-        meta: 'LIBRE BASKERVILLE · ANALOGICO',
-        file: '/screenshots/theme-noir-home.png',
-      },
-      {
-        name: 'MINIMAL',
-        meta: 'GEIST · BRUTALISMO SVIZZERO',
-        file: '/screenshots/theme-minimal-grid.png',
       },
     ],
   },
@@ -396,7 +402,7 @@ export const it: ShowbookCopy = {
       { label: 'STACK', value: 'Next.js 16 · React 19 · TypeScript · Vanilla CSS' },
       { label: 'IMMAGINE', value: 'ghcr.io/phareworks/immich-folio:latest (~150 MB non-root)' },
       { label: 'IMMICH', value: 'Immich Server 3.0+ (URL LAN locale + chiave API dedicata)' },
-      { label: 'TEMI', value: '12 preset scuro/chiaro · 7 hero · 6+ griglie' },
+      { label: 'TEMI', value: '14 preset scuro/chiaro · 6 stili 3D · 7 hero · 6+ griglie' },
       { label: 'SICUREZZA', value: 'Reverse proxy · token AES-256 · rate limit per IP' },
       { label: 'PRESTAZIONI', value: 'Cache TTL in memoria · fallback stale · CDN opzionale' },
       { label: 'LINGUE', value: 'Italiano, English, Deutsch, Français, Español, Nederlands' },

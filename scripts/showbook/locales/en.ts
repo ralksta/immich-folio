@@ -36,8 +36,8 @@ export const en: ShowbookCopy = {
       },
       {
         num: '03',
-        title: 'Twelve Themes',
-        sub: 'Darkroom, Gallery & custom tokens',
+        title: 'Fourteen Themes & 3D Covers',
+        sub: 'Dark, Light, Atelier, Darkroom & 3D cards',
         page: 'P. 07',
       },
       {
@@ -192,25 +192,41 @@ export const en: ShowbookCopy = {
     ],
   },
   themesOverview: {
-    kicker: '03 — TWELVE THEMES · DARK & LIGHT',
-    title: 'TWELVE CURATED VOICES. BOTH MODES.',
-    lead: 'Every built-in preset ships with tuned dark and light palettes, typography pairings and framing rules. Visitors can switch modes live while your brand accent and typographic character hold steady.',
+    kicker: '03 — FOURTEEN THEMES · DARK & LIGHT',
+    title: 'FOURTEEN CURATED VOICES. BOTH MODES.',
+    lead: 'Every built-in preset ships with tuned dark and light palettes, typography pairings, and optional 3D album covers. Visitors switch modes live while your brand accent holds steady.',
     showcaseLabel: 'FIG. 02 — STUDIO MODERN · DARK MODE VS. LIGHT MODE',
-    matrixTitle: 'ALL 12 BUILT-IN PRESETS',
+    matrixTitle: 'ALL 14 BUILT-IN PRESETS & 3D COVER STYLES',
+    coverStylesCard: {
+      title: '6 AI-FREE 3D ALBUM COVER STYLES',
+      subtitle: 'Global or per-page · Real album companion photos',
+      items:
+        'Acrylic Block · Acrylic + Stack · Archival Slipcase · Passepartout Fan · Acrylic Scrub · Light-Table Slides',
+    },
   },
   themesCurated: {
-    kicker: '03 — CURATED PRESETS & CUSTOM TOKENS',
+    kicker: '03 — CURATED PRESETS & 3D COVERS',
     title: 'START FROM A PRESET. MAKE IT YOURS.',
-    lead: 'Each theme goes far beyond colours — from ISO 3664 neutral gallery walls in Kunsthalle and Japanese washi proportions in Ma to Prussian blueprint crop marks in Cyanotype.',
+    lead: 'Each theme goes far beyond colours — from Atelier’s acrylic stacks and Darkroom’s backlit 6×7 slide mounts to ISO 3664 gallery walls in Kunsthalle and washi proportions in Ma.',
     customHeading: 'CUSTOM OVERRIDE TOKENS',
     customSpecs: [
       { key: 'ACCENT', val: 'Any brand hex (#e60012)' },
       { key: 'FONTS', val: '3 Google Font slots, cached locally' },
-      { key: 'PHOTO FRAME', val: 'None · Passepartout · Drop Shadow' },
+      { key: '3D COVERS', val: '6 tactile CSS 3D styles + slide imprint' },
       { key: 'TEXTURE', val: 'Optional analog film grain & radius' },
     ],
     plateCaption: 'PLATE 02 · MONOCHROME STUDY · ',
     presets: [
+      {
+        name: 'ATELIER',
+        meta: 'BRUSHED BRASS · ACRYLIC STACK',
+        file: '/screenshots/album-cards-acrylic-stack.png',
+      },
+      {
+        name: 'DARKROOM',
+        meta: 'KODAK AMBER · 6×7 SLIDES',
+        file: '/screenshots/album-cards-slides.png',
+      },
       {
         name: 'EDITORIAL',
         meta: 'BODONI MODA · MAGAZINE',
@@ -220,16 +236,6 @@ export const en: ShowbookCopy = {
         name: 'MONOGRAPH',
         meta: 'INSTRUMENT SERIF · BOOK',
         file: '/screenshots/theme-monograph-home.png',
-      },
-      {
-        name: 'NOIR',
-        meta: 'LIBRE BASKERVILLE · DARKROOM',
-        file: '/screenshots/theme-noir-home.png',
-      },
-      {
-        name: 'MINIMAL',
-        meta: 'GEIST · SWISS BRUTALIST',
-        file: '/screenshots/theme-minimal-grid.png',
       },
     ],
   },
@@ -396,7 +402,10 @@ export const en: ShowbookCopy = {
       { label: 'STACK', value: 'Next.js 16 · React 19 · TypeScript · Vanilla CSS' },
       { label: 'IMAGE', value: 'ghcr.io/phareworks/immich-folio:latest (~150 MB non-root)' },
       { label: 'IMMICH', value: 'Immich Server 3.0+ (local LAN URL + scoped API key)' },
-      { label: 'THEMING', value: '12 dark/light presets · 7 heroes · 6+ grid layouts' },
+      {
+        label: 'THEMING',
+        value: '14 dark/light presets · 6 3D cover styles · 7 heroes · 6+ grid layouts',
+      },
       { label: 'SECURITY', value: 'Reverse proxy · AES-256 asset tokens · per-IP rate limit' },
       { label: 'DELIVERY', value: 'In-memory TTL cache · stale-while-error · optional CDN' },
       { label: 'LOCALES', value: 'English, Deutsch, Français, Español, Italiano, Nederlands' },

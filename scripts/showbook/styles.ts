@@ -777,9 +777,9 @@ body {
 .themes-top {
   display: grid;
   grid-template-columns: 0.76fr 1.24fr;
-  gap: 6mm;
+  gap: 5.5mm;
   align-items: stretch;
-  margin-bottom: 4.2mm;
+  margin-bottom: 3mm;
   flex-shrink: 0;
 }
 
@@ -813,18 +813,18 @@ body {
 
 .matrix-head {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 6.8pt;
+  font-size: 6.6pt;
   font-weight: 500;
   letter-spacing: 0.16em;
   color: var(--fg-2);
-  margin-bottom: 2.2mm;
+  margin-bottom: 1.8mm;
   flex-shrink: 0;
 }
 
 .swatch-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 2.6mm;
+  gap: 2mm;
   flex: 1;
   min-height: 0;
 }
@@ -832,10 +832,16 @@ body {
 .swatch-card {
   border: 0.75px solid var(--rule);
   background: var(--bg-elev);
-  padding: 2mm 2.4mm;
+  padding: 1.4mm 2mm;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+.swatch-card--covers {
+  grid-column: span 2;
+  border-color: var(--accent);
+  background: rgba(230, 0, 18, 0.04);
 }
 
 .swatch-card__top {
@@ -846,7 +852,7 @@ body {
 }
 
 .swatch-card__name {
-  font-size: 7.7pt;
+  font-size: 7.4pt;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -867,18 +873,18 @@ body {
 
 .swatch-card__fonts {
   font-family: 'IBM Plex Mono', monospace;
-  font-size: 5.9pt;
+  font-size: 5.7pt;
   letter-spacing: 0.04em;
   color: var(--accent);
-  margin-top: 0.6mm;
+  margin-top: 0.4mm;
 }
 
 .swatch-card__note {
-  font-size: 6.6pt;
+  font-size: 6pt;
   font-weight: 300;
-  line-height: 1.32;
+  line-height: 1.24;
   color: var(--fg-2);
-  margin-top: 0.8mm;
+  margin-top: 0.5mm;
 }
 
 /* ── Page 08: Curated Presets (Dark) ─────────────────────── */

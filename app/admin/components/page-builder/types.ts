@@ -74,6 +74,8 @@ export interface Subpage {
   grid?: { columns?: number; gap?: number; aspectRatio?: string; layout?: string };
   /** The album-cover tiles on this page only (#523). */
   coverGrid?: { columns?: number; gap?: number; aspectRatio?: string; layout?: string };
+  /** Per-subpage 3D album cover style override. */
+  coverStyle?: string;
   /** Map precision for every album here that does not set its own (#469). */
   location?: string;
 }

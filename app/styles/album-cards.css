@@ -1,0 +1,925 @@
+/* ══════════════════════════════════════════════════════
+   3D ALBUM COVER CARDS (AI-free physical presentations)
+   Styles: acrylic (A), acrylic-stack (B), slipcase (C),
+           baryt-fan (D), acrylic-scrub (E), slides (G)
+   ══════════════════════════════════════════════════════ */
+
+:root {
+  --in-oklab: ;
+  --album-acrylic-depth: 14px;
+  --album-light-glare-core: rgba(255, 255, 255, 0.56);
+  --album-light-glare-mid: rgba(225, 236, 255, 0.2);
+  --album-light-sheen: rgba(235, 245, 255, 0.16);
+  --album-acrylic-tint: rgba(210, 232, 248, 0.14);
+  --album-acrylic-tint-deep: rgba(145, 188, 214, 0.26);
+  --album-acrylic-bevel: rgba(245, 251, 255, 0.72);
+  --album-acrylic-rim: rgba(255, 255, 255, 0.42);
+  --album-shadow-tint: 0 0 0;
+  --album-shadow-strength: 0.62;
+  --album-stack-border: rgba(255, 255, 255, 0.22);
+  --album-linen-base: #23262e;
+  --album-linen-accent: #17191f;
+  --album-linen-ink: #ebe7dc;
+  --album-mat-paper: #f3f0e8;
+  --album-mat-ink: #1b1d22;
+  --album-mat-muted: #4b4f59;
+  --album-mat-bevel: #ded9cd;
+  --album-slide-frame: #1e2026;
+  --album-slide-edge: rgba(255, 255, 255, 0.16);
+  --album-slide-ink: #e4e7ee;
+  --album-lighttable-color: rgba(255, 224, 178, 0.26);
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
+}
+
+[data-theme='light'] {
+  --album-shadow-tint: 20 18 14;
+  --album-shadow-strength: 0.26;
+  --album-acrylic-tint: rgba(192, 222, 238, 0.22);
+  --album-acrylic-tint-deep: rgba(126, 174, 198, 0.34);
+  --album-acrylic-bevel: rgba(255, 255, 255, 0.88);
+  --album-acrylic-rim: rgba(255, 255, 255, 0.72);
+  --album-stack-border: rgba(255, 255, 255, 0.85);
+  --album-linen-base: #d8d2c5;
+  --album-linen-accent: #c8c0b0;
+  --album-linen-ink: #22211e;
+  --album-mat-paper: #ffffff;
+  --album-mat-ink: #18191c;
+  --album-mat-muted: #525660;
+  --album-mat-bevel: #e5e1d7;
+  --album-slide-frame: #ebe8e0;
+  --album-slide-edge: rgba(0, 0, 0, 0.14);
+  --album-slide-ink: #1e2026;
+  --album-lighttable-color: rgba(255, 240, 210, 0.82);
+}
+
+/* Give 3D cards generous room so tilted edges & fanned prints never clip */
+.subpage-grid--styled {
+  gap: max(var(--subpage-gap, 48px), 48px);
+  padding: 16px 12px 26px;
+}
+
+.subpage-grid--styled:has(.album-card--baryt-fan),
+.subpage-grid--styled:has(.album-card--slipcase) {
+  column-gap: max(var(--subpage-gap, 68px), 68px);
+  row-gap: max(var(--subpage-gap, 56px), 56px);
+  padding: 18px 28px 36px 12px;
+}
+
+.subpage-grid__item--styled,
+[data-preset] .subpage-grid__item--styled {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+  background: transparent;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  aspect-ratio: 4 / 3;
+  display: block;
+  text-decoration: none;
+  --rx: 0deg;
+  --ry: 0deg;
+  --nx: 0;
+  --ny: 0;
+  --gx: 50%;
+  --gy: 28%;
+  --glare-opacity: 0.16;
+  --edge-top: 0.55;
+  --edge-bottom: 0.35;
+  --edge-left: 0.45;
+  --edge-right: 0.45;
+  --lift: 0px;
+}
+
+/* Override preset hover rules (such as birch) that dim/flatten plain images */
+.subpage-grid__item--styled:hover,
+[data-preset] .subpage-grid__item--styled:hover {
+  transform: none;
+}
+
+.subpage-grid__item--styled:hover img,
+[data-preset] .subpage-grid__item--styled:hover img {
+  filter: none;
+}
+
+.subpage-grid__item--styled:hover,
+.subpage-grid__item--styled:focus-visible {
+  --lift: 12px;
+  z-index: 10;
+}
+
+.album-card__scene {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  perspective: 1150px;
+  transform-style: preserve-3d;
+}
+
+.album-card__shadow {
+  position: absolute;
+  inset: 5% 4% 2%;
+  border-radius: 4px;
+  pointer-events: none;
+  transform: translate3d(calc(var(--nx) * -16px), calc(12px + var(--ny) * -12px), -40px) scale(0.96);
+  box-shadow:
+    0 12px 24px rgb(var(--album-shadow-tint) / calc(var(--album-shadow-strength) * 0.42)),
+    0 26px 52px rgb(var(--album-shadow-tint) / calc(var(--album-shadow-strength) * 0.62));
+  transition: transform 180ms ease-out;
+}
+
+.album-card__rig {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: translate3d(0, 0, var(--lift)) rotateX(var(--rx)) rotateY(var(--ry));
+  will-change: transform;
+}
+
+/* ── A / B / E: Acrylic Block ─────────────────────────────────────── */
+.album-acrylic-block {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.album-acrylic-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #101216;
+  transform: translateZ(0px);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.album-acrylic-photo img {
+  object-fit: cover;
+  transform: scale(1.06) translate3d(calc(var(--nx) * -6px), calc(var(--ny) * -6px), 0);
+  transition: none;
+}
+
+.album-acrylic-edge {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  backface-visibility: visible;
+}
+
+.album-acrylic-edge--top {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--album-acrylic-depth);
+  transform-origin: top center;
+  transform: rotateX(90deg);
+  opacity: calc(0.48 + var(--edge-top) * 0.52);
+  background: linear-gradient(
+    to bottom var(--in-oklab),
+    rgba(255, 255, 255, 0.14) 0%,
+    var(--album-acrylic-tint) 38%,
+    var(--album-acrylic-tint-deep) 82%,
+    var(--album-acrylic-bevel) 100%
+  );
+  box-shadow: inset 0 -1px 2px rgba(255, 255, 255, 0.65);
+}
+
+.album-acrylic-edge--bottom {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--album-acrylic-depth);
+  transform-origin: bottom center;
+  transform: rotateX(-90deg);
+  opacity: calc(0.45 + var(--edge-bottom) * 0.55);
+  background: linear-gradient(
+    to top var(--in-oklab),
+    rgba(0, 0, 0, 0.25) 0%,
+    var(--album-acrylic-tint-deep) 45%,
+    var(--album-acrylic-tint) 85%,
+    var(--album-acrylic-bevel) 100%
+  );
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.55);
+}
+
+.album-acrylic-edge--left {
+  top: 0;
+  left: 0;
+  width: var(--album-acrylic-depth);
+  height: 100%;
+  transform-origin: left center;
+  transform: rotateY(-90deg);
+  opacity: calc(0.45 + var(--edge-left) * 0.55);
+  background: linear-gradient(
+    to right var(--in-oklab),
+    rgba(255, 255, 255, 0.12) 0%,
+    var(--album-acrylic-tint) 42%,
+    var(--album-acrylic-tint-deep) 84%,
+    var(--album-acrylic-bevel) 100%
+  );
+  box-shadow: inset -1px 0 2px rgba(255, 255, 255, 0.6);
+}
+
+.album-acrylic-edge--right {
+  top: 0;
+  right: 0;
+  width: var(--album-acrylic-depth);
+  height: 100%;
+  transform-origin: right center;
+  transform: rotateY(90deg);
+  opacity: calc(0.45 + var(--edge-right) * 0.55);
+  background: linear-gradient(
+    to left var(--in-oklab),
+    rgba(0, 0, 0, 0.2) 0%,
+    var(--album-acrylic-tint-deep) 45%,
+    var(--album-acrylic-tint) 84%,
+    var(--album-acrylic-bevel) 100%
+  );
+  box-shadow: inset 1px 0 2px rgba(255, 255, 255, 0.55);
+}
+
+.album-acrylic-front {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 2px;
+  pointer-events: none;
+  isolation: isolate;
+  transform: translateZ(var(--album-acrylic-depth));
+  background: linear-gradient(
+    135deg var(--in-oklab),
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.02) 45%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px var(--album-acrylic-rim),
+    inset 0 1px 0 rgba(255, 255, 255, 0.68),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.album-acrylic-glare {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  opacity: var(--glare-opacity);
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(
+      circle at var(--gx) var(--gy),
+      var(--album-light-glare-core) 0%,
+      var(--album-light-glare-mid) 28%,
+      transparent 62%
+    ),
+    linear-gradient(
+      115deg,
+      transparent 18%,
+      var(--album-light-sheen) 44%,
+      rgba(255, 255, 255, 0.04) 52%,
+      transparent 68%
+    );
+  transition: opacity 220ms ease-out;
+}
+
+.album-acrylic-rim {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+  box-shadow:
+    inset 3px 3px 8px rgba(255, 255, 255, 0.14),
+    inset -3px -3px 10px rgba(0, 0, 0, 0.18);
+}
+
+.album-acrylic-ui {
+  position: absolute;
+  inset: 0;
+  padding: 0.95rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  border-radius: 2px;
+  transform: translateZ(calc(var(--album-acrylic-depth) + 4px));
+  background: linear-gradient(
+    to top var(--in-oklab),
+    rgba(8, 10, 14, 0.78) 0%,
+    rgba(8, 10, 14, 0.34) 34%,
+    transparent 64%
+  );
+}
+
+.album-glass-pill {
+  align-self: flex-end;
+  font-family: var(--font-caption, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: #f9fafb;
+  background: rgba(12, 14, 18, 0.76);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 0.22rem 0.58rem;
+  border-radius: 999px;
+}
+
+.album-glass-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  color: #f9fafb;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.72);
+}
+
+.album-glass-index {
+  font-family: var(--font-caption, monospace);
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.album-glass-title {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/* ── B & E: Rear Companion Stack ──────────────────────────────────── */
+.album-stack-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 2px;
+  overflow: hidden;
+  pointer-events: none;
+  border: 1px solid var(--album-stack-border);
+  box-shadow: 0 12px 24px rgb(var(--album-shadow-tint) / 0.4);
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 320ms ease;
+}
+
+.album-stack-layer img {
+  object-fit: cover;
+}
+
+.album-stack-layer--1 {
+  transform: translate3d(5px, 4px, -12px) rotateZ(0.8deg);
+  filter: brightness(0.82);
+}
+
+.album-stack-layer--2 {
+  transform: translate3d(-5px, 8px, -24px) rotateZ(-0.9deg);
+  filter: brightness(0.68);
+}
+
+.album-card--acrylic-stack:hover .album-stack-layer--1,
+.album-card--acrylic-stack:focus-visible .album-stack-layer--1,
+.album-card--acrylic-scrub:hover .album-stack-layer--1,
+.album-card--acrylic-scrub:focus-visible .album-stack-layer--1 {
+  transform: translate3d(20px, -12px, -24px) rotateZ(3.4deg);
+  filter: brightness(0.95);
+}
+
+.album-card--acrylic-stack:hover .album-stack-layer--2,
+.album-card--acrylic-stack:focus-visible .album-stack-layer--2,
+.album-card--acrylic-scrub:hover .album-stack-layer--2,
+.album-card--acrylic-scrub:focus-visible .album-stack-layer--2 {
+  transform: translate3d(-18px, -16px, -44px) rotateZ(-3.2deg);
+  filter: brightness(0.82);
+}
+
+/* ── E: Interactive Scrub Deck & HUD ──────────────────────────────── */
+.album-scrub-deck {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.album-scrub-slide {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
+}
+
+.album-scrub-slide[data-state='prev'] {
+  opacity: 0;
+  transform: translate3d(-14%, 0, 0) scale(0.96);
+}
+
+.album-scrub-slide[data-state='active'] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.album-scrub-slide[data-state='next'] {
+  opacity: 0;
+  transform: translate3d(10%, 0, 0) scale(1.02);
+}
+
+.album-scrub-hud {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.album-scrub-indicator {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 16px;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: rgba(12, 14, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.26);
+}
+
+.album-scrub-seg {
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.34);
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.album-scrub-seg.is-active {
+  background: #ffffff;
+  transform: scaleY(1.3);
+}
+
+.album-scrub-counter {
+  font-family: var(--font-caption, monospace);
+  font-size: 0.72rem;
+  color: #f9fafb;
+  background: rgba(12, 14, 18, 0.68);
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  margin-right: auto;
+}
+
+/* ── C: Linen Slipcase ────────────────────────────────────────────── */
+.album-slipcase-back {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 26%;
+  display: block;
+  border-radius: 3px 2px 2px 3px;
+  pointer-events: none;
+  transform: translateZ(-16px);
+  background: var(--album-linen-accent);
+  box-shadow: inset -4px 0 12px rgba(0, 0, 0, 0.42);
+}
+
+.album-slip-print {
+  position: absolute;
+  top: 5%;
+  bottom: 5%;
+  left: 8%;
+  right: 9%;
+  display: block;
+  padding: 6px;
+  background: var(--album-mat-paper);
+  border-radius: 2px;
+  transform-origin: left center;
+  box-shadow:
+    0 6px 18px rgb(var(--album-shadow-tint) / 0.36),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  transition:
+    transform 440ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 300ms ease;
+  pointer-events: none;
+}
+
+.album-slip-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 1px;
+}
+
+.album-slip-frame img {
+  object-fit: cover;
+}
+
+.album-slip-print--1 {
+  transform: translate3d(0, 0, calc(var(--album-acrylic-depth) * 0.55));
+}
+
+.album-slip-print--2 {
+  transform: translate3d(8px, 0, calc(var(--album-acrylic-depth) * 0.15));
+  filter: brightness(0.9);
+}
+
+.album-slip-print--3 {
+  transform: translate3d(15px, 0, -8px);
+  filter: brightness(0.78);
+}
+
+.album-slip-sheen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  opacity: var(--glare-opacity);
+  background: radial-gradient(
+    circle at var(--gx) var(--gy),
+    var(--album-light-glare-mid) 0%,
+    transparent 56%
+  );
+}
+
+.album-card--slipcase:hover .album-slip-print--1,
+.album-card--slipcase:focus-visible .album-slip-print--1 {
+  transform: translate3d(12px, 0, calc(var(--album-acrylic-depth) * 0.75));
+}
+
+.album-card--slipcase:hover .album-slip-print--2,
+.album-card--slipcase:focus-visible .album-slip-print--2 {
+  transform: translate3d(32px, -3px, calc(var(--album-acrylic-depth) * 0.2)) rotateZ(1deg);
+  filter: brightness(0.96);
+}
+
+.album-card--slipcase:hover .album-slip-print--3,
+.album-card--slipcase:focus-visible .album-slip-print--3 {
+  transform: translate3d(50px, -6px, -10px) rotateZ(2deg);
+  filter: brightness(0.88);
+}
+
+.album-slipcase-sleeve {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 25%;
+  border-radius: 3px 2px 2px 3px;
+  pointer-events: none;
+  transform: translateZ(calc(var(--album-acrylic-depth) + 2px));
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 4px),
+    linear-gradient(
+      to right var(--in-oklab),
+      var(--album-linen-accent) 0%,
+      var(--album-linen-base) 22%,
+      var(--album-linen-base) 88%,
+      var(--album-linen-accent) 100%
+    );
+  box-shadow:
+    8px 0 22px rgba(0, 0, 0, 0.42),
+    inset 1px 0 0 rgba(255, 255, 255, 0.2),
+    inset -2px 0 6px rgba(0, 0, 0, 0.26);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.9rem 0.7rem;
+}
+
+.album-slipcase-spine {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--album-linen-ink);
+}
+
+.album-slipcase-kicker {
+  font-family: var(--font-caption, monospace);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  opacity: 0.78;
+}
+
+.album-slipcase-num {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.album-slipcase-lip {
+  width: 65%;
+  height: 2px;
+  background: var(--accent, #b0381f);
+  border-radius: 1px;
+}
+
+.album-slip-ui {
+  position: absolute;
+  inset: 0;
+  padding: 0.85rem 0.95rem 0.85rem 24%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  background: linear-gradient(
+    to top var(--in-oklab),
+    rgba(8, 10, 14, 0.76) 0%,
+    rgba(8, 10, 14, 0.3) 34%,
+    transparent 62%
+  );
+}
+
+/* ── D: Baryt / Passepartout Fan ──────────────────────────────────── */
+.album-fan-sheet {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 10px 10px 34px;
+  background: var(--album-mat-paper);
+  border-radius: 2px;
+  transform-origin: 12% 88%;
+  pointer-events: none;
+  box-shadow:
+    0 8px 22px rgb(var(--album-shadow-tint) / 0.34),
+    inset 0 0 0 1px var(--album-mat-bevel);
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 300ms ease;
+}
+
+.album-fan-window {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.14),
+    0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.album-fan-window img {
+  object-fit: cover;
+}
+
+.album-fan-sheen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  opacity: var(--glare-opacity);
+  background: radial-gradient(
+    circle at var(--gx) var(--gy),
+    var(--album-light-glare-core) 0%,
+    transparent 55%
+  );
+  mix-blend-mode: soft-light;
+}
+
+.album-fan-sheet--1 {
+  transform: translate3d(0, 0, calc(var(--album-acrylic-depth) * 0.9));
+}
+
+.album-fan-sheet--2 {
+  transform: translate3d(2px, 2px, calc(var(--album-acrylic-depth) * 0.35)) rotateZ(0.9deg);
+  filter: brightness(0.94);
+}
+
+.album-fan-sheet--3 {
+  transform: translate3d(4px, 4px, -4px) rotateZ(1.8deg);
+  filter: brightness(0.86);
+}
+
+.album-fan-sheet--4 {
+  transform: translate3d(6px, 6px, -14px) rotateZ(2.6deg);
+  filter: brightness(0.76);
+}
+
+.album-card--baryt-fan:hover .album-fan-sheet--1,
+.album-card--baryt-fan:focus-visible .album-fan-sheet--1 {
+  transform: translate3d(-4px, -4px, calc(var(--album-acrylic-depth) * 1.15)) rotateZ(-2.5deg);
+}
+
+.album-card--baryt-fan:hover .album-fan-sheet--2,
+.album-card--baryt-fan:focus-visible .album-fan-sheet--2 {
+  transform: translate3d(8px, -2px, calc(var(--album-acrylic-depth) * 0.45)) rotateZ(1.8deg);
+  filter: brightness(0.97);
+}
+
+.album-card--baryt-fan:hover .album-fan-sheet--3,
+.album-card--baryt-fan:focus-visible .album-fan-sheet--3 {
+  transform: translate3d(18px, 1px, -6px) rotateZ(5.2deg);
+  filter: brightness(0.92);
+}
+
+.album-card--baryt-fan:hover .album-fan-sheet--4,
+.album-card--baryt-fan:focus-visible .album-fan-sheet--4 {
+  transform: translate3d(26px, 4px, -16px) rotateZ(8.2deg);
+  filter: brightness(0.84);
+}
+
+.album-fan-caption {
+  position: absolute;
+  left: 11px;
+  right: 11px;
+  bottom: 7px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--album-mat-ink);
+}
+
+.album-fan-title {
+  font-family: var(--font-serif);
+  font-size: 0.92rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.album-fan-count {
+  font-family: var(--font-caption, monospace);
+  font-size: 0.7rem;
+  color: var(--album-mat-muted);
+  white-space: nowrap;
+}
+
+/* ── G: Backlit 6x7 Slide Stack ───────────────────────────────────── */
+.album-lighttable-glow {
+  position: absolute;
+  inset: -6%;
+  display: block;
+  border-radius: 18px;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, var(--album-lighttable-color) 0%, transparent 70%);
+  filter: blur(18px);
+  opacity: 0.72;
+  transform: translateZ(-36px);
+  transition: opacity 240ms ease;
+}
+
+.album-card--slides:hover .album-lighttable-glow,
+.album-card--slides:focus-visible .album-lighttable-glow {
+  opacity: 1;
+}
+
+.album-slide-mount {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: var(--album-slide-frame);
+  border: 1px solid var(--album-slide-edge);
+  padding: 24px 14px 28px;
+  display: grid;
+  grid-template-rows: 1fr;
+  box-shadow:
+    0 10px 24px rgb(var(--album-shadow-tint) / 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 300ms ease;
+}
+
+.album-slide-aperture {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #0a0b0e;
+  box-shadow:
+    inset 0 2px 6px rgba(0, 0, 0, 0.75),
+    0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.album-slide-aperture img {
+  object-fit: cover;
+}
+
+.album-slide-sheen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  opacity: var(--glare-opacity);
+  background: radial-gradient(
+    circle at var(--gx) var(--gy),
+    var(--album-light-glare-core) 0%,
+    transparent 52%
+  );
+  mix-blend-mode: screen;
+}
+
+.album-slide-mount--top {
+  transform: translateZ(var(--album-acrylic-depth));
+}
+
+.album-slide-mount--1 {
+  transform: translate3d(6px, 5px, -10px) rotateZ(1.2deg);
+  filter: brightness(0.84);
+}
+
+.album-slide-mount--2 {
+  transform: translate3d(-6px, 9px, -22px) rotateZ(-1.4deg);
+  filter: brightness(0.68);
+}
+
+.album-card--slides:hover .album-slide-mount--1,
+.album-card--slides:focus-visible .album-slide-mount--1 {
+  transform: translate3d(22px, -8px, -18px) rotateZ(4deg);
+  filter: brightness(0.95);
+}
+
+.album-card--slides:hover .album-slide-mount--2,
+.album-card--slides:focus-visible .album-slide-mount--2 {
+  transform: translate3d(-20px, -12px, -36px) rotateZ(-3.8deg);
+  filter: brightness(0.82);
+}
+
+.album-slide-top-meta,
+.album-slide-bottom-meta {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-caption, monospace);
+  color: var(--album-slide-ink);
+  pointer-events: none;
+}
+
+.album-slide-top-meta {
+  top: 6px;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+}
+
+.album-slide-bottom-meta {
+  bottom: 5px;
+  font-size: 0.74rem;
+}
+
+.album-slide-title {
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.album-slide-count {
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .subpage-grid--styled,
+  .subpage-grid--styled:has(.album-card--baryt-fan),
+  .subpage-grid--styled:has(.album-card--slipcase) {
+    gap: max(var(--subpage-gap, 32px), 32px);
+    padding: 12px 10px 24px 6px;
+  }
+
+  .album-card--slipcase:hover .album-slip-print--1,
+  .album-card--slipcase:focus-visible .album-slip-print--1 {
+    transform: translate3d(8px, 0, calc(var(--album-acrylic-depth) * 0.75));
+  }
+
+  .album-card--slipcase:hover .album-slip-print--2,
+  .album-card--slipcase:focus-visible .album-slip-print--2 {
+    transform: translate3d(20px, -2px, calc(var(--album-acrylic-depth) * 0.2)) rotateZ(0.8deg);
+  }
+
+  .album-card--slipcase:hover .album-slip-print--3,
+  .album-card--slipcase:focus-visible .album-slip-print--3 {
+    transform: translate3d(32px, -4px, -10px) rotateZ(1.5deg);
+  }
+
+  .album-card--baryt-fan:hover .album-fan-sheet--4,
+  .album-card--baryt-fan:focus-visible .album-fan-sheet--4 {
+    transform: translate3d(16px, 3px, -14px) rotateZ(6.2deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subpage-grid__item--styled {
+    --rx: 0deg !important;
+    --ry: 0deg !important;
+    --nx: 0 !important;
+    --ny: 0 !important;
+    --lift: 0px !important;
+  }
+}

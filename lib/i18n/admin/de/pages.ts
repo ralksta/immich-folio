@@ -214,6 +214,9 @@ export const pages: AdminDictionary['pages'] = {
     coverGrid: 'Raster der Albumcover',
     coverGridHint:
       'Legt fest, wie die Albumcover auf dieser Seite angeordnet werden — die Fotos in den Alben sind davon nicht betroffen. Lass die Spaltenzahl leer, um der Rastereinstellung der Website zu folgen, und den Abstand leer, um den Abstand des Designs zu behalten. Auf Tablet-Breite stehen höchstens zwei Cover pro Reihe.',
+    coverStyle: 'Stil der Albumcover',
+    coverStyleInherit: 'Vom Website-Design übernehmen',
+    coverStyleHint: 'Überschreibt den 3D-Präsentationsstil der Albumcover nur auf dieser Seite.',
     photoGrid: 'Fotoraster (Alben dieser Seite)',
     photoGridHint:
       'Wie die Fotos in jedem Album dieser Seite angeordnet werden. Lass beide Felder leer, um Einstellungen › Raster zu folgen; ein einzelnes Album kann das in gallery.yaml weiterhin überschreiben.',

@@ -28,9 +28,11 @@ import {
   buildCoverGridVars,
   getConfig,
   hasExifPanelContent,
+  MULTI_PHOTO_CARD_STYLES,
   normalizeSlug,
   resolveProofing,
   resolveZoom,
+  type AlbumCardStyle,
   type GridConfig,
 } from '@/lib/config';
 import { isProtected, isAuthenticated, withoutLockedAlbums } from '@/lib/auth';
@@ -704,6 +706,29 @@ async function PathContent({ params, searchParams }: PathPageProps) {
         : album;
     });
 
+    const cardStyle: AlbumCardStyle =
+      result.subpage.coverStyle ?? config.theme.albumCardStyle ?? 'default';
+
+    const albumsWithPreviews = MULTI_PHOTO_CARD_STYLES.has(cardStyle)
+      ? await (async () => {
+          const fullAlbums = await Promise.all(
+            albumsWithCover.map((album) => immich.getAlbum(album.id, forceFresh)),
+          );
+          return albumsWithCover.map((album, i) => {
+            const coverId = coverAssets[i]?.id ?? album.albumThumbnailAssetId;
+            const previewCovers = (fullAlbums[i]?.assets ?? [])
+              .filter((asset) => asset.type === 'IMAGE' && asset.id !== coverId)
+              .slice(0, 3)
+              .map((asset) => ({
+                id: asset.id,
+                isEdited: asset.isEdited,
+                updatedAt: asset.updatedAt,
+              }));
+            return previewCovers.length > 0 ? { ...album, previewCovers } : album;
+          });
+        })()
+      : albumsWithCover;
+
     // 1-based position among the enabled subpages — drives the header kicker.
     const enabledSubpages = config.subpages.filter((sp) => sp.enabled !== false);
     const subpageIndex = enabledSubpages.findIndex((sp) => sp.slug === slug);
@@ -722,10 +747,14 @@ async function PathContent({ params, searchParams }: PathPageProps) {
         slug={slug}
         title={result.subpage.title || result.subpage.name}
         subtitle={result.subpage.subtitle}
-        albums={albumsWithCover}
+        albums={albumsWithPreviews}
         coverPlaceholders={coverPlaceholders}
         sections={result.subpage.sections}
         gridStyle={buildCoverGridStyle(result.subpage.coverGrid)}
+        cardStyle={cardStyle}
+        slideLabelMode={config.theme.slideLabelMode}
+        slideLabelText={config.theme.slideLabelText}
+        siteTitle={config.siteTitle}
         {...(subpageIndex >= 0 ? { index: subpageIndex + 1 } : {})}
         {...(nextSubpage
           ? {

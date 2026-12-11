@@ -11,6 +11,8 @@ Everything Immich Folio does, grouped by what you are doing. The [README](../REA
 - **Showcase / filmstrip / editorial-flow layouts** — featured hero + grid, horizontal scroll strips, or alternating full-width and paired images
 - **Justified rows** _(experimental)_ — every row fills the width at one shared height, aspect ratios intact, nothing cropped
 - **Per-page grid overrides** — each page can define its own columns, gap, aspect ratio, and layout mode, and individual albums can override that again _(experimental)_
+- **3D album cover styles (100% AI-free)** — choose between _Classic Flat_, _Acrylic Block_, _Acrylic + Stack_, _Archival Slipcase_, _Passepartout Fan_, _Acrylic Scrub_, and _Light-Table Slides_, globally in Settings or per page via `coverStyle` ([guide](theming.md#3d-album-cover-styles))
+- **Fourteen built-in theme presets** — every preset supports dark and light modes, including _Atelier_ (warm slate & brass vitrine) and _Darkroom_ (analog light table & amber)
 - **Cover focal points** _(experimental)_ — decide which part of a cover survives the crop
 - **Fullscreen lightbox** — keyboard and swipe navigation, EXIF panel, adjacent image preloading, and opt-in 1:1 zoom to full resolution for checking sharpness ([guide](gallery-features.md#photo-zoom))
 - **EXIF metadata on hover** — camera body, lens, focal length, aperture, shutter speed, ISO shown directly on the grid
@@ -26,6 +28,16 @@ Everything Immich Folio does, grouped by what you are doing. The [README](../REA
   <img src="screenshots/lightbox-exif.png" width="98%" alt="Fullscreen lightbox with the EXIF panel open" />
 </p>
 <p align="center"><em>The fullscreen lightbox with the EXIF panel — camera, lens and exposure for the frame on screen.</em></p>
+
+<p align="center">
+  <img src="screenshots/album-cards-acrylic-stack.png" width="49%" alt="Acrylic + Stack 3D album covers in Atelier dark mode" />
+  <img src="screenshots/album-cards-baryt-fan.png" width="49%" alt="Passepartout Fan 3D album covers in Atelier dark mode" />
+</p>
+<p align="center">
+  <img src="screenshots/album-cards-slipcase.png" width="49%" alt="Archival Slipcase 3D album covers in Atelier light mode" />
+  <img src="screenshots/album-cards-slides.png" width="49%" alt="Light-Table Slides 3D album covers in Darkroom dark mode" />
+</p>
+<p align="center"><em>Four of the six AI-free 3D album cover presentations — using real companion photos from each Immich album.</em></p>
 
 ## Content & Organization
 

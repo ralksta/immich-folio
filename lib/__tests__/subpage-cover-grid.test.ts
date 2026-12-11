@@ -70,4 +70,16 @@ describe('subpage grid vs. coverGrid', () => {
     expect(gallery.subpages[0].grid).toEqual({ gap: 6 });
     expect(gallery.subpages[0].coverGrid).toEqual({ columns: 2 });
   });
+
+  it('parses coverStyle on array and map subpages and ignores invalid values', () => {
+    expect(subpage({ coverStyle: 'slipcase' }).coverStyle).toBe('slipcase');
+    expect(subpage({ coverStyle: 'unknown-style' }).coverStyle).toBeUndefined();
+
+    const gallery = deriveGallery({
+      subpages: {
+        Analog: { albums: [A], coverStyle: 'slides' },
+      },
+    } as unknown as GalleryYaml);
+    expect(gallery.subpages[0].coverStyle).toBe('slides');
+  });
 });
