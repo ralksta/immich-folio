@@ -3,8 +3,8 @@
 **Turn your Immich albums into a public photography portfolio — without ever exposing your Immich server to the internet.**
 
 <p>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/ralksta/immich-folio" alt="MIT License" /></a>
-  <a href="https://github.com/ralksta/immich-folio/releases"><img src="https://img.shields.io/github/v/release/ralksta/immich-folio" alt="Latest release" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/phareworks/immich-folio" alt="MIT License" /></a>
+  <a href="https://github.com/phareworks/immich-folio/releases"><img src="https://img.shields.io/github/v/release/phareworks/immich-folio" alt="Latest release" /></a>
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@ A self-hosted portfolio powered by [Immich](https://immich.app). It acts as a **
   <img src="docs/assets/architecture-reverse-proxy.png" width="100%" alt="How Immich Folio works: visitors reach the public portfolio over the internet while Immich Folio talks to your private Immich server on the local network only" />
 </p>
 
-**Latest: v0.23.0** — configurable map tile providers at runtime, fixed local webfont caching across all 12 presets, and a broad UX, accessibility & light-mode polish pass. → [Release notes](https://github.com/ralksta/immich-folio/releases/latest)
+**Latest: v0.23.0** — configurable map tile providers at runtime, fixed local webfont caching across all 12 presets, and a broad UX, accessibility & light-mode polish pass. → [Release notes](https://github.com/phareworks/immich-folio/releases/latest)
 
 ## Features
 
@@ -43,19 +43,19 @@ A self-hosted portfolio powered by [Immich](https://immich.app). It acts as a **
 Prefer a curated visual tour you can flip through offline? The **Immich Folio Showbook** is a 16-page, 4:3 digital monograph showcasing the gallery layouts, twelve theme presets, photo essays, client proofing, and admin studio — available as a ~2 MB PDF in all six supported languages.
 
 <p align="center">
-  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-en.pdf">
+  <a href="https://github.com/phareworks/immich-folio/releases/latest/download/immich-folio-showbook-en.pdf">
     <img src="docs/assets/showbook-preview.png" width="100%" alt="Immich Folio Showbook — 16-page 4:3 digital monograph preview showing the cover, twelve theme presets, and fullscreen lightbox" />
   </a>
 </p>
 
 <p align="center">
   <strong>Download PDF:</strong>&nbsp;
-  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-en.pdf">English</a> ·
-  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-de.pdf">Deutsch</a> ·
-  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-fr.pdf">Français</a> ·
-  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-es.pdf">Español</a> ·
-  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-it.pdf">Italiano</a> ·
-  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-nl.pdf">Nederlands</a>
+  <a href="https://github.com/phareworks/immich-folio/releases/latest/download/immich-folio-showbook-en.pdf">English</a> ·
+  <a href="https://github.com/phareworks/immich-folio/releases/latest/download/immich-folio-showbook-de.pdf">Deutsch</a> ·
+  <a href="https://github.com/phareworks/immich-folio/releases/latest/download/immich-folio-showbook-fr.pdf">Français</a> ·
+  <a href="https://github.com/phareworks/immich-folio/releases/latest/download/immich-folio-showbook-es.pdf">Español</a> ·
+  <a href="https://github.com/phareworks/immich-folio/releases/latest/download/immich-folio-showbook-it.pdf">Italiano</a> ·
+  <a href="https://github.com/phareworks/immich-folio/releases/latest/download/immich-folio-showbook-nl.pdf">Nederlands</a>
 </p>
 
 ## Quick start
@@ -63,7 +63,7 @@ Prefer a curated visual tour you can flip through offline? The **Immich Folio Sh
 You need an Immich server (3.0 or newer) and Node.js 20+, or just Docker. [Immich setup](docs/immich-setup.md) covers the API key and its permissions.
 
 ```bash
-git clone https://github.com/ralksta/immich-folio.git
+git clone https://github.com/phareworks/immich-folio.git
 cd immich-folio
 npm install
 npm run dev
@@ -92,12 +92,12 @@ Something not coming up? `npm run doctor` checks the configuration from the term
 
 ### Docker
 
-No checkout needed: every release is published as `ghcr.io/ralksta/immich-folio` (amd64 and arm64). Put this in an empty folder as `docker-compose.yml`:
+No checkout needed: every release is published as `ghcr.io/phareworks/immich-folio` (amd64 and arm64). Put this in an empty folder as `docker-compose.yml`:
 
 ```yaml
 services:
   lightbox:
-    image: ghcr.io/ralksta/immich-folio:latest
+    image: ghcr.io/phareworks/immich-folio:latest
     container_name: immich-folio
     restart: unless-stopped
     ports:
@@ -123,13 +123,13 @@ Run `docker compose up -d`, then open `http://localhost:7211/install`; the setup
 | [Journal workflow guide](docs/journal-guide.md)                                                                 | Five ways to build a story: Lighttable, Filmstrip DnD, Smart albums, templates, Markdown |
 | [Admin panel](docs/admin-panel.md)                                                                              | Page builder, settings, analytics, backups                                               |
 | [Features](docs/features.md)                                                                                    | The full feature list with screenshots                                                   |
-| [Showbook (PDF)](https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-en.pdf) | 16-page visual monograph in English, Deutsch, Français, Español, Italiano & Nederlands   |
+| [Showbook (PDF)](https://github.com/phareworks/immich-folio/releases/latest/download/immich-folio-showbook-en.pdf) | 16-page visual monograph in English, Deutsch, Français, Español, Italiano & Nederlands   |
 
-Release history is in the [CHANGELOG](CHANGELOG.md) and the [GitHub releases](https://github.com/ralksta/immich-folio/releases). Security fixes ship in normal releases, so running the latest release is the recommended baseline.
+Release history is in the [CHANGELOG](CHANGELOG.md) and the [GitHub releases](https://github.com/phareworks/immich-folio/releases). Security fixes ship in normal releases, so running the latest release is the recommended baseline.
 
 ## Contributing
 
-Built with Next.js 16, React 19, TypeScript and plain CSS. Maintained by [@ralksta](https://github.com/ralksta); see [CONTRIBUTORS.md](CONTRIBUTORS.md) for everyone who helped. Contributions are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md), and open pull requests against `dev`.
+Built with Next.js 16, React 19, TypeScript and plain CSS. Maintained by [@phareworks](https://github.com/phareworks); see [CONTRIBUTORS.md](CONTRIBUTORS.md) for everyone who helped. Contributions are welcome: start with [CONTRIBUTING.md](CONTRIBUTING.md), and open pull requests against `dev`.
 
 ## License
 

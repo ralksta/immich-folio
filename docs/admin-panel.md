@@ -112,7 +112,7 @@ Group albums under custom URL paths (e.g. `/japan`, `/wedding-smith`). These are
 - **Password** — protect the whole page
 - **Page Layout Style** — the layout the photos on this page are shown in (masonry, uniform, showcase, …), or the **story layout**
 - **Album Cover Grid** — how the album covers are tiled: columns (empty = the site-wide grid setting) and gap in px (empty = the theme's own cover spacing). Hidden in the story layout
-- **Photo Grid (Albums On This Page)** — columns and gap for the photos inside those albums; empty follows _Settings › Grid_. Separate from the cover grid: one field used to size both until [#523](https://github.com/ralksta/immich-folio/issues/523)
+- **Photo Grid (Albums On This Page)** — columns and gap for the photos inside those albums; empty follows _Settings › Grid_. Separate from the cover grid: one field used to size both until [#523](https://github.com/phareworks/immich-folio/issues/523)
 - **Enabled** — take the page offline without deleting it
 - **Unlisted** _(experimental)_ — reachable by direct link, absent from the navigation, homepage, sitemap and map
 - **Story layout** — turn the page into a scrolling story, with a block editor for the text
@@ -244,7 +244,7 @@ The admin panel works seamlessly with Docker deployments since the `content/` di
 ```yaml
 services:
   lightbox:
-    image: ghcr.io/ralksta/immich-folio:latest
+    image: ghcr.io/phareworks/immich-folio:latest
     environment:
       - ADMIN_PASSWORD=your-secure-password
     volumes:

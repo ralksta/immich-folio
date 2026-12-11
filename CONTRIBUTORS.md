@@ -1,6 +1,6 @@
 # Contributors
 
-Immich Folio is maintained by [@ralksta](https://github.com/ralksta) and made
+Immich Folio is maintained by [@phareworks](https://github.com/phareworks) and made
 better by the people below. Thank you — every one of these made the project
 easier to live with.
 

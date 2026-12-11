@@ -68,7 +68,7 @@ const GROUPS: { id: keyof DiagnosticsText['groups']; checks: string[] }[] = [
 
 const LEVEL_RANK: Record<DoctorLevel, number> = { error: 0, warn: 1, ok: 2 };
 
-const DOCS = 'https://github.com/ralksta/immich-folio/blob/main';
+const DOCS = 'https://github.com/phareworks/immich-folio/blob/main';
 
 /**
  * Where each doctor finding is fixed. Admin paths are in-app links; `label`
@@ -471,7 +471,7 @@ export default function DiagnosticsView() {
           <span className="diag-vital-meta">
             {status?.update?.updateAvailable ? (
               <a
-                href="https://github.com/ralksta/immich-folio/releases/latest"
+                href="https://github.com/phareworks/immich-folio/releases/latest"
                 target="_blank"
                 rel="noopener noreferrer"
               >

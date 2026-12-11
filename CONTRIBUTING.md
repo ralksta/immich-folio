@@ -4,10 +4,10 @@ Thanks for your interest in contributing! 🎉
 
 ## Ways to contribute
 
-- **Bug reports** — [Open a bug report issue](https://github.com/ralksta/immich-folio/issues/new?template=bug_report.md)
-- **Feature requests** — [Open a feature request](https://github.com/ralksta/immich-folio/issues/new?template=feature_request.md)
+- **Bug reports** — [Open a bug report issue](https://github.com/phareworks/immich-folio/issues/new?template=bug_report.md)
+- **Feature requests** — [Open a feature request](https://github.com/phareworks/immich-folio/issues/new?template=feature_request.md)
 - **Pull requests** — see below
-- **Discussions** — [Ask questions or share ideas](https://github.com/ralksta/immich-folio/discussions)
+- **Discussions** — [Ask questions or share ideas](https://github.com/phareworks/immich-folio/discussions)
 
 ## Branches
 
@@ -29,7 +29,7 @@ can change the target branch on the PR page under **Edit** next to the title.
 
 ```bash
 # 1. Clone and switch to the integration branch
-git clone https://github.com/ralksta/immich-folio.git
+git clone https://github.com/phareworks/immich-folio.git
 cd immich-folio
 git checkout dev
 

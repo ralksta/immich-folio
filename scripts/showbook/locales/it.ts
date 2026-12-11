@@ -394,7 +394,7 @@ export const it: ShowbookCopy = {
     specHeading: 'SPECIFICHE TECNICHE',
     specs: [
       { label: 'STACK', value: 'Next.js 16 · React 19 · TypeScript · Vanilla CSS' },
-      { label: 'IMMAGINE', value: 'ghcr.io/ralksta/immich-folio:latest (~150 MB non-root)' },
+      { label: 'IMMAGINE', value: 'ghcr.io/phareworks/immich-folio:latest (~150 MB non-root)' },
       { label: 'IMMICH', value: 'Immich Server 3.0+ (URL LAN locale + chiave API dedicata)' },
       { label: 'TEMI', value: '12 preset scuro/chiaro · 7 hero · 6+ griglie' },
       { label: 'SICUREZZA', value: 'Reverse proxy · token AES-256 · rate limit per IP' },
@@ -411,8 +411,8 @@ export const it: ShowbookCopy = {
       { label: 'PROGETTO', value: 'Immich Folio · Release v0.23.0' },
       {
         label: 'SORGENTE',
-        value: 'github.com/ralksta/immich-folio',
-        href: 'https://github.com/ralksta/immich-folio',
+        value: 'github.com/phareworks/immich-folio',
+        href: 'https://github.com/phareworks/immich-folio',
       },
       { label: 'GALLERIA LIVE', value: 'gallery.ralfus.de', href: 'https://gallery.ralfus.de' },
       { label: 'FOTOGRAFIA', value: 'Ralf Ohlenbostel · Leica Q3 e iPhone 16 Pro' },

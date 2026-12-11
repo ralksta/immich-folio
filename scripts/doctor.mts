@@ -743,7 +743,7 @@ export async function main(
     process.stderr.write(
       `\nThe config doctor could not finish: ${message}\n` +
         `Run it from the project root, and please report this at ` +
-        `https://github.com/ralksta/immich-folio/issues\n\n`,
+        `https://github.com/phareworks/immich-folio/issues\n\n`,
     );
     return EXIT_INTERNAL;
   }

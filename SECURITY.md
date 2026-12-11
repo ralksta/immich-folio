@@ -15,7 +15,7 @@ Only the latest release on `main` is actively maintained.
 
 Instead, use one of these private channels:
 
-- **GitHub Security Advisories** (preferred): [Open a draft advisory](https://github.com/ralksta/immich-folio/security/advisories/new)
+- **GitHub Security Advisories** (preferred): [Open a draft advisory](https://github.com/phareworks/immich-folio/security/advisories/new)
 - **Email**: contact the maintainer via the email listed on the GitHub profile
 
 ### What to include

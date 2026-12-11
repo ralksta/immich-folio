@@ -609,7 +609,7 @@ export function renderShowbookHtml(
             <div class="code-card__head"><span class="dot"></span>${escapeHtml(c.quickstart.composeLabel)}</div>
             <pre><span class="code-kw">services:</span>
   <span class="code-kw">lightbox:</span>
-    image: <span class="code-val">ghcr.io/ralksta/immich-folio:latest</span>
+    image: <span class="code-val">ghcr.io/phareworks/immich-folio:latest</span>
     container_name: <span class="code-val">immich-folio</span>
     restart: <span class="code-val">unless-stopped</span>
     ports:

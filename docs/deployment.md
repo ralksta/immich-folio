@@ -128,13 +128,13 @@ PROOFING_WEBHOOK_URL=https://…         # notify on submitted client proofing s
 ## Docker Compose
 
 Every release is published to the GitHub Container Registry as
-`ghcr.io/ralksta/immich-folio`, for `linux/amd64` and `linux/arm64`. No checkout
+`ghcr.io/phareworks/immich-folio`, for `linux/amd64` and `linux/arm64`. No checkout
 is needed — a folder with this `docker-compose.yml` is enough:
 
 ```yaml
 services:
   lightbox:
-    image: ghcr.io/ralksta/immich-folio:latest
+    image: ghcr.io/phareworks/immich-folio:latest
     container_name: immich-folio
     restart: unless-stopped
     ports:
@@ -174,7 +174,7 @@ The `docker-compose.yml` in the repository builds the image from the checkout
 instead (`build: .`) — the route for running your own changes:
 
 ```bash
-git clone https://github.com/ralksta/immich-folio.git
+git clone https://github.com/phareworks/immich-folio.git
 cd immich-folio
 docker compose up -d --build
 ```
@@ -187,7 +187,7 @@ docker run -d \
   --restart unless-stopped \
   -p 7211:7211 \
   -v ./content:/app/content \
-  ghcr.io/ralksta/immich-folio:latest
+  ghcr.io/phareworks/immich-folio:latest
 ```
 
 Add `--env-file .env.local` to configure it through environment variables

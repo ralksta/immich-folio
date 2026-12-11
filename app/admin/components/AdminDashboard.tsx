@@ -474,7 +474,7 @@ export default function AdminDashboard({ onLogout, children }: Props) {
                         {status?.update?.updateAvailable ? (
                           <a
                             className="status-val update"
-                            href="https://github.com/ralksta/immich-folio/releases/latest"
+                            href="https://github.com/phareworks/immich-folio/releases/latest"
                             target="_blank"
                             rel="noopener noreferrer"
                             title={t.status.updateAvailable(status.update.latest)}

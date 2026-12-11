@@ -5,15 +5,15 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Releases up to and including v0.9.2 are documented in the
-[GitHub releases](https://github.com/ralksta/immich-folio/releases).
+[GitHub releases](https://github.com/phareworks/immich-folio/releases).
 
 ## [0.23.0] — 2026-11-27
 
 ### Added
 
 - **Configurable map tile providers at runtime**
-  ([#926](https://github.com/ralksta/immich-folio/pull/926), closes
-  [#853](https://github.com/ralksta/immich-folio/issues/853)). Choose between
+  ([#926](https://github.com/phareworks/immich-folio/pull/926), closes
+  [#853](https://github.com/phareworks/immich-folio/issues/853)). Choose between
   OpenStreetMap, CARTO basemaps (Positron, Dark Matter, Voyager, with optional
   `CARTO_API_KEY`) or a custom tile URL template in **Settings → General** or
   `settings.yaml` (`map.tileProvider` / `map.tileUrl`). CSP headers and the
@@ -21,24 +21,24 @@ Releases up to and including v0.9.2 are documented in the
 
 ### Changed
 
-- **Next.js 16.4.5** ([#908](https://github.com/ralksta/immich-folio/pull/908),
+- **Next.js 16.4.5** ([#908](https://github.com/phareworks/immich-folio/pull/908),
   includes security fix GHSA-mfr8-8qww-v76h) and updated dev tooling
   (Prettier 3.10.1, axe-core 4.14.1, `@playwright/test` 1.65.1).
 
 ### Fixed
 
 - **Local webfont cache now loads all 12 theme presets**
-  ([#936](https://github.com/ralksta/immich-folio/pull/936), closes
-  [#928](https://github.com/ralksta/immich-folio/issues/928)). `lib/fonts.ts`
+  ([#936](https://github.com/phareworks/immich-folio/pull/936), closes
+  [#928](https://github.com/phareworks/immich-folio/issues/928)). `lib/fonts.ts`
   fetches and caches each font family individually under `content/.fonts/` with
   weight axes that Google Fonts actually serves (plus an automatic fallback on
   HTTP 400 for custom fonts), fixing 7 presets (`studio`, `editorial`,
   `classic`, `noir`, `monograph`, `cyanotype`, `salon`) that previously fell
   back to system fonts while keeping 100% local same-origin serving.
 - **Light mode, contrast & cross-page theme polish**
-  ([#927](https://github.com/ralksta/immich-folio/pull/927),
-  [#936](https://github.com/ralksta/immich-folio/pull/936), closes
-  [#935](https://github.com/ralksta/immich-folio/issues/935)). Preset headers
+  ([#927](https://github.com/phareworks/immich-folio/pull/927),
+  [#936](https://github.com/phareworks/immich-folio/pull/936), closes
+  [#935](https://github.com/phareworks/immich-folio/issues/935)). Preset headers
   keep their own surface in light mode; album cover overlays use legible light
   text over a dark scrim; Leaflet maps isolate their z-index behind the fixed
   header; `.main` top padding and `monograph` margins no longer crowd the
@@ -48,69 +48,69 @@ Releases up to and including v0.9.2 are documented in the
   `hero--minimal` titles scale with `clamp()`, and Salon's filmstrip no longer
   clips its outline fillet.
 - **Single-album subpages use their configured Display Title**
-  ([#925](https://github.com/ralksta/immich-folio/pull/925), closes
-  [#921](https://github.com/ralksta/immich-folio/issues/921)). Contributed by
+  ([#925](https://github.com/phareworks/immich-folio/pull/925), closes
+  [#921](https://github.com/phareworks/immich-folio/issues/921)). Contributed by
   [@MaxonT](https://github.com/MaxonT).
 - **Visitor UX & accessibility polish across Lightbox, Proofing, Navigation,
   Journal, Map and Contact:**
   - Lightbox restores focus to the active photo tile on close
-    ([#913](https://github.com/ralksta/immich-folio/pull/913)), pops its
+    ([#913](https://github.com/phareworks/immich-folio/pull/913)), pops its
     history entry on close instead of trapping Browser Back
-    ([#927](https://github.com/ralksta/immich-folio/pull/927)), keeps 44 px
+    ([#927](https://github.com/phareworks/immich-folio/pull/927)), keeps 44 px
     mobile touch targets and hides `main` under the overlay
-    ([#916](https://github.com/ralksta/immich-folio/pull/916)), and adds `dvh`,
+    ([#916](https://github.com/phareworks/immich-folio/pull/916)), and adds `dvh`,
     `safe-area-inset-*`, EXIF panel viewport bounds and a working
     `prefers-reduced-motion` zoom notice
-    ([#927](https://github.com/ralksta/immich-folio/pull/927)).
+    ([#927](https://github.com/phareworks/immich-folio/pull/927)).
   - PhotoGrid splits the lightbox trigger `<button>` and proofing heart button
     into siblings (WCAG 4.1.2) with `aria-pressed`
-    ([#927](https://github.com/ralksta/immich-folio/pull/927)); the proofing
+    ([#927](https://github.com/phareworks/immich-folio/pull/927)); the proofing
     bar improves touch targets, action hierarchy and filter-toggle semantics
-    ([#917](https://github.com/ralksta/immich-folio/pull/917)).
+    ([#917](https://github.com/phareworks/immich-folio/pull/917)).
   - Mobile menu closes on `focusout` and uses the preset surface
-    ([#911](https://github.com/ralksta/immich-folio/pull/911)); the footer
+    ([#911](https://github.com/phareworks/immich-folio/pull/911)); the footer
     reserves clearance for the fixed back-to-top button
-    ([#912](https://github.com/ralksta/immich-folio/pull/912)).
+    ([#912](https://github.com/phareworks/immich-folio/pull/912)).
   - Inline maps in stories and journal entries no longer trap wheel or
     one-finger page scrolling
-    ([#919](https://github.com/ralksta/immich-folio/pull/919)); journal entries
+    ([#919](https://github.com/phareworks/immich-folio/pull/919)); journal entries
     without an explicit cover fall back to their first photo for index cards
     and share images
-    ([#918](https://github.com/ralksta/immich-folio/pull/918)); expired contact
+    ([#918](https://github.com/phareworks/immich-folio/pull/918)); expired contact
     form submissions return `409` with clear user feedback
-    ([#914](https://github.com/ralksta/immich-folio/pull/914)).
+    ([#914](https://github.com/phareworks/immich-folio/pull/914)).
 - **Admin UI & Page Builder fixes:**
   - Adding the first section to a subpage migrates existing albums into it,
     enables drag-and-drop sorting and search for section albums, adds Undo on
     section removal and removes the non-rendering "Add Loose Album" button
-    ([#937](https://github.com/ralksta/immich-folio/pull/937), closes
-    [#929](https://github.com/ralksta/immich-folio/issues/929)).
+    ([#937](https://github.com/phareworks/immich-folio/pull/937), closes
+    [#929](https://github.com/phareworks/immich-folio/issues/929)).
   - Page editor collapses columns via a container query at 1280–1400 px
-    ([#915](https://github.com/ralksta/immich-folio/pull/915)); `Listbox` no
+    ([#915](https://github.com/phareworks/immich-folio/pull/915)); `Listbox` no
     longer dismisses itself when scrolling inside its popup
-    ([#927](https://github.com/ralksta/immich-folio/pull/927)); admin light
+    ([#927](https://github.com/phareworks/immich-folio/pull/927)); admin light
     mode card and danger-button contrasts are fixed
-    ([#927](https://github.com/ralksta/immich-folio/pull/927)); analytics shows
+    ([#927](https://github.com/phareworks/immich-folio/pull/927)); analytics shows
     a dash and hint when no device views are recorded
-    ([#910](https://github.com/ralksta/immich-folio/pull/910)); admin save
+    ([#910](https://github.com/phareworks/immich-folio/pull/910)); admin save
     confirmations and inline setting validations are localized across all 6
-    admin languages ([#927](https://github.com/ralksta/immich-folio/pull/927)).
+    admin languages ([#927](https://github.com/phareworks/immich-folio/pull/927)).
 
 ### Internal
 
 - Removed dead code and unreferenced CSS, shared the Immich probe between the
   admin doctor route and CLI, and added `knip`
-  ([#895](https://github.com/ralksta/immich-folio/pull/895)).
+  ([#895](https://github.com/phareworks/immich-folio/pull/895)).
 - Extended `scripts/contrast-audit.mjs` to cover `/contact`, `/journal` and
   per-preset accent tokens
-  ([#936](https://github.com/ralksta/immich-folio/pull/936)).
+  ([#936](https://github.com/phareworks/immich-folio/pull/936)).
 
 ## [0.22.0] — 2026-11-04
 
 ### Added
 
 - **Unlisted albums with custom links**
-  ([#878](https://github.com/ralksta/immich-folio/pull/878)). A standalone
+  ([#878](https://github.com/phareworks/immich-folio/pull/878)). A standalone
   album can set `hidden: true` (**Unlisted** in the album drawer): it keeps its
   own `/<slug>` address and its photos, but stays out of the header menu, the
   homepage links, the sitemap and `/map`, and is marked `noindex`. This is
@@ -123,9 +123,9 @@ Releases up to and including v0.9.2 are documented in the
   changes**. Contributed by [@lancetm714](https://github.com/lancetm714).
 
 - **A ready-made Docker image for amd64 and arm64**
-  ([#879](https://github.com/ralksta/immich-folio/pull/879), closes
-  [#877](https://github.com/ralksta/immich-folio/issues/877)). Every release was
-  already pushed to `ghcr.io/ralksta/immich-folio`, but only for amd64 and
+  ([#879](https://github.com/phareworks/immich-folio/pull/879), closes
+  [#877](https://github.com/phareworks/immich-folio/issues/877)). Every release was
+  already pushed to `ghcr.io/phareworks/immich-folio`, but only for amd64 and
   without a word in the docs. It is now built natively for both architectures,
   and the README and `docs/deployment.md` start from the image: a Compose file
   in an empty folder, `docker compose up -d`, then `/install`. Tags are
@@ -136,8 +136,8 @@ Releases up to and including v0.9.2 are documented in the
 ### Changed
 
 - **One name for each thing in the admin panel and the docs**
-  ([#873](https://github.com/ralksta/immich-folio/pull/873), closes
-  [#691](https://github.com/ralksta/immich-folio/issues/691)). A group of albums
+  ([#873](https://github.com/phareworks/immich-folio/pull/873), closes
+  [#691](https://github.com/phareworks/immich-folio/issues/691)). A group of albums
   is a **Page** (no longer also "Subpage" or "Collection"), a
   `content/pages/*.md` file a **Content Page**, a post under `/journal` a
   **Journal entry**, `grid.layout: essay` the **Story Layout**, and an album's
@@ -147,24 +147,24 @@ Releases up to and including v0.9.2 are documented in the
   markup so screen readers no longer read out "red heart". Labels only: YAML
   keys, URLs, slugs, cookies and content files are unchanged.
 
-- **Next.js 16.4.3** ([#891](https://github.com/ralksta/immich-folio/pull/891)),
+- **Next.js 16.4.3** ([#891](https://github.com/phareworks/immich-folio/pull/891)),
   zod 4.6.7 and current Prettier tooling
-  ([#893](https://github.com/ralksta/immich-folio/pull/893)).
+  ([#893](https://github.com/phareworks/immich-folio/pull/893)).
 
 ### Internal
 
 - The map, Leaflet and admin rules moved out of `studio-modern.css` into the
   stylesheets of those surfaces, and a test keeps preset stylesheets from
-  styling them again ([#881](https://github.com/ralksta/immich-folio/pull/881),
-  closes [#613](https://github.com/ralksta/immich-folio/issues/613)).
+  styling them again ([#881](https://github.com/phareworks/immich-folio/pull/881),
+  closes [#613](https://github.com/phareworks/immich-folio/issues/613)).
 
 ## [0.21.0] — 2026-10-24
 
 ### Security
 
 - **Video playback no longer carries the recording location**
-  ([#863](https://github.com/ralksta/immich-folio/pull/863),
-  [GHSA-96g4-q7m2-3242](https://github.com/ralksta/immich-folio/security/advisories/GHSA-96g4-q7m2-3242),
+  ([#863](https://github.com/phareworks/immich-folio/pull/863),
+  [GHSA-96g4-q7m2-3242](https://github.com/phareworks/immich-folio/security/advisories/GHSA-96g4-q7m2-3242),
   low). When Immich does not transcode a video, `/api/video` passed the
   original file through, including its QuickTime `©xyz`, 3GPP `loci`, Apple
   `com.apple.quicktime.location.*` or XMP GPS data, whether or not the album
@@ -177,7 +177,7 @@ Releases up to and including v0.9.2 are documented in the
   through as before.
 
 - **Downloads remove the location from MP4/MOV videos and motion-photo
-  clips** ([#860](https://github.com/ralksta/immich-folio/pull/860), follow-up
+  clips** ([#860](https://github.com/phareworks/immich-folio/pull/860), follow-up
   to GHSA-g4xf-4285-4cv4). The single download and both ZIPs cleaned JPEG and
   HEIF/AVIF only. The same box walker now zeroes location atoms, Apple
   location keys, XMP and C2PA in videos and in the clip that Samsung and Pixel
@@ -187,7 +187,7 @@ Releases up to and including v0.9.2 are documented in the
   say so.
 
 - **The setup wizard no longer sends the configured API key to another host**
-  ([#857](https://github.com/ralksta/immich-folio/pull/857)). Submitting a
+  ([#857](https://github.com/phareworks/immich-folio/pull/857)). Submitting a
   different Immich URL with an empty key reused the server's configured key
   for that URL. The key is now reused only when the URL is omitted or resolves
   to the configured server, and a key that exists only in the environment is
@@ -196,10 +196,10 @@ Releases up to and including v0.9.2 are documented in the
 
 ### Added
 
-- **The whole admin panel is translated** ([#855](https://github.com/ralksta/immich-folio/pull/855),
-  [#856](https://github.com/ralksta/immich-folio/pull/856),
-  [#867](https://github.com/ralksta/immich-folio/pull/867), closes
-  [#604](https://github.com/ralksta/immich-folio/issues/604)). German, French,
+- **The whole admin panel is translated** ([#855](https://github.com/phareworks/immich-folio/pull/855),
+  [#856](https://github.com/phareworks/immich-folio/pull/856),
+  [#867](https://github.com/phareworks/immich-folio/pull/867), closes
+  [#604](https://github.com/phareworks/immich-folio/issues/604)). German, French,
   Spanish, Italian and Dutch join English, about 560 keys for the page builder,
   journal studio and pickers alone. The language is `adminLang` in
   `settings.yaml` (Settings → General → Admin panel language) and falls back to
@@ -208,7 +208,7 @@ Releases up to and including v0.9.2 are documented in the
   download them. Messages the API routes return are still English.
 
 - **Journals can take photos from an album**
-  ([#852](https://github.com/ralksta/immich-folio/pull/852)). The picker lists
+  ([#852](https://github.com/phareworks/immich-folio/pull/852)). The picker lists
   every Immich album, and **+ Photo**, **+ 2-Photo Pair** and **+ Photo Grid**
   open it first and create a block only once photos are chosen (exactly two
   for a pair, at least three for a grid). Contributed by
@@ -217,45 +217,45 @@ Releases up to and including v0.9.2 are documented in the
 ### Changed
 
 - **Lightbox controls stay readable on bright photos**
-  ([#842](https://github.com/ralksta/immich-folio/issues/842)). Suggested by
+  ([#842](https://github.com/phareworks/immich-folio/issues/842)). Suggested by
   [@ImScheinox](https://github.com/ImScheinox).
 
 - **Next.js 16.4.2, React 19.3.1** and current dev tooling
-  ([#865](https://github.com/ralksta/immich-folio/pull/865)).
+  ([#865](https://github.com/phareworks/immich-folio/pull/865)).
 
 - **The README is 97 lines and the guides are split by topic**
-  ([#841](https://github.com/ralksta/immich-folio/pull/841)). Features, Immich
+  ([#841](https://github.com/phareworks/immich-folio/pull/841)). Features, Immich
   setup, deployment, site settings, gallery features and security each have a
   page under `docs/`; headings keep their names so old anchors still work.
 
 ### Fixed
 
 - **`editorial-flow` and `showcase` grids show their layouts**
-  ([#859](https://github.com/ralksta/immich-folio/pull/859)). The rules
+  ([#859](https://github.com/phareworks/immich-folio/pull/859)). The rules
   targeted the tile instead of the grid cell, so every `editorial-flow` photo
   spanned the full width and the `showcase` lead photo stayed one column wide.
 
 - **OpenStreetMap tiles load behind a proxy that rewrites the
-  `Referrer-Policy`** ([#854](https://github.com/ralksta/immich-folio/pull/854),
-  closes [#851](https://github.com/ralksta/immich-folio/issues/851)). The
+  `Referrer-Policy`** ([#854](https://github.com/phareworks/immich-folio/pull/854),
+  closes [#851](https://github.com/phareworks/immich-folio/issues/851)). The
   policy is now set on each tile image, so OSM no longer answers with its
   "Access blocked" tile.
 
 ### Internal
 
 - All admin loads use `useAdminFetch`
-  ([#869](https://github.com/ralksta/immich-folio/pull/869)), `globals.css` is
+  ([#869](https://github.com/phareworks/immich-folio/pull/869)), `globals.css` is
   split along its section banners
-  ([#868](https://github.com/ralksta/immich-folio/pull/868)), and the React
+  ([#868](https://github.com/phareworks/immich-folio/pull/868)), and the React
   Compiler lint findings are resolved with the rules enforced again
-  ([#866](https://github.com/ralksta/immich-folio/pull/866)).
+  ([#866](https://github.com/phareworks/immich-folio/pull/866)).
 
 ## [0.20.1] — 2026-10-04
 
 ### Changed
 
 - **A single click zooms the lightbox photo in by 1.5×**
-  ([#835](https://github.com/ralksta/immich-folio/pull/835)). The first
+  ([#835](https://github.com/phareworks/immich-folio/pull/835)). The first
   version of zoom needed a double-click and went straight to 1:1, which was
   more than visitors wanted when they only wanted a closer look. A click now
   zooms to 1.5× around the cursor and a second click returns to fit. A press
@@ -281,8 +281,8 @@ Releases up to and including v0.9.2 are documented in the
 ### Security
 
 - **Original downloads no longer carry the photo's location**
-  ([#828](https://github.com/ralksta/immich-folio/pull/828),
-  [GHSA-g4xf-4285-4cv4](https://github.com/ralksta/immich-folio/security/advisories/GHSA-g4xf-4285-4cv4),
+  ([#828](https://github.com/phareworks/immich-folio/pull/828),
+  [GHSA-g4xf-4285-4cv4](https://github.com/phareworks/immich-folio/security/advisories/GHSA-g4xf-4285-4cv4),
   low). The rest of the site never shows more than city and country, but the
   single download, the album ZIP and the proofing ZIP handed out originals with
   their GPS coordinates. JPEG, HEIC/HEIF and AVIF originals are now edited in
@@ -300,7 +300,7 @@ Releases up to and including v0.9.2 are documented in the
   location for.
 
 - **Locally built Docker images no longer contain the checkout's `content/`**
-  ([#805](https://github.com/ralksta/immich-folio/pull/805)). A `docker build`
+  ([#805](https://github.com/phareworks/immich-folio/pull/805)). A `docker build`
   from a live checkout copied `content/` into the image three ways, so its
   layers held `install.json` (Immich API key, site secret, admin password
   hash), `.setup-token`, contact messages, proofing links, journal entries and
@@ -311,7 +311,7 @@ Releases up to and including v0.9.2 are documented in the
   built from a clean clone and were never affected. See the upgrade notes.
 
 - **View statistics are gated on a password-locked site**
-  ([#810](https://github.com/ralksta/immich-folio/pull/810)).
+  ([#810](https://github.com/phareworks/immich-folio/pull/810)).
   `POST /api/analytics/track` accepted hits while the site password was set,
   so anyone could write paths of their choosing into `content/analytics.json`.
   It now answers like every other gated route. Visitors who unlocked the site
@@ -320,9 +320,9 @@ Releases up to and including v0.9.2 are documented in the
 ### Added
 
 - **1:1 zoom in the lightbox**
-  ([#830](https://github.com/ralksta/immich-folio/pull/830), closes
-  [#467](https://github.com/ralksta/immich-folio/issues/467); requested in
-  [#587](https://github.com/ralksta/immich-folio/issues/587) by
+  ([#830](https://github.com/phareworks/immich-folio/pull/830), closes
+  [#467](https://github.com/phareworks/immich-folio/issues/467); requested in
+  [#587](https://github.com/phareworks/immich-folio/issues/587) by
   [@ImScheinox](https://github.com/ImScheinox)). Visitors can zoom a photo to
   one image pixel per screen pixel to judge sharpness: double-click or
   double-tap, the magnifier button, pinch, Ctrl + scroll wheel, or `+`, `-`
@@ -345,8 +345,8 @@ Releases up to and including v0.9.2 are documented in the
   `docs/gallery-features.md#photo-zoom` and the upgrade notes.
 
 - **Five new theme presets: Kunsthalle, Ma, Cyanotype, Salon and Birch**
-  ([#816](https://github.com/ralksta/immich-folio/pull/816),
-  [#824](https://github.com/ralksta/immich-folio/pull/824)). _Kunsthalle_ hangs
+  ([#816](https://github.com/phareworks/immich-folio/pull/816),
+  [#824](https://github.com/phareworks/immich-folio/pull/824)). _Kunsthalle_ hangs
   photos on a neutral grey gallery wall with a numbered wall label under each
   work (album number, the Immich description where captions are published,
   and camera · lens). _Ma_ is washi paper, sumi ink and one vermilion seal,
@@ -363,8 +363,8 @@ Releases up to and including v0.9.2 are documented in the
   it.
 
 - **Photos edited in Immich are shown as edited**
-  ([#832](https://github.com/ralksta/immich-folio/pull/832), closes
-  [#831](https://github.com/ralksta/immich-folio/issues/831)). Crops and
+  ([#832](https://github.com/phareworks/immich-folio/pull/832), closes
+  [#831](https://github.com/phareworks/immich-folio/issues/831)). Crops and
   rotations made in Immich's editor were ignored everywhere: Immich keeps an
   edit apart from the file and applies it only when asked. Folio now asks for
   the edited rendition in the grid, the lightbox, the zoom, share images, the
@@ -377,7 +377,7 @@ Releases up to and including v0.9.2 are documented in the
 
 - **The Impressum, the privacy page and the contact form are reachable on a
   password-locked site**
-  ([#819](https://github.com/ralksta/immich-folio/pull/819)). The site
+  ([#819](https://github.com/phareworks/immich-folio/pull/819)). The site
   password rewrote every page to the gate, but a German Impressum has to be
   reachable directly. `/impressum`, `/privacy` and `/contact` now pass the
   gate, render without header, navigation or footer, and contain no album
@@ -387,7 +387,7 @@ Releases up to and including v0.9.2 are documented in the
   answers `404`, and every other path stays gated.
 
 - **Unknown pages answer a real 404**
-  ([#812](https://github.com/ralksta/immich-folio/pull/812)). An unknown slug,
+  ([#812](https://github.com/phareworks/immich-folio/pull/812)). An unknown slug,
   a subpage with `enabled: false`, a draft content page and an unknown album
   under a subpage rendered the not-found page with status `200`, because the
   loading skeleton was streamed before the page could decide. The decision is
@@ -400,7 +400,7 @@ Releases up to and including v0.9.2 are documented in the
   skeleton now appears after one server round trip instead of at once.
 
 - **Grid photos show their passepartout mat**
-  ([#814](https://github.com/ralksta/immich-folio/pull/814)).
+  ([#814](https://github.com/phareworks/immich-folio/pull/814)).
   `photoFrame: passepartout`, the default frame of Studio, Classic and Noir,
   never showed its mat: the photo covered it, and the EXIF line meant for the
   mat sat on top of the photo. The photo now sits inside the mat, uncropped in
@@ -411,8 +411,8 @@ Releases up to and including v0.9.2 are documented in the
   `none` frames are pixel-identical to before.
 
 - **Text and controls reach WCAG contrast**
-  ([#804](https://github.com/ralksta/immich-folio/pull/804),
-  [#818](https://github.com/ralksta/immich-folio/pull/818)). The accent is a
+  ([#804](https://github.com/phareworks/immich-folio/pull/804),
+  [#818](https://github.com/phareworks/immich-folio/pull/818)). The accent is a
   fill colour, and as text it fell below 4.5:1 on dark pages (Studio Modern's
   red at 3.66:1). Accent-coloured text now uses a variant lightened or
   darkened just until it passes on the mode's surfaces; an accent that already
@@ -424,7 +424,7 @@ Releases up to and including v0.9.2 are documented in the
   `#73736e` to `#6d6d68`.
 
 - **Settings the site would bend are refused on save**
-  ([#803](https://github.com/ralksta/immich-folio/pull/803)). Like the site
+  ([#803](https://github.com/phareworks/immich-folio/pull/803)). Like the site
   URL, accent and grid values in 0.19.0, `contact.retentionDays` outside
   1–365, `theme.radius` outside 0–64 and header links without a label or an
   http(s) URL are now marked in the form and refused with `400`, instead of
@@ -432,14 +432,14 @@ Releases up to and including v0.9.2 are documented in the
   now runs the `settings-values` check, which it skipped before.
 
 - **The privacy facts cover proofing links**
-  ([#826](https://github.com/ralksta/immich-folio/pull/826)). The facts next to
+  ([#826](https://github.com/phareworks/immich-folio/pull/826)). The facts next to
   the privacy editor said proofing selections are never sent to the server,
   which has not been true since proofing links. A new _Proofing links_ fact
   lists what a link stores in `content/proofing.json` and for how long, and
   names the webhook host as a third party when `PROOFING_WEBHOOK_URL` is set.
 
 - **The admin has one content width**
-  ([#820](https://github.com/ralksta/immich-folio/pull/820)). Pages, Overview,
+  ([#820](https://github.com/phareworks/immich-folio/pull/820)). Pages, Overview,
   Diagnostics, Analytics and Messages ended at different edges; they now share
   one 1280px column. The analytics headings and numbers use the admin font and
   fit a phone, the favicon upload is a styled, keyboard-reachable button with a
@@ -447,26 +447,26 @@ Releases up to and including v0.9.2 are documented in the
   toggles show which mode is active.
 
 - **How colour profiles reach visitors is documented**
-  ([#823](https://github.com/ralksta/immich-folio/pull/823), closes
-  [#468](https://github.com/ralksta/immich-folio/issues/468)). Folio streams
+  ([#823](https://github.com/phareworks/immich-folio/pull/823), closes
+  [#468](https://github.com/phareworks/immich-folio/issues/468)). Folio streams
   Immich's renditions unchanged, and sRGB and Display P3 photos arrive
   correctly. AVIF originals tagged only with a BT.2020 colour tag, typical of
   Lightroom AVIF exports, are shown 13–37% less saturated, because Immich
   ignores that tag when it builds its renditions; this is tracked in
-  [#827](https://github.com/ralksta/immich-folio/issues/827). See
+  [#827](https://github.com/phareworks/immich-folio/issues/827). See
   `docs/deployment.md#colour-profiles`.
 
 ### Fixed
 
 - **The colour mode is right on the first paint**
-  ([#808](https://github.com/ralksta/immich-folio/pull/808)). A visitor who
+  ([#808](https://github.com/phareworks/immich-folio/pull/808)). A visitor who
   chose light mode, or a light OS with `mode: auto`, saw a dark page until the
   scripts loaded. A small inline script now applies the stored choice or the
   OS setting before the first paint, on every page including the password gate
   and the admin, and `mode: auto` follows an OS switch while the page is open.
 
 - **Admin backups and unsaved-changes markers**
-  ([#807](https://github.com/ralksta/immich-folio/pull/807)). Renaming a page
+  ([#807](https://github.com/phareworks/immich-folio/pull/807)). Renaming a page
   or journal entry listed it in Backups as a deleted entry, and restoring that
   brought the old slug back; the history now follows the renamed file. A save
   that changes nothing no longer takes a backup and pushes out a real one.
@@ -475,8 +475,8 @@ Releases up to and including v0.9.2 are documented in the
   so it is no longer turned into a broken photo block on the next load.
 
 - **The admin for keyboards and screen readers**
-  ([#813](https://github.com/ralksta/immich-folio/pull/813),
-  [#817](https://github.com/ralksta/immich-folio/pull/817)). Drag handles in
+  ([#813](https://github.com/phareworks/immich-folio/pull/813),
+  [#817](https://github.com/phareworks/immich-folio/pull/817)). Drag handles in
   the page builder carry the sortable role and a name (_Reorder Pricing_), so
   rows no longer nest a button inside a button, and drag announcements name
   pages, albums and hero photos instead of internal IDs. The journal's
@@ -486,8 +486,8 @@ Releases up to and including v0.9.2 are documented in the
   _Cover_ has a preview.
 
 - **Map, proofing and lightbox details**
-  ([#811](https://github.com/ralksta/immich-folio/pull/811),
-  [#810](https://github.com/ralksta/immich-folio/pull/810)). Map markers are
+  ([#811](https://github.com/phareworks/immich-folio/pull/811),
+  [#810](https://github.com/phareworks/immich-folio/pull/810)). Map markers are
   named for screen readers ("Yufu, Japan, 46 photos"), and the map header
   counts only the albums the viewer can open. Proofing bars follow the preset's
   corner radius, grid hearts use the lightbox's favourite colour, and the
@@ -496,14 +496,14 @@ Releases up to and including v0.9.2 are documented in the
   built.
 
 - **Share previews, journal and photo links**
-  ([#809](https://github.com/ralksta/immich-folio/pull/809)). `/about` shared
+  ([#809](https://github.com/phareworks/immich-folio/pull/809)). `/about` shared
   no image and now uses the portrait; `/journal` previewed as the home page and
   now has its own card. A draft entry shows its _Draft_ badge to the admin, and
   machine-readable journal dates are marked up as `<time>`. A `?photo=` link
   that matches no photo is removed from the address bar.
 
 - **Footer and EXIF lines**
-  ([#806](https://github.com/ralksta/immich-folio/pull/806)). On short pages
+  ([#806](https://github.com/phareworks/immich-folio/pull/806)). On short pages
   the footer sits at the bottom of the window instead of mid-screen. The
   aperture sign stays `ƒ` under presets that set EXIF in capitals, a phone's
   lens no longer repeats the camera model ("iPhone 14 Pro back triple camera"),
@@ -513,7 +513,7 @@ Releases up to and including v0.9.2 are documented in the
 ### Upgrade notes
 
 **Zoom is opt-in.** Nothing changes until `zoom: true` is set for the site, a
-subpage or an album ([#830](https://github.com/ralksta/immich-folio/pull/830)).
+subpage or an album ([#830](https://github.com/phareworks/immich-folio/pull/830)).
 Every zoom sends a full-resolution file (commonly 5–25 MB) from Immich through
 Folio and is never cached by a CDN, so on a slow or metered uplink switch it on
 only where it is needed. For HEIC and RAW photos, turn on Immich's
@@ -523,7 +523,7 @@ answer "Full resolution is not available for this photo". The doctor's
 `zoom-renditions` check tells you.
 
 **Edited photos get a new image URL once**
-([#832](https://github.com/ralksta/immich-folio/pull/832)). Only photos edited
+([#832](https://github.com/phareworks/immich-folio/pull/832)). Only photos edited
 in Immich carry the new `e` parameter; every other URL is unchanged, so no
 `IMAGE_CACHE_VERSION` bump is needed. A CDN keyed on the full query string,
 as `docs/deployment.md#cdn-mode` asks, picks it up; one keyed on selected
@@ -532,7 +532,7 @@ edited once Folio's album cache refreshes (`CACHE_TTL`, _Clear cache_, or the
 webhook).
 
 **Docker images built from a checkout**
-([#805](https://github.com/ralksta/immich-folio/pull/805)). With
+([#805](https://github.com/phareworks/immich-folio/pull/805)). With
 `./content:/app/content` mounted, as in the documented `docker-compose.yml`,
 there is nothing to do. If you ran a self-built image without that mount,
 mount it now; content is no longer in the image. If you ever pushed or shared
@@ -541,17 +541,17 @@ tags and stop distributing them, and treat what was in `content/` as exposed:
 rotate the Immich API key and `AUTH_SECRET` and change the admin password.
 
 **On a password-locked site, `/impressum`, `/privacy` and `/contact` are
-public** ([#819](https://github.com/ralksta/immich-folio/pull/819)), and the
+public** ([#819](https://github.com/phareworks/immich-folio/pull/819)), and the
 contact form accepts messages. Switch a page off (`legal.enabled`,
 `privacy.enabled`, `contact.enabled`) if it should not be reachable.
 
 **Grids with `photoFrame: passepartout` look different**
-([#814](https://github.com/ralksta/immich-folio/pull/814)): the mat and the
+([#814](https://github.com/phareworks/immich-folio/pull/814)): the mat and the
 EXIF band below each photo are now visible, which makes tiles slightly taller.
 This is the default frame of Studio, Classic and Noir.
 
 **Review your privacy policy if you use proofing links**
-([#826](https://github.com/ralksta/immich-folio/pull/826)); the new fact under
+([#826](https://github.com/phareworks/immich-folio/pull/826)); the new fact under
 Settings → Legal says what they store.
 
 **The Immich API key stays read-only.** Zoom and edited photos read the same
@@ -563,20 +563,20 @@ Permissions_ in the README.
 
 ### Security
 
-- **Next.js 16.3.6** ([#743](https://github.com/ralksta/immich-folio/pull/743)).
+- **Next.js 16.3.6** ([#743](https://github.com/phareworks/immich-folio/pull/743)).
   Next.js 16.2.0 to 16.3.5 carry
   [GHSA-vcvr-r3jv-pc5j](https://github.com/vercel/next.js/security/advisories/GHSA-vcvr-r3jv-pc5j)
   (critical): the Node.js `ImageResponse` from `next/og` can execute code when
   attacker-controlled values reach the SVG it renders. Folio renders its share
   cards with it in `/api/og`. The title and subtitle there are HMAC-signed by
-  the site since v0.19.0 ([#767](https://github.com/ralksta/immich-folio/pull/767)),
+  the site since v0.19.0 ([#767](https://github.com/phareworks/immich-folio/pull/767)),
   and an unsigned request falls back to the site title, so a visitor could not
   put text of their choosing on the card. Upgrade anyway: the signed values
   include album names from Immich.
 
 ### Changed
 
-- Prettier 3.9.9 ([#744](https://github.com/ralksta/immich-folio/pull/744)),
+- Prettier 3.9.9 ([#744](https://github.com/phareworks/immich-folio/pull/744)),
   development only.
 
 ## [0.19.0] — 2026-09-29
@@ -584,9 +584,9 @@ Permissions_ in the README.
 ### Security
 
 - **Photo and video URLs stop working once the photo is no longer on the
-  site** ([#737](https://github.com/ralksta/immich-folio/pull/737),
-  [#787](https://github.com/ralksta/immich-folio/pull/787),
-  [GHSA-gfh4-6275-9gqv](https://github.com/ralksta/immich-folio/security/advisories/GHSA-gfh4-6275-9gqv),
+  site** ([#737](https://github.com/phareworks/immich-folio/pull/737),
+  [#787](https://github.com/phareworks/immich-folio/pull/787),
+  [GHSA-gfh4-6275-9gqv](https://github.com/phareworks/immich-folio/security/advisories/GHSA-gfh4-6275-9gqv),
   low). Asset tokens are deterministic and never expire, so a media URL that
   was ever served kept working after its album was unpublished or a client
   proofing link was revoked or expired. `/api/image`, `/api/video` and
@@ -597,8 +597,8 @@ Permissions_ in the README.
   browser or CDN are not recalled.
 
 - **Subpages taken offline with `enabled: false` are unpublished everywhere**
-  ([#755](https://github.com/ralksta/immich-folio/pull/755),
-  [GHSA-w3wp-6qff-q96p](https://github.com/ralksta/immich-folio/security/advisories/GHSA-w3wp-6qff-q96p),
+  ([#755](https://github.com/phareworks/immich-folio/pull/755),
+  [GHSA-w3wp-6qff-q96p](https://github.com/phareworks/immich-folio/security/advisories/GHSA-w3wp-6qff-q96p),
   medium). An offline subpage keeps its configuration, so its albums stayed on
   the album allowlist: the map still showed them, and the media and download
   routes still served their photos and ZIPs, while the page itself answered 404. The map, the published-asset check and the download checks now consider
@@ -606,15 +606,15 @@ Permissions_ in the README.
   subpages are unchanged: reachable by link, their photos still load.
 
 - **The sitemap no longer lists password-protected journal entries**
-  ([#759](https://github.com/ralksta/immich-folio/pull/759),
-  [GHSA-7c42-5pgh-xppr](https://github.com/ralksta/immich-folio/security/advisories/GHSA-7c42-5pgh-xppr),
+  ([#759](https://github.com/phareworks/immich-folio/pull/759),
+  [GHSA-7c42-5pgh-xppr](https://github.com/phareworks/immich-folio/security/advisories/GHSA-7c42-5pgh-xppr),
   low). It already left out protected subpages, albums and content pages, but
   filtered journal entries on `draft` alone. It now matches what the journal
   index shows a visitor who has not unlocked the entry.
 
 - **Share cards and page titles carry only text the site wrote**
-  ([#767](https://github.com/ralksta/immich-folio/pull/767),
-  [#783](https://github.com/ralksta/immich-folio/pull/783)). `/api/og`
+  ([#767](https://github.com/phareworks/immich-folio/pull/767),
+  [#783](https://github.com/phareworks/immich-folio/pull/783)). `/api/og`
   rendered any `title` and `subtitle` from its query string, on the site's
   domain and in its accent colour. Card URLs are now signed with the site
   secret; an unsigned or altered one gets the plain site-title card, so
@@ -624,14 +624,14 @@ Permissions_ in the README.
   protected title with `noindex`.
 
 - **A locked journal entry's title stays off its password gate**
-  ([#765](https://github.com/ralksta/immich-folio/pull/765)). The index and
+  ([#765](https://github.com/phareworks/immich-folio/pull/765)). The index and
   the page metadata already hid it; the gate itself printed it. It now shows
   the generic journal title, and a subpage that embeds a locked entry through
   `essayFile` shows its own title.
 
 - **Password attempts no longer reveal which pages have a password**
-  ([#769](https://github.com/ralksta/immich-folio/pull/769),
-  [#785](https://github.com/ralksta/immich-folio/pull/785)). `POST /api/auth`
+  ([#769](https://github.com/phareworks/immich-folio/pull/769),
+  [#785](https://github.com/phareworks/immich-folio/pull/785)). `POST /api/auth`
   answered a key without a password with a different status and message than a
   wrong password, and much faster than a key with an scrypt hash. That gave
   away drafts and offline subpages, which otherwise answer 404. Both cases now
@@ -639,7 +639,7 @@ Permissions_ in the README.
   and the rate limit are unchanged.
 
 - **ZIP downloads are capped per visitor, and stalled ones are closed**
-  ([#774](https://github.com/ralksta/immich-folio/pull/774)). The album and
+  ([#774](https://github.com/phareworks/immich-folio/pull/774)). The album and
   proofing ZIP routes limited how often an archive starts, not how long one
   stays open, so a client that read slowly or stopped reading held an Immich
   connection and its buffers for as long as it liked. At most two archives per
@@ -649,14 +649,14 @@ Permissions_ in the README.
   however slowly it reads. See the upgrade notes.
 
 - **The Immich webhook caps its request body before checking the signature**
-  ([#780](https://github.com/ralksta/immich-folio/pull/780)). The body was
+  ([#780](https://github.com/phareworks/immich-folio/pull/780)). The body was
   read in full, at any size, before the HMAC check. It is now limited to 64
   KiB (`413` above), the signature is computed over the raw bytes, and the
   signature header must be exactly 64 hex characters; a valid digest followed
   by junk was accepted before.
 
 - **The ZIP refusal page's back link stays on the site**
-  ([#786](https://github.com/ralksta/immich-folio/pull/786)). A `Referer`
+  ([#786](https://github.com/phareworks/immich-folio/pull/786)). A `Referer`
   whose path started with `//` became a protocol-relative link to another
   host; such paths are now rejected. The link compares the `Referer` with the
   `Host` header (and `X-Forwarded-Host` only when `TRUSTED_PROXY_HOPS` is
@@ -664,15 +664,15 @@ Permissions_ in the README.
   always to `/`.
 
 - **Client proofing tokens are never written to the view statistics**
-  ([#748](https://github.com/ralksta/immich-folio/pull/748)). The cookieless
+  ([#748](https://github.com/phareworks/immich-folio/pull/748)). The cookieless
   counter stored every path as visited, and in `/proof/<token>` the token is
   the link's only credential. Those visits are counted as `/proof`.
 
 ### Added
 
 - **Client proofing links**
-  ([#683](https://github.com/ralksta/immich-folio/pull/683),
-  [#758](https://github.com/ralksta/immich-folio/pull/758)). Under the new
+  ([#683](https://github.com/phareworks/immich-folio/pull/683),
+  [#758](https://github.com/phareworks/immich-folio/pull/758)). Under the new
   _Proofing_ tab the admin creates a private link, `/proof/<token>`, per
   client and album — any Immich album, published on the site or not — with an
   optional expiry date, an optional ZIP download (the selection or the whole
@@ -691,10 +691,10 @@ Permissions_ in the README.
   albums is unchanged. See `docs/gallery-features.md#client-proofing-links`.
 
 - **Custom content pages**
-  ([#738](https://github.com/ralksta/immich-folio/pull/738),
-  [#760](https://github.com/ralksta/immich-folio/pull/760),
-  [#764](https://github.com/ralksta/immich-folio/pull/764), closes
-  [#722](https://github.com/ralksta/immich-folio/issues/722)).
+  ([#738](https://github.com/phareworks/immich-folio/pull/738),
+  [#760](https://github.com/phareworks/immich-folio/pull/760),
+  [#764](https://github.com/phareworks/immich-folio/pull/764), closes
+  [#722](https://github.com/phareworks/immich-folio/issues/722)).
   `content/pages/<slug>.md` — frontmatter plus the journal's block markdown —
   is served at `/<slug>` and rendered like a journal entry without date or
   reading time. A `- page: <slug>` line among the subpages in `gallery.yaml`
@@ -710,9 +710,9 @@ Permissions_ in the README.
   a soft 404 (status `200`), like other slugs on this route.
 
 - **The asset picker searches the library and picks several photos at once**
-  ([#740](https://github.com/ralksta/immich-folio/pull/740),
-  [#752](https://github.com/ralksta/immich-folio/pull/752), closes
-  [#602](https://github.com/ralksta/immich-folio/issues/602)). A date (`2024`,
+  ([#740](https://github.com/phareworks/immich-folio/pull/740),
+  [#752](https://github.com/phareworks/immich-folio/pull/752), closes
+  [#602](https://github.com/phareworks/immich-folio/issues/602)). A date (`2024`,
   `2024-05`, `2024-05-17`) searches by capture date, any other text by file
   name and Immich description. Tiles are buttons with a numbered badge in pick
   order, and a bar at the bottom offers _Add N photos_. The homepage hero
@@ -721,9 +721,9 @@ Permissions_ in the README.
   read-only against Immich.
 
 - **Admin editors detect concurrent edits**
-  ([#742](https://github.com/ralksta/immich-folio/pull/742),
-  [#757](https://github.com/ralksta/immich-folio/pull/757), closes
-  [#601](https://github.com/ralksta/immich-folio/issues/601)). Every editor
+  ([#742](https://github.com/phareworks/immich-folio/pull/742),
+  [#757](https://github.com/phareworks/immich-folio/pull/757), closes
+  [#601](https://github.com/phareworks/immich-folio/issues/601)). Every editor
   that saves a content file — gallery, settings, About, privacy, journal
   entries and content pages — notices when the file changed since it was
   loaded, in another tab or on another device, by hand or through a backup
@@ -733,8 +733,8 @@ Permissions_ in the README.
   version-checked.
 
 - **Settings set by the environment are shown as locked**
-  ([#739](https://github.com/ralksta/immich-folio/pull/739), closes
-  [#605](https://github.com/ralksta/immich-folio/issues/605)). `sitePassword`
+  ([#739](https://github.com/phareworks/immich-folio/pull/739), closes
+  [#605](https://github.com/phareworks/immich-folio/issues/605)). `sitePassword`
   (overridden by `SITE_PASSWORD`) and `contact.notifyUrl`
   (`CONTACT_NOTIFY_URL`) are disabled in the settings editor with a note
   naming the variable, and a save keeps what `settings.yaml` holds for them.
@@ -742,8 +742,8 @@ Permissions_ in the README.
   and stay editable.
 
 - **An accessibility baseline**
-  ([#741](https://github.com/ralksta/immich-folio/pull/741), closes
-  [#696](https://github.com/ralksta/immich-folio/issues/696)). The hero
+  ([#741](https://github.com/phareworks/immich-folio/pull/741), closes
+  [#696](https://github.com/phareworks/immich-folio/issues/696)). The hero
   carousel stops auto-advancing under `prefers-reduced-motion` and has a pause
   button, and one reduced-motion rule covers the site, the admin and
   `/install`. Theme toggle, menu button and scroll-to-top are 44×44 px
@@ -759,11 +759,11 @@ Permissions_ in the README.
 ### Changed
 
 - **Less work per request**
-  ([#753](https://github.com/ralksta/immich-folio/pull/753),
-  [#756](https://github.com/ralksta/immich-folio/pull/756),
-  [#749](https://github.com/ralksta/immich-folio/pull/749),
-  [#761](https://github.com/ralksta/immich-folio/pull/761),
-  [#775](https://github.com/ralksta/immich-folio/pull/775)). The configuration
+  ([#753](https://github.com/phareworks/immich-folio/pull/753),
+  [#756](https://github.com/phareworks/immich-folio/pull/756),
+  [#749](https://github.com/phareworks/immich-folio/pull/749),
+  [#761](https://github.com/phareworks/immich-folio/pull/761),
+  [#775](https://github.com/phareworks/immich-folio/pull/775)). The configuration
   is derived once per content-file change instead of on every read (one
   `/api/image` request did it seven times), and the Immich client reads it
   once per operation. Album blocks in journal entries, content pages and
@@ -774,7 +774,7 @@ Permissions_ in the README.
   next request; album blocks now follow `CACHE_TTL` like every other album.
 
 - **One image URL per photo and size tier**
-  ([#762](https://github.com/ralksta/immich-folio/pull/762)). The proxy
+  ([#762](https://github.com/phareworks/immich-folio/pull/762)). The proxy
   answers every width within a tier with the same bytes, but `next/image`
   wrote ten widths into each `srcset` and the lightbox asked for an eleventh
   spelling, so opening a grid photo downloaded the same preview again, and so
@@ -785,15 +785,15 @@ Permissions_ in the README.
   notes.
 
 - **Pages ship less code they do not use**
-  ([#770](https://github.com/ralksta/immich-folio/pull/770),
-  [#766](https://github.com/ralksta/immich-folio/pull/766)). The proofing UI
+  ([#770](https://github.com/phareworks/immich-folio/pull/770),
+  [#766](https://github.com/phareworks/immich-folio/pull/766)). The proofing UI
   loads only on pages where proofing is on, and Leaflet's stylesheet and map
   wrapper only when an essay contains a map block. Album, subpage and journal
   pages drop 3–5 KB of gzipped JavaScript and 14% of their render-blocking
   CSS.
 
 - **Settings the site would ignore are refused on save**
-  ([#795](https://github.com/ralksta/immich-folio/pull/795)). A site URL
+  ([#795](https://github.com/phareworks/immich-folio/pull/795)). A site URL
   without a scheme, an accent that is not hex, or grid columns and gap outside
   their bounds were saved with a success message and then silently replaced
   when the site rendered. The settings form now marks such fields as you type,
@@ -802,7 +802,7 @@ Permissions_ in the README.
   site ignores.
 
 - **Admin colours: blue accent, amber warnings, readable muted text**
-  ([#795](https://github.com/ralksta/immich-folio/pull/795)). Outside Studio
+  ([#795](https://github.com/phareworks/immich-folio/pull/795)). Outside Studio
   Modern the admin accent was the same amber as its warnings, so every active
   marker and focus ring read as a warning; it is now blue. The unsaved-changes
   bar and the order editor's drift notice use the warning colour instead of
@@ -813,7 +813,7 @@ Permissions_ in the README.
 ### Fixed
 
 - **Public pages follow admin saves on the next request**
-  ([#790](https://github.com/ralksta/immich-folio/pull/790)). After a save,
+  ([#790](https://github.com/phareworks/immich-folio/pull/790)). After a save,
   changed album titles, descriptions and slugs, and newly published albums,
   could take up to `CACHE_TTL` (five minutes by default) to appear, and a new
   album answered 404 meanwhile: the save cleared a copy of the Immich cache
@@ -825,7 +825,7 @@ Permissions_ in the README.
   Immich's. See the upgrade notes.
 
 - **Photo captions with parentheses no longer break journal entries**
-  ([#788](https://github.com/ralksta/immich-folio/pull/788)). A caption like
+  ([#788](https://github.com/phareworks/immich-folio/pull/788)). A caption like
   `Summit (560 m)`, or one with a link, ended the photo block at the first
   `)`: the public page rendered the line as a paragraph showing raw asset IDs,
   and the editor turned it into a text block, dropping the photo on the next
@@ -835,7 +835,7 @@ Permissions_ in the README.
   URL may hold one level of parentheses.
 
 - **Journal and essay text fields show Markdown, not stored HTML**
-  ([#789](https://github.com/ralksta/immich-folio/pull/789)). After a reload,
+  ([#789](https://github.com/phareworks/immich-folio/pull/789)). After a reload,
   text blocks, quotes, captions and fact values showed raw `<strong>` and
   `<a>` tags, and text typed inside a tag could be lost on save. The fields
   now show and take inline Markdown, the live preview renders bold, italics
@@ -843,15 +843,15 @@ Permissions_ in the README.
   before.
 
 - **Contact messages from devices with a wrong clock are no longer dropped**
-  ([#771](https://github.com/ralksta/immich-folio/pull/771)). The fill-time
+  ([#771](https://github.com/phareworks/immich-folio/pull/771)). The fill-time
   check compared the visitor's clock with the server's. A device ten minutes
   fast, or a day slow, made a genuine message look like spam, which is
   discarded silently while the sender sees the thank-you page. The form is now
   stamped with the server's time.
 
 - **Missing pages answer a real 404**
-  ([#781](https://github.com/ralksta/immich-folio/pull/781),
-  [#772](https://github.com/ralksta/immich-folio/pull/772)). Since 0.18.0, a
+  ([#781](https://github.com/phareworks/immich-folio/pull/781),
+  [#772](https://github.com/phareworks/immich-folio/pull/772)). Since 0.18.0, a
   switched-off `/contact`, `/impressum`, `/privacy` or `/map`, or an unknown
   `/journal/<slug>`, could hang for about 30 seconds and fail with `500` when
   the server was bound to `127.0.0.1`, because the proxy's rewrite looped back
@@ -860,10 +860,10 @@ Permissions_ in the README.
   album with `200` and its title; they answer `404` as well.
 
 - **_Email to photographer_ addresses the photographer**
-  ([#746](https://github.com/ralksta/immich-folio/pull/746) by
+  ([#746](https://github.com/phareworks/immich-folio/pull/746) by
   [@lancetm714](https://github.com/lancetm714), follow-up
-  [#747](https://github.com/ralksta/immich-folio/pull/747); reported in
-  [#736](https://github.com/ralksta/immich-folio/issues/736) by
+  [#747](https://github.com/phareworks/immich-folio/pull/747); reported in
+  [#736](https://github.com/phareworks/immich-folio/issues/736) by
   [@RichKidsDev](https://github.com/RichKidsDev)). The proofing dialog opened a
   mail with an empty _To:_ line. The recipient is now the footer contact
   email, or the new optional `proofing.email` (Settings → General → _Proofing
@@ -871,9 +871,9 @@ Permissions_ in the README.
   the served HTML, as the footer's does.
 
 - **Proofing on public albums counts and filters correctly**
-  ([#763](https://github.com/ralksta/immich-folio/pull/763),
-  [#773](https://github.com/ralksta/immich-folio/pull/773),
-  [#787](https://github.com/ralksta/immich-folio/pull/787)). The selection
+  ([#763](https://github.com/phareworks/immich-folio/pull/763),
+  [#773](https://github.com/phareworks/immich-folio/pull/773),
+  [#787](https://github.com/phareworks/immich-folio/pull/787)). The selection
   count included favourites stored under the same album key but not in the
   grid — removed photos, or another album with the same name — so the bar
   could read "3 selected" over one heart; only this album's photos count now.
@@ -883,7 +883,7 @@ Permissions_ in the README.
   previous favourite or closes, and an empty filter shows _Show all_.
 
 - **Hidden subpages stay off the map**
-  ([#782](https://github.com/ralksta/immich-folio/pull/782)). `hidden: true`
+  ([#782](https://github.com/phareworks/immich-folio/pull/782)). `hidden: true`
   subpages are reachable by link only and were already left out of the
   sitemap, but `/map` showed markers for albums only they carry — name, link
   and thumbnail — and counted them in its header. Their photos still load for
@@ -891,7 +891,7 @@ Permissions_ in the README.
   subpages twice.
 
 - **Edits made while an admin save is in flight are kept**
-  ([#768](https://github.com/ralksta/immich-folio/pull/768)). Editors marked
+  ([#768](https://github.com/phareworks/immich-folio/pull/768)). Editors marked
   themselves clean when the save answered, so edits typed meanwhile showed as
   saved, were missing from the draft and were lost on leaving; the journal
   editor and the page builder even replaced them with the written copy.
@@ -900,14 +900,14 @@ Permissions_ in the README.
   Settings, About and the privacy policy.
 
 - **Slug fields take hyphens and keep accented letters**
-  ([#751](https://github.com/ralksta/immich-folio/pull/751)). The new-page,
+  ([#751](https://github.com/phareworks/immich-folio/pull/751)). The new-page,
   page-URL and new-journal-entry fields stripped a trailing hyphen on every
   keystroke, so `about-us` could only be pasted. Accented letters became
   hyphens (`Über mich` → `ber-mich`); they now fold to the base letter and `ß`
   to `ss`, as subpage slugs already did. Existing slugs do not change.
 
 - **Journal dates show the written day everywhere**
-  ([#776](https://github.com/ralksta/immich-folio/pull/776)). On a server west
+  ([#776](https://github.com/phareworks/immich-folio/pull/776)). On a server west
   of Greenwich a date-only `2026-03-15` showed as 14 March on the index,
   hand-typed dates showed "Invalid Date", and the entry page printed the raw
   frontmatter. Index and entry now format dates the same way, in the site's
@@ -917,7 +917,7 @@ Permissions_ in the README.
   filesystem.
 
 - **Password gates and refusal pages**
-  ([#786](https://github.com/ralksta/immich-folio/pull/786)). Once the rate
+  ([#786](https://github.com/phareworks/immich-folio/pull/786)). Once the rate
   limit kicked in, the gate said "wrong password" even for the right one and
   cleared the field; it now says how many seconds to wait and keeps the input.
   A locked journal entry has its own gate subtitle instead of the gallery's.
@@ -926,7 +926,7 @@ Permissions_ in the README.
   rather than "not found".
 
 - **The lightbox and error messages are readable in light mode**
-  ([#792](https://github.com/ralksta/immich-folio/pull/792)). The lightbox
+  ([#792](https://github.com/phareworks/immich-folio/pull/792)). The lightbox
   overlay is dark in both modes, but its close button, arrows, counter and
   focus ring used the page's near-black light-mode text colours, down to
   1.1:1. They now have their own tokens, the round controls get a dark
@@ -936,8 +936,8 @@ Permissions_ in the README.
   proofing dialogs and on Studio Modern's 404 page follows `--on-accent`.
 
 - **No sideways scrolling on phones and tablets**
-  ([#791](https://github.com/ralksta/immich-folio/pull/791),
-  [#797](https://github.com/ralksta/immich-folio/pull/797)). The footer's name
+  ([#791](https://github.com/phareworks/immich-folio/pull/791),
+  [#797](https://github.com/phareworks/immich-folio/pull/797)). The footer's name
   and legal links made every Studio Modern page 441px wide on a 390px phone,
   which also pushed the lightbox's close and next buttons off-screen. The
   footer wraps, the header switches to the menu whenever its links do not fit
@@ -948,9 +948,9 @@ Permissions_ in the README.
   header.
 
 - **The admin on phones, keyboards and screen readers**
-  ([#793](https://github.com/ralksta/immich-folio/pull/793),
-  [#794](https://github.com/ralksta/immich-folio/pull/794),
-  [#795](https://github.com/ralksta/immich-folio/pull/795)). On a phone the
+  ([#793](https://github.com/phareworks/immich-folio/pull/793),
+  [#794](https://github.com/phareworks/immich-folio/pull/794),
+  [#795](https://github.com/phareworks/immich-folio/pull/795)). On a phone the
   subpage sheet was clipped after one screen, hiding its albums and _Delete_;
   it now grows with its content and scrolls into view on tap, and the journal
   list, status dropdown and Story Settings password field fit. The album
@@ -964,10 +964,10 @@ Permissions_ in the README.
 
 - **The admin overview no longer crashes on the older map form of
   `subpages:`** in `gallery.yaml`
-  ([#754](https://github.com/ralksta/immich-folio/pull/754)).
+  ([#754](https://github.com/phareworks/immich-folio/pull/754)).
 
-- **Translations** ([#784](https://github.com/ralksta/immich-folio/pull/784),
-  [#777](https://github.com/ralksta/immich-folio/pull/777)). Navigation, next
+- **Translations** ([#784](https://github.com/phareworks/immich-folio/pull/784),
+  [#777](https://github.com/phareworks/immich-folio/pull/777)). Navigation, next
   and back links and the subpage password gate name a subpage by its `title`
   instead of its `gallery.yaml` key (`south-korea`). The map's zoom buttons
   and Leaflet credit are translated, the share card no longer lowercases its
@@ -977,37 +977,37 @@ Permissions_ in the README.
 ### Internal
 
 - **The unit tests no longer write into the checkout's `content/`**
-  ([#778](https://github.com/ralksta/immich-folio/pull/778)).
+  ([#778](https://github.com/phareworks/immich-folio/pull/778)).
   `journal.test.ts` created and deleted a real journal entry there, which in a
   self-hosted checkout briefly published it and left a
   `test-journey-nordkap.md.<timestamp>.deleted.bak` in
   `content/journal/.backups/`; remove any such file by hand. A setup file now
   fails every test that writes under `content/`.
 - **Every public API route must declare whether the site password gates it**
-  ([#750](https://github.com/ralksta/immich-folio/pull/750)); a test fails on
+  ([#750](https://github.com/phareworks/immich-folio/pull/750)); a test fails on
   a route that is in neither list.
 - **The standalone build no longer traces the whole project**
-  ([#796](https://github.com/ralksta/immich-folio/pull/796)), which the config
-  memo of [#753](https://github.com/ralksta/immich-folio/pull/753) had caused
+  ([#796](https://github.com/phareworks/immich-folio/pull/796)), which the config
+  memo of [#753](https://github.com/phareworks/immich-folio/pull/753) had caused
   before release.
 - Admin screenshots in the README and `docs/journal.md` show the redesigned
-  panel ([#735](https://github.com/ralksta/immich-folio/pull/735)).
+  panel ([#735](https://github.com/phareworks/immich-folio/pull/735)).
 
 ### Upgrade notes
 
 **Image URLs change once.** Each photo now has one URL per size tier, and the
 `q` parameter is gone
-([#762](https://github.com/ralksta/immich-folio/pull/762)). Browsers and a CDN
+([#762](https://github.com/phareworks/immich-folio/pull/762)). Browsers and a CDN
 fetch every photo once more after the upgrade, as after an
 `IMAGE_CACHE_VERSION` bump. No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 **At most two ZIP downloads run at once per client IP**
-([#774](https://github.com/ralksta/immich-folio/pull/774)). Behind a reverse
+([#774](https://github.com/phareworks/immich-folio/pull/774)). Behind a reverse
 proxy, `TRUSTED_PROXY_HOPS` must be set correctly; otherwise every visitor has
 the proxy's address and all of them share the same two slots.
 
 **Admin saves no longer clear the Immich album cache**
-([#790](https://github.com/ralksta/immich-folio/pull/790)). Changes to
+([#790](https://github.com/phareworks/immich-folio/pull/790)). Changes to
 `gallery.yaml` and settings show on the next request as before. Changes made
 inside Immich — new photos in an album, a renamed album — appear after
 `CACHE_TTL`, after _Clear cache_ under Diagnostics, or at once when the Immich
@@ -1015,20 +1015,20 @@ webhook is set up.
 
 **Every password attempt costs one scrypt verification** (about 40 ms),
 including attempts on keys that have no password
-([#785](https://github.com/ralksta/immich-folio/pull/785)). The auth rate
+([#785](https://github.com/phareworks/immich-folio/pull/785)). The auth rate
 limit keeps the total small.
 
 **The admin's default accent is blue**
-([#795](https://github.com/ralksta/immich-folio/pull/795)); warnings stay
+([#795](https://github.com/phareworks/immich-folio/pull/795)); warnings stay
 amber. Studio Modern keeps its red accent.
 
 **Paths deeper than two segments answer `404`**
-([#781](https://github.com/ralksta/immich-folio/pull/781)), where they used to
+([#781](https://github.com/phareworks/immich-folio/pull/781)), where they used to
 render the parent subpage or album. Links of that shape were never generated
 by the site.
 
 **Header and hero navigation share one order**
-([#741](https://github.com/ralksta/immich-folio/pull/741)): external
+([#741](https://github.com/phareworks/immich-folio/pull/741)): external
 `navLinks` from `settings.yaml` now come after About and Map.
 
 **`content/` gains `proofing.json` and `pages/`**, both created on demand, so
@@ -1044,8 +1044,8 @@ environment variable. See `content/settings.yaml.example`,
 ### Fixed
 
 - **The admin fits a phone**
-  ([#733](https://github.com/ralksta/immich-folio/pull/733), reported in
-  [#732](https://github.com/ralksta/immich-folio/issues/732) by
+  ([#733](https://github.com/phareworks/immich-folio/pull/733), reported in
+  [#732](https://github.com/phareworks/immich-folio/issues/732) by
   [@RichKidsDev](https://github.com/RichKidsDev)). Below 860px the sidebar
   unfolded above the content — navigation, status and four actions — and
   filled most of an iPhone screen. It is now a header row with the brand and
@@ -1054,7 +1054,7 @@ environment variable. See `content/settings.yaml.example`,
   Desktop is unchanged.
 
 - **The settings editor refuses prototype keys in a setting's path**
-  ([#731](https://github.com/ralksta/immich-folio/pull/731)). All paths are
+  ([#731](https://github.com/phareworks/immich-folio/pull/731)). All paths are
   written in the code, so this was not reachable; CodeQL flagged the setter
   after the v0.18.0 release.
 
@@ -1064,8 +1064,8 @@ environment variable. See `content/settings.yaml.example`,
 
 - **Journal drafts and password-protected entries no longer render publicly
   as a subpage essay**
-  ([#684](https://github.com/ralksta/immich-folio/pull/684),
-  [GHSA-987w-cpwm-c9g9](https://github.com/ralksta/immich-folio/security/advisories/GHSA-987w-cpwm-c9g9),
+  ([#684](https://github.com/phareworks/immich-folio/pull/684),
+  [GHSA-987w-cpwm-c9g9](https://github.com/phareworks/immich-folio/security/advisories/GHSA-987w-cpwm-c9g9),
   medium). A subpage's `essayFile` read the journal entry straight from disk,
   skipping the draft and password rules `/journal/<slug>` applies. It now
   resolves through the same rules: a draft reads as missing for visitors, and
@@ -1073,17 +1073,17 @@ environment variable. See `content/settings.yaml.example`,
   `lb_auth_journal_<slug>` cookie.
 
 - **Immich descriptions are escaped in generated subpage essays**
-  ([#684](https://github.com/ralksta/immich-folio/pull/684),
-  [GHSA-8ppx-39jv-q5xm](https://github.com/ralksta/immich-folio/security/advisories/GHSA-8ppx-39jv-q5xm),
+  ([#684](https://github.com/phareworks/immich-folio/pull/684),
+  [GHSA-8ppx-39jv-q5xm](https://github.com/phareworks/immich-folio/security/advisories/GHSA-8ppx-39jv-q5xm),
   low). The essay built from a subpage's albums (`layout: essay` without
   markdown) put each asset's Immich description into the page as raw HTML.
   Captions are now HTML-escaped, and they go through `assetCaption()`, so
   `exif.caption: false` is respected there as well. Tracked in
-  [#689](https://github.com/ralksta/immich-folio/issues/689).
+  [#689](https://github.com/phareworks/immich-folio/issues/689).
 
 - **Admin drafts no longer keep a typed password, and the contact form's
   email check runs in linear time**
-  ([#727](https://github.com/ralksta/immich-folio/pull/727)). The admin's
+  ([#727](https://github.com/phareworks/immich-folio/pull/727)). The admin's
   session drafts wrote a password as typed to `sessionStorage`; a draft
   holding a plaintext password is now not kept (the unsaved-changes guard
   still warns). The email pattern could backtrack polynomially on a crafted
@@ -1093,14 +1093,14 @@ environment variable. See `content/settings.yaml.example`,
 ### Added
 
 - **A built-in contact form with an inbox in the admin**
-  ([#703](https://github.com/ralksta/immich-folio/pull/703), closes
-  [#702](https://github.com/ralksta/immich-folio/issues/702)). `/contact`
+  ([#703](https://github.com/phareworks/immich-folio/pull/703), closes
+  [#702](https://github.com/phareworks/immich-folio/issues/702)). `/contact`
   needs neither SMTP nor a form service: each message is one file in
   `content/messages/` (mode `0600`), read under the new _Messages_ tab, where
   _Reply by email_ opens the owner's mail client with the message quoted.
   Messages older than `contact.retentionDays` (default 90) are deleted. An
   optional ntfy push goes to `contact.notifyUrl` or `CONTACT_NOTIFY_URL`, and
-  since [#709](https://github.com/ralksta/immich-folio/pull/709) it carries a
+  since [#709](https://github.com/phareworks/immich-folio/pull/709) it carries a
   fixed "new message" line and nothing about the sender — no name, no
   address, no text. Spam is kept out without a captcha: an off-screen
   honeypot, a minimum fill time, three submissions a minute per IP and a cap
@@ -1109,7 +1109,7 @@ environment variable. See `content/settings.yaml.example`,
   check warns when the form is on but nobody is notified.
 
 - **A privacy policy page, next to a list of what the site processes**
-  ([#708](https://github.com/ralksta/immich-folio/pull/708)). `/privacy`
+  ([#708](https://github.com/phareworks/immich-folio/pull/708)). `/privacy`
   renders `content/privacy.md`, edited under Settings → Legal, and the footer
   links it once the file has text; `privacy.enabled: false` hides it. Folio
   writes no legal text. Beside the editor it lists what _this_ installation
@@ -1119,11 +1119,11 @@ environment variable. See `content/settings.yaml.example`,
   doctor warns while the Impressum is on and there is no policy.
 
 - **French, Spanish, Italian and Dutch interface translations**
-  ([#681](https://github.com/ralksta/immich-folio/pull/681)), selected with
+  ([#681](https://github.com/phareworks/immich-folio/pull/681)), selected with
   `settings.yaml: lang` as before. The admin panel stays English.
 
 - **CDN mode for photos and videos**
-  ([#681](https://github.com/ralksta/immich-folio/pull/681)). With `CDN_URL`
+  ([#681](https://github.com/phareworks/immich-folio/pull/681)). With `CDN_URL`
   set, image and video URLs point at a pull CDN whose origin is this server,
   so repeat views reach neither the server nor Immich. A site password
   switches the mode off, since a CDN would hand out cached photos without
@@ -1132,14 +1132,14 @@ environment variable. See `content/settings.yaml.example`,
   `docs/deployment.md#cdn-mode`.
 
 - **A reworked admin panel**
-  ([#712](https://github.com/ralksta/immich-folio/pull/712),
-  [#713](https://github.com/ralksta/immich-folio/pull/713),
-  [#714](https://github.com/ralksta/immich-folio/pull/714),
-  [#716](https://github.com/ralksta/immich-folio/pull/716),
-  [#717](https://github.com/ralksta/immich-folio/pull/717),
-  [#718](https://github.com/ralksta/immich-folio/pull/718),
-  [#719](https://github.com/ralksta/immich-folio/pull/719),
-  [#721](https://github.com/ralksta/immich-folio/pull/721)):
+  ([#712](https://github.com/phareworks/immich-folio/pull/712),
+  [#713](https://github.com/phareworks/immich-folio/pull/713),
+  [#714](https://github.com/phareworks/immich-folio/pull/714),
+  [#716](https://github.com/phareworks/immich-folio/pull/716),
+  [#717](https://github.com/phareworks/immich-folio/pull/717),
+  [#718](https://github.com/phareworks/immich-folio/pull/718),
+  [#719](https://github.com/phareworks/immich-folio/pull/719),
+  [#721](https://github.com/phareworks/immich-folio/pull/721)):
   - **A sidebar instead of the header row**, grouped by task, with an unread
     count on Messages and a dot on Diagnostics while Immich is down. It
     collapses to an icon rail, with names shown on hover and focus, and
@@ -1168,7 +1168,7 @@ environment variable. See `content/settings.yaml.example`,
 ### Changed
 
 - **Fonts and the Leaflet stylesheet are served from the site itself**
-  ([#700](https://github.com/ralksta/immich-folio/pull/700)). Every page used
+  ([#700](https://github.com/phareworks/immich-folio/pull/700)). Every page used
   to link `fonts.googleapis.com`, which sends each visitor's IP address to
   Google. The server now fetches a theme's Google fonts once, rewrites the
   stylesheet and caches the files in `content/.fonts/`; custom fonts in
@@ -1178,15 +1178,15 @@ environment variable. See `content/settings.yaml.example`,
   `fonts.googleapis.com`, `fonts.gstatic.com` and `unpkg.com`.
 
 - **Email addresses are kept out of the served HTML**
-  ([#705](https://github.com/ralksta/immich-folio/pull/705)). The Impressum
+  ([#705](https://github.com/phareworks/immich-folio/pull/705)). The Impressum
   and footer render the address only after hydration, from an encoded form,
   so harvesters reading raw HTML find nothing. Without JavaScript the
   Impressum shows `name [at] example [dot] de`. This defeats bulk harvesting,
   not a person with a browser.
 
 - **The Impressum cites § 5 DDG and links its contacts**
-  ([#698](https://github.com/ralksta/immich-folio/pull/698), reported in
-  [#697](https://github.com/ralksta/immich-folio/issues/697) by
+  ([#698](https://github.com/phareworks/immich-folio/pull/698), reported in
+  [#697](https://github.com/phareworks/immich-folio/issues/697) by
   [@RichKidsDev](https://github.com/RichKidsDev)). The TMG was replaced by the
   DDG in May 2024; `legal.heading` replaces the line for other laws (e.g.
   § 5 ECG in Austria). `legal.contactUrl` and `legal.contactLabel` add a
@@ -1197,7 +1197,7 @@ environment variable. See `content/settings.yaml.example`,
   ID and tax number, and a doctor check flags missing details.
 
 - **Missing pages answer `404`**
-  ([#704](https://github.com/ralksta/immich-folio/pull/704)). Every missing
+  ([#704](https://github.com/phareworks/immich-folio/pull/704)). Every missing
   page used to answer `200`, because streaming had started before
   `notFound()` ran. `/contact`, `/impressum`, `/map` and `/privacy` while
   switched off, and `/journal/<slug>` without an entry, now return a real
@@ -1205,8 +1205,8 @@ environment variable. See `content/settings.yaml.example`,
   Immich and stay soft 404s.
 
 - **Passwords set in the admin are stored as scrypt hashes**
-  ([#706](https://github.com/ralksta/immich-folio/pull/706), closes
-  [#690](https://github.com/ralksta/immich-folio/issues/690)). Subpage,
+  ([#706](https://github.com/phareworks/immich-folio/pull/706), closes
+  [#690](https://github.com/phareworks/immich-folio/issues/690)). Subpage,
   album, journal-entry and site passwords were written as typed. The save
   routes now hash them; a stored hash reads _Protected_ with _Change_ and
   _Remove_ and is never put into an input. Visitors who unlocked a page stay
@@ -1214,33 +1214,33 @@ environment variable. See `content/settings.yaml.example`,
   the next time their file is saved in the admin.
 
 - **One notification surface in the admin**
-  ([#707](https://github.com/ralksta/immich-folio/pull/707)) replaces every
+  ([#707](https://github.com/phareworks/immich-folio/pull/707)) replaces every
   `alert()`: errors stay until dismissed, successes clear themselves, and
   screen readers announce both.
 
 ### Fixed
 
 - **Map tiles load again**
-  ([#701](https://github.com/ralksta/immich-folio/pull/701)). CARTO started
+  ([#701](https://github.com/phareworks/immich-folio/pull/701)). CARTO started
   answering every tile with an "API KEY REQUIRED" image, leaving `/map` and
   journal map blocks as a grey grid. Tiles now come from OpenStreetMap; the
   dark look is a CSS filter, so the map now follows the colour mode.
 
 - **The page builder no longer drops a subpage's `proofing:` flag on save**
-  ([#711](https://github.com/ralksta/immich-folio/pull/711)). A page switched
+  ([#711](https://github.com/phareworks/immich-folio/pull/711)). A page switched
   off for proofing by hand reverted after any unrelated edit.
 
 - **Unsaved edits in Settings and About survive switching admin tabs, and a
   backup restore is no longer overwritten by the next save**
-  ([#687](https://github.com/ralksta/immich-folio/pull/687)). Editors that
+  ([#687](https://github.com/phareworks/immich-folio/pull/687)). Editors that
   were open during a restore now reload and offer unsaved edits back as a
   conflict. Also: "Restore my changes" after a conflict found nothing,
   removing an album left its drawer showing the next album, and the journal
   saved (rotating a backup) without changes.
 
 - **Accent-backed buttons stay readable with a light or malformed accent**
-  ([#724](https://github.com/ralksta/immich-folio/pull/724), supersedes
-  [#680](https://github.com/ralksta/immich-folio/pull/680)) — contributed by
+  ([#724](https://github.com/phareworks/immich-folio/pull/724), supersedes
+  [#680](https://github.com/phareworks/immich-folio/pull/680)) — contributed by
   [@lancetm714](https://github.com/lancetm714). A white accent made the
   proofing dialog's _Download selected (.zip)_ button white on white.
   `theme.accent` is now accepted as hex only and normalised to `#rrggbb`,
@@ -1248,51 +1248,51 @@ environment variable. See `content/settings.yaml.example`,
   pills use the mode-aware `--on-accent` text colour from #688.
 
 - **Every preset's accent is visible in both colour modes**
-  ([#688](https://github.com/ralksta/immich-folio/pull/688)). Presets had one
+  ([#688](https://github.com/phareworks/immich-folio/pull/688)). Presets had one
   accent for both modes; minimal's dark mode drew black buttons on black.
   Presets now carry a light and a dark accent, and text on accent-filled
   buttons picks black or white for contrast. A custom accent stays the
   owner's choice in both modes.
 
 - **Visitor-side inconsistencies**
-  ([#685](https://github.com/ralksta/immich-folio/pull/685)): after visiting
+  ([#685](https://github.com/phareworks/immich-folio/pull/685)): after visiting
   `/impressum`, every subpage header turned centred and uppercase; back links
   announced "Back to Back to …"; the hero EXIF chip ignored
   `exif.location`/`camera`/`settings`; videos in journal entries opened as
   stills; the setup screen named a non-existent `.env.example`.
 
 - **An essay's lightbox walks only the photos the story shows**
-  ([#686](https://github.com/ralksta/immich-folio/pull/686)), not every photo
+  ([#686](https://github.com/phareworks/immich-folio/pull/686)), not every photo
   of the subpage's albums, and the proofing bar in essays shows the selection
   count instead of a filter button that did nothing.
 
 - **The page panel scrolls with the mouse wheel**
-  ([#720](https://github.com/ralksta/immich-folio/pull/720)).
+  ([#720](https://github.com/phareworks/immich-folio/pull/720)).
 
 - **The journal editor's top bar wraps on phones**
-  ([#723](https://github.com/ralksta/immich-folio/pull/723), closes
-  [#675](https://github.com/ralksta/immich-folio/issues/675)), so the title
+  ([#723](https://github.com/phareworks/immich-folio/pull/723), closes
+  [#675](https://github.com/phareworks/immich-folio/issues/675)), so the title
   stays editable and Save stays on screen.
 
 - **Every admin form field has a name for assistive technology**
-  ([#715](https://github.com/ralksta/immich-folio/pull/715)). Only two inputs
+  ([#715](https://github.com/phareworks/immich-folio/pull/715)). Only two inputs
   had a linked label; 47 are linked now, and clicking a label focuses its
   field.
 
 ### Internal
 
 - **`SettingsEditor` and `PageBuilder` are split up**
-  ([#710](https://github.com/ralksta/immich-folio/pull/710),
-  [#711](https://github.com/ralksta/immich-folio/pull/711)). The 2,200-line
+  ([#710](https://github.com/phareworks/immich-folio/pull/710),
+  [#711](https://github.com/phareworks/immich-folio/pull/711)). The 2,200-line
   settings editor is a shell with one file per section; the page builder's
   YAML handling and edits are pure functions under test. Both were checked
   side by side against `dev` for identical output.
-- **`useAdminFetch()`** ([#707](https://github.com/ralksta/immich-folio/pull/707))
+- **`useAdminFetch()`** ([#707](https://github.com/phareworks/immich-folio/pull/707))
   gives Analytics, Messages, Backups and the journal list one loading and
   error pattern.
 - README brought up to v0.17.0
-  ([#678](https://github.com/ralksta/immich-folio/pull/678),
-  [#679](https://github.com/ralksta/immich-folio/pull/679)).
+  ([#678](https://github.com/phareworks/immich-folio/pull/678),
+  [#679](https://github.com/phareworks/immich-folio/pull/679)).
 
 ### Upgrade notes
 
@@ -1330,8 +1330,8 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 ### Added
 
 - **Download an album, or a proofing selection, as a ZIP of the originals**
-  ([#561](https://github.com/ralksta/immich-folio/pull/561),
-  [#665](https://github.com/ralksta/immich-folio/pull/665)) — contributed by
+  ([#561](https://github.com/phareworks/immich-folio/pull/561),
+  [#665](https://github.com/phareworks/immich-folio/pull/665)) — contributed by
   [@lancetm714](https://github.com/lancetm714). An album with
   `download: true` — now also a switch in the admin album editor, _Allow
   original downloads_ — shows a _Download album_ link in its header, and the
@@ -1346,13 +1346,13 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   album, instead of raw JSON.
 
 - **Journal entries can start from a template**
-  ([#662](https://github.com/ralksta/immich-folio/pull/662)). Besides a blank
+  ([#662](https://github.com/phareworks/immich-folio/pull/662)). Besides a blank
   entry, the _New Journal Entry_ dialog offers eight structures: Wedding,
   Hiking / Outdoor, Travel, Birthday / Family, Portrait Session, Behind the
   Scenes, Pets and New Series.
 
 - **Four new journal blocks, and drag-and-drop ordering**
-  ([#663](https://github.com/ralksta/immich-folio/pull/663)):
+  ([#663](https://github.com/phareworks/immich-folio/pull/663)):
   - **Photo grid** — three or more photos in rows of three, at their real
     proportions. A third photo used to be dropped silently on the next save.
   - **Facts** — label/value pairs, rendered as a definition list.
@@ -1370,8 +1370,8 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 ### Fixed
 
 - **Admin login and gallery passwords work over plain HTTP**
-  ([#666](https://github.com/ralksta/immich-folio/pull/666), reported in
-  [#664](https://github.com/ralksta/immich-folio/issues/664) by
+  ([#666](https://github.com/phareworks/immich-folio/pull/666), reported in
+  [#664](https://github.com/phareworks/immich-folio/issues/664) by
   [@majandres](https://github.com/majandres)). Login cookies were marked
   `Secure` whenever the app ran in production mode, which the Docker image
   always does, and a browser silently drops a `Secure` cookie set over
@@ -1380,7 +1380,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   request: HTTPS, or `X-Forwarded-Proto: https` from a reverse proxy.
 
 - **Unsaved edits in the page builder and the journal editor survive leaving
-  the page** ([#668](https://github.com/ralksta/immich-folio/pull/668)).
+  the page** ([#668](https://github.com/phareworks/immich-folio/pull/668)).
   Switching admin tabs, pressing back, reloading or logging out used to
   discard them without a word. Each editor now keeps a draft for the browser
   tab and restores it on return, with a notice and a _Discard changes_
@@ -1388,38 +1388,38 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   back and the editor asks before restoring it over the newer version.
 
 - **Favourites are kept per album**
-  ([#561](https://github.com/ralksta/immich-folio/pull/561)). Every album
+  ([#561](https://github.com/phareworks/immich-folio/pull/561)). Every album
   shared one selection, so hearts set in one album showed up in the next.
   See the upgrade notes.
 
 - **The proofing dialog's copy buttons work without a clipboard**
-  ([#672](https://github.com/ralksta/immich-folio/pull/672)). Browsers offer
+  ([#672](https://github.com/phareworks/immich-folio/pull/672)). Browsers offer
   the clipboard only on HTTPS, so on a site reached over plain HTTP _Copy
   shareable link_ and _Copy text list_ did nothing. They now show the link or
   the list, selected, in a field to copy by hand — as the image viewer
   already did for its photo link.
 
 - **English leftovers on translated sites**
-  ([#673](https://github.com/ralksta/immich-folio/pull/673),
-  [#674](https://github.com/ralksta/immich-folio/pull/674)): the back link of
+  ([#673](https://github.com/phareworks/immich-folio/pull/673),
+  [#674](https://github.com/phareworks/immich-folio/pull/674)): the back link of
   an album inside a subpage read "Back to …", and screen readers heard
   English labels on photo tiles and footer links.
 
 ### Internal
 
 - **The journal editor is split up**
-  ([#669](https://github.com/ralksta/immich-folio/pull/669),
-  [#670](https://github.com/ralksta/immich-folio/pull/670)). The 2,000-line
+  ([#669](https://github.com/phareworks/immich-folio/pull/669),
+  [#670](https://github.com/phareworks/immich-folio/pull/670)). The 2,000-line
   `JournalStudio.tsx` is now the entry list and an editor of about 600
   lines, with the block forms, story settings, live preview, split pane and
   block operations in files of their own and the extracted logic under test.
   Screenshots before and after are pixel-identical.
 - **`next dev` over the LAN**
-  ([#671](https://github.com/ralksta/immich-folio/pull/671)): the hostnames
+  ([#671](https://github.com/phareworks/immich-folio/pull/671)): the hostnames
   allowed to load dev assets come from `ALLOWED_DEV_ORIGINS` in `.env.local`
   instead of the config file.
-- Prettier 3.9.8 ([#625](https://github.com/ralksta/immich-folio/pull/625),
-  [#667](https://github.com/ralksta/immich-folio/pull/667)).
+- Prettier 3.9.8 ([#625](https://github.com/phareworks/immich-folio/pull/625),
+  [#667](https://github.com/phareworks/immich-folio/pull/667)).
 
 ### Upgrade notes
 
@@ -1443,8 +1443,8 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 ### Security
 
 - **The image proxy no longer serves un-downsampled originals**
-  ([#653](https://github.com/ralksta/immich-folio/pull/653),
-  [GHSA-36m4-p39x-9wx8](https://github.com/ralksta/immich-folio/security/advisories/GHSA-36m4-p39x-9wx8)).
+  ([#653](https://github.com/phareworks/immich-folio/pull/653),
+  [GHSA-36m4-p39x-9wx8](https://github.com/phareworks/immich-folio/security/advisories/GHSA-36m4-p39x-9wx8)).
   `resolveImageSize()` could resolve to the original tier from a single
   request parameter. `/api/image` treats the opaque asset token as its whole
   capability check — holding one means you saw the page it was rendered on,
@@ -1459,8 +1459,8 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **Password-protected journal entries and albums no longer leak outside
   their own gate**
-  ([#654](https://github.com/ralksta/immich-folio/pull/654),
-  [GHSA-fvgv-97g3-wjr7](https://github.com/ralksta/immich-folio/security/advisories/GHSA-fvgv-97g3-wjr7)).
+  ([#654](https://github.com/phareworks/immich-folio/pull/654),
+  [GHSA-fvgv-97g3-wjr7](https://github.com/phareworks/immich-folio/security/advisories/GHSA-fvgv-97g3-wjr7)).
   A journal entry's `password:` only ever gated the body of
   `/journal/<slug>`. Three other surfaces handed out its content regardless,
   and the same class of bug reached album and subpage metadata: the public
@@ -1477,9 +1477,9 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **Every route to an album now enforces its subpage's and its own
   password**
-  ([#638](https://github.com/ralksta/immich-folio/pull/638),
-  [GHSA-g85g-xcqc-f59h](https://github.com/ralksta/immich-folio/security/advisories/GHSA-g85g-xcqc-f59h),
-  [GHSA-jhmx-5j9c-qg42](https://github.com/ralksta/immich-folio/security/advisories/GHSA-jhmx-5j9c-qg42)).
+  ([#638](https://github.com/phareworks/immich-folio/pull/638),
+  [GHSA-g85g-xcqc-f59h](https://github.com/phareworks/immich-folio/security/advisories/GHSA-g85g-xcqc-f59h),
+  [GHSA-jhmx-5j9c-qg42](https://github.com/phareworks/immich-folio/security/advisories/GHSA-jhmx-5j9c-qg42)).
   Two related fixes from the v0.16.0 audit. `getAlbumBySlug()` now searches
   only the albums reachable from the route the slug arrived on — standalone
   albums for a top-level slug, a subpage's own albums otherwise, nothing for
@@ -1490,8 +1490,8 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   excluded name skipped the site password and CSP entirely.
 
 - **Hardening: cache-bypass, analytics, rate limiting, file permissions**
-  ([#655](https://github.com/ralksta/immich-folio/pull/655),
-  [GHSA-w293-x8pc-j4cv](https://github.com/ralksta/immich-folio/security/advisories/GHSA-w293-x8pc-j4cv)).
+  ([#655](https://github.com/phareworks/immich-folio/pull/655),
+  [GHSA-w293-x8pc-j4cv](https://github.com/phareworks/immich-folio/security/advisories/GHSA-w293-x8pc-j4cv)).
   Four lower-severity findings from the same audit:
   - The unauthenticated `?fresh=1`/`?preview=true` cache-bypass flags are now
     gated to `isAdminAuthenticated()`, and a forced refresh no longer evicts
@@ -1512,7 +1512,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
     file is never created with the wrong permissions.
 
 - **Journal backup paths hardened against a CodeQL path-injection alert**
-  ([#586](https://github.com/ralksta/immich-folio/pull/586)). Not
+  ([#586](https://github.com/phareworks/immich-folio/pull/586)). Not
   exploitable — the slug reaching `snapshotEntry` had already passed
   `isValidSlug` or the anchored backup-name pattern in every caller — but
   CodeQL could not follow that validation across modules. The backup path
@@ -1524,8 +1524,8 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **Diagnostics is a tab in the admin header, and its duplicate entry
   points are gone**
-  ([#621](https://github.com/ralksta/immich-folio/pull/621),
-  [#656](https://github.com/ralksta/immich-folio/pull/656)). `/admin` and
+  ([#621](https://github.com/phareworks/immich-folio/pull/621),
+  [#656](https://github.com/phareworks/immich-folio/pull/656)). `/admin` and
   `/admin/pages` used to render the same page builder under two addresses;
   `/admin` now redirects to the one the Pages tab actually links to.
   Diagnostics, a real page since v0.15.0, was reachable only from the
@@ -1535,7 +1535,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **Journal entries get previous/next navigation, subpages get a "next
   subpage" link, and both — plus `/about` — get a way back**
-  ([#658](https://github.com/ralksta/immich-folio/pull/658)). At the end of
+  ([#658](https://github.com/phareworks/immich-folio/pull/658)). At the end of
   a journal entry, at the bottom of a subpage's album grid, and on the About
   page, there was previously no way onward or back except the browser's own
   button. Journal prev/next mirrors the existing album navigation: neighbours
@@ -1546,7 +1546,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   it never points somewhere hidden or disabled.
 
 - **A proper mobile menu for the public header**
-  ([#659](https://github.com/ralksta/immich-folio/pull/659)). The header
+  ([#659](https://github.com/phareworks/immich-folio/pull/659)). The header
   used to be one flat row that scrolled sideways on narrow viewports with
   the scrollbar hidden — nothing indicated that more sections existed
   off-screen, so the site appeared to have fewer than it does. Below a new
@@ -1555,7 +1555,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   layout is pixel-identical to before.
 
 - **`settings.yaml` is validated before it is written**
-  ([#623](https://github.com/ralksta/immich-folio/pull/623)).
+  ([#623](https://github.com/phareworks/immich-folio/pull/623)).
   `PUT /api/admin/settings` used to cast the request body and write it
   straight through — the only admin save path with no shape check at all,
   and one that is read by every public page. A zod schema now checks
@@ -1567,8 +1567,8 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **Config values reach the page they render on, no longer silently
   discarded**
-  ([#645](https://github.com/ralksta/immich-folio/pull/645),
-  [#618](https://github.com/ralksta/immich-folio/pull/618)). The admin
+  ([#645](https://github.com/phareworks/immich-folio/pull/645),
+  [#618](https://github.com/phareworks/immich-folio/pull/618)). The admin
   panel rewrites `gallery.yaml`/`settings.yaml` wholesale on every save, so
   a field the panel doesn't know about isn't merely ignored — it's deleted.
   This hit an album's `location` precision and `download` opt-in (any
@@ -1578,7 +1578,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **The Immich client no longer serves a cached "not found" as real data
   during an outage**
-  ([#624](https://github.com/ralksta/immich-folio/pull/624)). Splitting
+  ([#624](https://github.com/phareworks/immich-folio/pull/624)). Splitting
   transport and cache-policy concerns out of the 835-line client surfaced a
   real bug in the process: once a definitive-404 cache entry's TTL passed
   during an Immich outage, it came back as a truthy sentinel object with no
@@ -1589,7 +1589,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   lets the outage propagate correctly.
 
 - **A never-checked expired admin session no longer fails silently**
-  ([#650](https://github.com/ralksta/immich-folio/pull/650)). Admin
+  ([#650](https://github.com/phareworks/immich-folio/pull/650)). Admin
   sessions last 24 hours, but nothing re-checked one after the initial page
   load — a tab left open overnight looked logged in while every save quietly
   answered 401. A 401 from any admin save or reload now drops back to the
@@ -1597,7 +1597,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   the reload button, no feedback at all.
 
 - **Saving no longer overwrites a configuration that failed to load**
-  ([#619](https://github.com/ralksta/immich-folio/pull/619)). Each admin
+  ([#619](https://github.com/phareworks/immich-folio/pull/619)). Each admin
   editor holds the whole file in memory and writes all of it back — so a
   load that quietly failed left an empty form indistinguishable from a
   freshly-configured site, and saving replaced the real file with that
@@ -1606,21 +1606,21 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   succeeds.
 
 - **Removing an album, hero image or section entry now asks first**
-  ([#649](https://github.com/ralksta/immich-folio/pull/649)). Removing a
+  ([#649](https://github.com/phareworks/immich-folio/pull/649)). Removing a
   subpage already asked for confirmation; removing an album — which also
   discards its grid overrides, cover asset and manual photo order — did
   not, with no undo besides reloading the page and losing every other
   unsaved edit.
 
 - **The active nav link actually shows which page you're on**
-  ([#620](https://github.com/ralksta/immich-folio/pull/620)). The
+  ([#620](https://github.com/phareworks/immich-folio/pull/620)). The
   `.active` styling and its underline existed in the CSS since the header
   was written, but nothing ever applied the class, and `aria-current` was
   missing outright. Both the public header and the admin panel's own tabs
   now derive and announce the active section.
 
 - **Pre-restore backups no longer crowd out ordinary ones**
-  ([#617](https://github.com/ralksta/immich-folio/pull/617)). Pre-restore
+  ([#617](https://github.com/phareworks/immich-folio/pull/617)). Pre-restore
   snapshots were exempt from the ten-backup cap entirely, so after a dozen
   restores the backup manager showed almost nothing else. Each kind is now
   counted and capped separately, and pruning also runs on restore rather
@@ -1628,7 +1628,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **A failed backup now aborts the save instead of continuing without
   one**
-  ([#641](https://github.com/ralksta/immich-folio/pull/641)). Restoring a
+  ([#641](https://github.com/phareworks/immich-folio/pull/641)). Restoring a
   backup used a plain `fs.copyFile`, which truncates the live file before
   writing, and its own pre-restore safety copy swallowed every error as "the
   file probably doesn't exist yet." On a full content volume this could
@@ -1642,7 +1642,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **Editing a journal entry that came from the legacy `essays/` folder no
   longer resurrects its old version**
-  ([#639](https://github.com/ralksta/immich-folio/pull/639)). Saving always
+  ([#639](https://github.com/phareworks/immich-folio/pull/639)). Saving always
   wrote to `content/journal/`, but a legacy entry kept its original copy in
   `content/essays/` too, and deleting only ever removed the new copy — so a
   "deleted" entry reappeared with its pre-edit text and frontmatter on the
@@ -1650,7 +1650,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   deletion checks both locations directly.
 
 - **The journal serializer no longer mangles what it just parsed**
-  ([#640](https://github.com/ralksta/immich-folio/pull/640)). Re-saving an
+  ([#640](https://github.com/phareworks/immich-folio/pull/640)). Re-saving an
   entry — including a bare frontmatter edit, which re-serializes the whole
   document — dropped every link in a paragraph, left literal HTML tags in
   quotes and photo captions, doubled HTML-entity-encoded apostrophes in
@@ -1661,7 +1661,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   sides.
 
 - **The setup wizard no longer overwrites an existing `gallery.yaml`**
-  ([#642](https://github.com/ralksta/immich-folio/pull/642)). The wizard
+  ([#642](https://github.com/phareworks/immich-folio/pull/642)). The wizard
   already protected `settings.yaml` from being silently replaced, five
   lines above the identical unconditional overwrite of `gallery.yaml` — and
   unlike the admin panel's own writes, this path kept no backup. A site
@@ -1672,7 +1672,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
   the operator when that happened.
 
 - **`npm run doctor` no longer passes two broken deployments**
-  ([#643](https://github.com/ralksta/immich-folio/pull/643)). A
+  ([#643](https://github.com/phareworks/immich-folio/pull/643)). A
   `TRUSTED_PROXY_HOPS` value lower than the observed proxy chain (but above
   zero) fell through to the "matches the observed chain" success case
   instead of warning. Separately, the album-configuration check only ran
@@ -1682,7 +1682,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **Two subpages, or two albums on the same page, can no longer share a
   slug silently**
-  ([#644](https://github.com/ralksta/immich-folio/pull/644)). Subpage and
+  ([#644](https://github.com/phareworks/immich-folio/pull/644)). Subpage and
   album slugs are derived from their names with no uniqueness check, and
   `slugify` folds diacritics and punctuation readily enough that distinct
   names collide (`Portfolio 2024` and `Portfolio-2024` both become
@@ -1695,7 +1695,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **A trailing slash on the Immich URL no longer breaks every request
   after setup**
-  ([#646](https://github.com/ralksta/immich-folio/pull/646)). The install
+  ([#646](https://github.com/phareworks/immich-folio/pull/646)). The install
   wizard's connection test normalised the URL before pinging it, but stored
   the raw input — so `https://immich.example.com/api/` passed the wizard
   and then sent every later request to a doubled `/api/api/` path. The
@@ -1705,7 +1705,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **Coordinates of exactly 0 no longer vanish from the map, and error
   responses no longer leak sockets**
-  ([#647](https://github.com/ralksta/immich-folio/pull/647)). The map's
+  ([#647](https://github.com/phareworks/immich-folio/pull/647)). The map's
   coordinate check used plain falsiness, so a photo on the equator or the
   prime meridian was treated as having no location at all. Separately,
   several Immich-facing error paths never read or cancelled the upstream
@@ -1714,7 +1714,7 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **A shared photo link survives reordering or deleting other photos in
   the album**
-  ([#651](https://github.com/ralksta/immich-folio/pull/651)). The lightbox
+  ([#651](https://github.com/phareworks/immich-folio/pull/651)). The lightbox
   addressed a photo by its position in the album (`#photo-N`); reordering or
   deleting a photo silently repointed every previously shared link at a
   different image. Links now address the photo by its stable asset id via
@@ -1727,19 +1727,19 @@ No `IMAGE_CACHE_VERSION` bump is needed this time.
 
 - **One `withAdmin()` wrapper instead of the same guard copied into 24
   route handlers**
-  ([#615](https://github.com/ralksta/immich-folio/pull/615)). The
+  ([#615](https://github.com/phareworks/immich-folio/pull/615)). The
   enabled-check-plus-auth-check pattern was hand-copied across 16 admin
   route files; a new route protected by nobody used to be a diff that
   looked completely ordinary. A structural test now rejects any admin
   handler exported outside the wrapper.
 - **One atomic-write primitive instead of six independently-drifted
   copies**
-  ([#616](https://github.com/ralksta/immich-folio/pull/616)). The
+  ([#616](https://github.com/phareworks/immich-folio/pull/616)). The
   temp-file-then-rename pattern existed six times across the admin, journal,
   install and favicon code, each with its own (and by now different) temp
   filename scheme.
 - **Component testing is set up**
-  ([#622](https://github.com/ralksta/immich-folio/pull/622)). `jsdom` and
+  ([#622](https://github.com/phareworks/immich-folio/pull/622)). `jsdom` and
   `@testing-library/react` land as dev dependencies, opt-in per file via a
   `// @vitest-environment jsdom` pragma; extracting logic out of a
   component is still preferred over rendering it wherever that's possible.
@@ -1761,7 +1761,7 @@ already accepts; there is nothing else to migrate.
 ### Security
 
 - **Full-size originals no longer carry their GPS position to anonymous
-  visitors** ([#558](https://github.com/ralksta/immich-folio/pull/558)). The
+  visitors** ([#558](https://github.com/phareworks/immich-folio/pull/558)). The
   image proxy streamed `?size=original` straight from Immich. An asset token
   authorises the _image_, not the size, so a thumbnail token read from the
   public HTML plus `?size=original` returned the untouched file — GPS
@@ -1784,8 +1784,8 @@ already accepts; there is nothing else to migrate.
   original.**
 
 - **Next.js 16.3.1 → 16.3.5**
-  ([#571](https://github.com/ralksta/immich-folio/pull/571),
-  [#566](https://github.com/ralksta/immich-folio/pull/566)). `npm audit`
+  ([#571](https://github.com/phareworks/immich-folio/pull/571),
+  [#566](https://github.com/phareworks/immich-folio/pull/566)). `npm audit`
   reported 16.3.1 as critical (GHSA-p293-qw3h-jr36, unauthenticated RCE on
   Windows-hosted servers). The shipped image runs on Linux and was not exposed,
   but the move stays within the minor. A high-severity advisory for `js-yaml`,
@@ -1795,7 +1795,7 @@ already accepts; there is nothing else to migrate.
 ### Added
 
 - **Diagnostics is a page: `/admin/diagnostics`**, with an alt-text report
-  ([#579](https://github.com/ralksta/immich-folio/pull/579)). The doctor used to
+  ([#579](https://github.com/phareworks/immich-folio/pull/579)). The doctor used to
   be a modal. It is now a page that lists the findings that want a look first,
   groups the passed checks into connection, security and content, and gathers
   backups and cache clearing that were spread over two other places. **Every
@@ -1813,7 +1813,7 @@ already accepts; there is nothing else to migrate.
   being read.
 
 - **Markdown links in journal quote attributions**
-  ([#563](https://github.com/ralksta/immich-folio/pull/563), by
+  ([#563](https://github.com/phareworks/immich-folio/pull/563), by
   [@lancetm714](https://github.com/lancetm714)).
   `Quote text -- [Source](https://…)` now renders a link, like the quote body
   and captions already did. It reuses the same renderer, so the URL scheme
@@ -1821,7 +1821,7 @@ already accepts; there is nothing else to migrate.
 
 - **The Backup Manager restores journal entries and the About page, including
   deleted journal entries**
-  ([#581](https://github.com/ralksta/immich-folio/pull/581)). Deleting a
+  ([#581](https://github.com/phareworks/immich-folio/pull/581)). Deleting a
   journal entry was a bare file delete — the one irreversible action in the
   journal was the one without a way back — and the Backup Manager only knew
   `gallery.yaml` and `settings.yaml`, so the journal and About backups that
@@ -1834,7 +1834,7 @@ already accepts; there is nothing else to migrate.
 ### Fixed
 
 - **Settings no longer discard unsaved edits when you switch sections**
-  ([#582](https://github.com/ralksta/immich-folio/pull/582)). Each settings
+  ([#582](https://github.com/phareworks/immich-folio/pull/582)). Each settings
   section is its own route, and the editor was rendered by the section page, so
   it remounted on every switch: change the site title, open another section,
   and the edit was gone — no warning, the save bar simply vanished. The editor
@@ -1844,15 +1844,15 @@ already accepts; there is nothing else to migrate.
   never did.
 
 - **The subpage Live Preview shows the page the site renders**
-  ([#583](https://github.com/ralksta/immich-folio/pull/583)). The drawer drew
+  ([#583](https://github.com/phareworks/immich-folio/pull/583)). The drawer drew
   its own banner and tiles in admin styling and knew nothing of the theme
   preset, the cover grid columns, the caption bar or the header kicker. It now
   renders the public page's own markup, styled by the preset, sized by the same
   cover-grid calculation, laid out at desktop width and scaled into the drawer.
 
 - **Portrait photos render as portrait tiles**
-  ([#565](https://github.com/ralksta/immich-folio/issues/565),
-  [#572](https://github.com/ralksta/immich-folio/pull/572), by
+  ([#565](https://github.com/phareworks/immich-folio/issues/565),
+  [#572](https://github.com/phareworks/immich-folio/pull/572), by
   [@ImScheinox](https://github.com/ImScheinox)). Most cameras store a portrait
   frame in landscape pixels plus an EXIF orientation flag, and Immich's API
   reports the unrotated dimensions. The aspect ratio ignored the flag, so in
@@ -1863,8 +1863,8 @@ already accepts; there is nothing else to migrate.
   first.)
 
 - **Text meets WCAG AA contrast in every preset**
-  ([#571](https://github.com/ralksta/immich-folio/pull/571),
-  [#580](https://github.com/ralksta/immich-folio/pull/580)). `--text-muted`,
+  ([#571](https://github.com/phareworks/immich-folio/pull/571),
+  [#580](https://github.com/phareworks/immich-folio/pull/580)). `--text-muted`,
   which carries hero subtitles, section labels, album metadata and footer
   links, was below 4.5:1 in all fourteen theme blocks — as low as 2.33:1 in
   monograph. It was recomputed against both background tokens with hue and
@@ -1875,7 +1875,7 @@ already accepts; there is nothing else to migrate.
   `npm run audit:contrast` runs that audit against a running site.
 
 - **The admin panel works from the keyboard**
-  ([#571](https://github.com/ralksta/immich-folio/pull/571)). The focus signal
+  ([#571](https://github.com/phareworks/immich-folio/pull/571)). The focus signal
   was a 1px border change at 2.37:1; there is now a real focus ring on
   `:focus-visible`. The asset picker, album picker, backup manager and proofing
   modal were mouse-only — no Escape, focus left behind, Tab walking out into
@@ -1883,16 +1883,16 @@ already accepts; there is nothing else to migrate.
   Eight admin selects gained an accessible name.
 
 - **Light mode no longer paints dark text on dark surfaces**
-  ([#562](https://github.com/ralksta/immich-folio/pull/562), by
+  ([#562](https://github.com/phareworks/immich-folio/pull/562), by
   [@lancetm714](https://github.com/lancetm714);
-  [#571](https://github.com/ralksta/immich-folio/pull/571)). Nine CSS tokens
+  [#571](https://github.com/phareworks/immich-folio/pull/571)). Nine CSS tokens
   were read but never defined, so they fell back to dark-theme defaults. The
   proofing bar and its Share & Export modal were about 1.05:1 in light mode;
   journal cards had no visible edge; essays fell back to the browser's generic
   fonts instead of the theme's.
 
 - **The proofing bar floats again with page transitions on**
-  ([#560](https://github.com/ralksta/immich-folio/pull/560), by
+  ([#560](https://github.com/phareworks/immich-folio/pull/560), by
   [@lancetm714](https://github.com/lancetm714)). The page fade-in animated a
   `transform`, and `animation-fill-mode: forwards` kept it applied forever. Any
   transform — even the identity — makes an element the containing block for
@@ -1900,7 +1900,7 @@ already accepts; there is nothing else to migrate.
   away with the page. The fade is opacity only now.
 
 - **Album titles on `studio-modern` cover cards are readable in light mode**
-  ([#578](https://github.com/ralksta/immich-folio/pull/578)). The cover's
+  ([#578](https://github.com/phareworks/immich-folio/pull/578)). The cover's
   dominant colour — its loading placeholder — was set on the whole card, so
   `studio-modern`'s caption bar took the photo's colour under dark text. It now
   sits on the image box only.
@@ -1909,9 +1909,9 @@ already accepts; there is nothing else to migrate.
 
 - Dependency updates: React 19.3.0, `@playwright/test` 1.63.0,
   `actions/upload-artifact` 7
-  ([#574](https://github.com/ralksta/immich-folio/pull/574),
-  [#573](https://github.com/ralksta/immich-folio/pull/573),
-  [#567](https://github.com/ralksta/immich-folio/pull/567)). `axe-core` is a
+  ([#574](https://github.com/phareworks/immich-folio/pull/574),
+  [#573](https://github.com/phareworks/immich-folio/pull/573),
+  [#567](https://github.com/phareworks/immich-folio/pull/567)). `axe-core` is a
   direct devDependency for the contrast audit.
 
 ### Upgrade notes
@@ -1934,7 +1934,7 @@ that already left your server cannot be recalled.
 ### Added
 
 - **`npm run doctor` — the config doctor in the terminal**
-  ([#521](https://github.com/ralksta/immich-folio/issues/521)). The doctor
+  ([#521](https://github.com/phareworks/immich-folio/issues/521)). The doctor
   shipped in v0.12.0 as a panel in `/admin`. That is the wrong place for the
   case it is best at: a deployment that will not come up, where there is no
   panel to open and no admin password to get past. The same checks now run from
@@ -1968,7 +1968,7 @@ that already left your server cannot be recalled.
 - **CI loads the admin panel in a real browser.** A Playwright spec walks all
   fourteen admin routes against a production build and fails on an error
   boundary, a missing page body, or anything thrown during hydration. It exists
-  because of [#542](https://github.com/ralksta/immich-folio/issues/542): a
+  because of [#542](https://github.com/phareworks/immich-folio/issues/542): a
   temporal-dead-zone error at module evaluation took the whole panel down while
   the type check, the build and the unit tests all stayed green — none of them
   evaluates a client module in a browser, which is the only place that bug is
@@ -1979,7 +1979,7 @@ that already left your server cannot be recalled.
 ### Changed
 
 - **The admin panel has a form-field layer**
-  ([#533](https://github.com/ralksta/immich-folio/issues/533)). Nothing changes
+  ([#533](https://github.com/phareworks/immich-folio/issues/533)). Nothing changes
   on screen; this is about what the panel costs to change. It had grown 171% in
   thirty days, and three files were two thirds of it. Every field was
   hand-written markup: the toggle card existed as fourteen copies, the five card
@@ -2004,7 +2004,7 @@ that already left your server cannot be recalled.
 ### Fixed
 
 - **`grid.gap` moves both axes, and two presets get their spacing back**
-  ([#513](https://github.com/ralksta/immich-folio/issues/513)). The earlier fix
+  ([#513](https://github.com/phareworks/immich-folio/issues/513)). The earlier fix
   changed the hardcoded `column-gap` in `editorial`, `minimal` and `monograph`
   into a `--grid-gap` default, but left the hardcoded `margin-bottom` sitting a
   few lines below it in the same three files. In the masonry layout that margin
@@ -2024,7 +2024,7 @@ that already left your server cannot be recalled.
   default.
 
 - **The dashboard status badge's colour and words agree**
-  ([#539](https://github.com/ralksta/immich-folio/issues/539)). The badge decided
+  ([#539](https://github.com/phareworks/immich-folio/issues/539)). The badge decided
   its colour and its label through two separately-ordered nested ternaries over
   the same four inputs, and they disagreed in two states: with Immich
   unreachable _and_ the config doctor warning, the colour matched the warning
@@ -2034,7 +2034,7 @@ that already left your server cannot be recalled.
   to one and forgotten in the other.
 
 - **The journal editor warns before you close it with unsaved work**
-  ([#538](https://github.com/ralksta/immich-folio/issues/538)). It tracked
+  ([#538](https://github.com/phareworks/immich-folio/issues/538)). It tracked
   unsaved changes and used them to drive its save button, but registered no
   `beforeunload` handler — so closing the tab mid-entry discarded the work
   silently, while the same action in the page builder or the settings editor
@@ -2042,7 +2042,7 @@ that already left your server cannot be recalled.
   one, so a fourth editor cannot quietly be the next to forget it.
 
 - **Editing an essay paragraph no longer strips its italics and links**
-  ([#537](https://github.com/ralksta/immich-folio/issues/537)). The essay block
+  ([#537](https://github.com/phareworks/immich-folio/issues/537)). The essay block
   editor rendered its textarea from a stripped copy of the paragraph — it turned
   `<strong>` into `**` and replaced every other tag, `<em>` and `<a>` included,
   with nothing — and then wrote that stripped text straight back on the next
@@ -2058,7 +2058,7 @@ that already left your server cannot be recalled.
   no `aria-pressed`, so a screen reader read a row of buttons without saying
   which one was on. `SettingRow` already announced itself; the cards beside it
   did not. Fixed while giving the panel a form-field layer
-  ([#533](https://github.com/ralksta/immich-folio/issues/533)), which is what
+  ([#533](https://github.com/phareworks/immich-folio/issues/533)), which is what
   made it one change instead of nineteen.
 
 ## [0.13.0] — 2026-08-25
@@ -2066,7 +2066,7 @@ that already left your server cannot be recalled.
 ### Added
 
 - **Discoverability: site URL, `robots.txt`, `sitemap.xml` and JSON-LD**
-  ([#472](https://github.com/ralksta/immich-folio/issues/472)). A portfolio that
+  ([#472](https://github.com/phareworks/immich-folio/issues/472)). A portfolio that
   cannot be found is a portfolio nobody sees, and there was no way to write any
   of it because nothing knew the site's own address. `url:` in `settings.yaml`,
   editable under Settings › SEO, with `SITE_URL` as a fallback. Without one the
@@ -2083,7 +2083,7 @@ that already left your server cannot be recalled.
   accept.
 
 - **Slideshow mode in the lightbox**
-  ([#473](https://github.com/ralksta/immich-folio/issues/473)). `s` cycles off →
+  ([#473](https://github.com/phareworks/immich-folio/issues/473)). `s` cycles off →
   3s → 5s → 10s → off, so a gallery can run unattended at an exhibition, a fair
   booth or on a second screen. No configuration and no button: the speeds live
   in the key itself, and a permanent control in the corner of a photograph costs
@@ -2094,7 +2094,7 @@ that already left your server cannot be recalled.
   is about.
 
 - **Download the original, opt-in per album**
-  ([#475](https://github.com/ralksta/immich-folio/issues/475)). `download: true`
+  ([#475](https://github.com/phareworks/immich-folio/issues/475)). `download: true`
   on an album offers the file from the lightbox, on a button and on `d`. Off
   everywhere by default and opt-in per album on purpose: a public portfolio must
   not start handing out full-resolution originals because one client gallery
@@ -2110,7 +2110,7 @@ that already left your server cannot be recalled.
   404, so the response never reveals which check failed.
 
 - **Copy a link to the photo on screen**
-  ([#478](https://github.com/ralksta/immich-folio/issues/478)). Positional
+  ([#478](https://github.com/phareworks/immich-folio/issues/478)). Positional
   permalinks already existed — the grid writes `#photo-N` and restores it on
   load — but nothing told a visitor they could share one. Now there is a button,
   and `c`.
@@ -2122,7 +2122,7 @@ that already left your server cannot be recalled.
   documents — reordering an album moves where a shared link lands.
 
 - **Previous / next album at the foot of an album**
-  ([#483](https://github.com/ralksta/immich-folio/issues/483)). An album detail
+  ([#483](https://github.com/phareworks/immich-folio/issues/483)). An album detail
   page ended nowhere: a visitor reached the last photograph and had only the
   back link, so the sequence the photographer arranged stopped being a sequence.
   The order comes from whatever list the visitor just came through rather than
@@ -2131,7 +2131,7 @@ that already left your server cannot be recalled.
   not wrap around, so reaching the end is visible as the end.
 
 - **The Immich asset description becomes image alt text**
-  ([#484](https://github.com/ralksta/immich-folio/issues/484)). Grid and
+  ([#484](https://github.com/phareworks/immich-folio/issues/484)). Grid and
   lightbox images rendered `alt=""` throughout while the description was already
   flowing to the client as an editorial caption. It is gated on the `caption`
   EXIF group rather than served unconditionally: that switch exists because the
@@ -2141,7 +2141,7 @@ that already left your server cannot be recalled.
   rather than inventing filler text.
 
 - **Location precision, per album or per subpage**
-  ([#469](https://github.com/ralksta/immich-folio/issues/469)).
+  ([#469](https://github.com/phareworks/immich-folio/issues/469)).
   `location: exact | city | country | hidden`. The map is the only public GPS
   surface, and a public album's marker sat at the mean of its photographs'
   coordinates — for an album shot in one place, a garden, a studio, a client's
@@ -2158,7 +2158,7 @@ that already left your server cannot be recalled.
   the strictest setting among them governs the whole marker.
 
 - **The admin panel says when a newer release exists**
-  ([#496](https://github.com/ralksta/immich-folio/issues/496)). Self-hosted
+  ([#496](https://github.com/phareworks/immich-folio/issues/496)). Self-hosted
   software that never mentions a new release gets run for months on an old
   version, and there have already been security releases. The running version
   comes from `package.json`, the latest from the GitHub releases API, one
@@ -2180,7 +2180,7 @@ that already left your server cannot be recalled.
   shown.
 
 - **A subpage's album covers get their own grid**
-  ([#523](https://github.com/ralksta/immich-folio/issues/523)). `coverGrid`
+  ([#523](https://github.com/phareworks/immich-folio/issues/523)). `coverGrid`
   sizes the cover tiles and nothing else; `grid` keeps the
   `global < subpage < album` precedence for the photos. Until now a subpage had
   a single `grid` key that both consumers read, so a gap typed into the field
@@ -2195,7 +2195,7 @@ that already left your server cannot be recalled.
 ### Fixed
 
 - **Albums whose name is written in CJK are reachable again**
-  ([#522](https://github.com/ralksta/immich-folio/issues/522)). The slug was
+  ([#522](https://github.com/phareworks/immich-folio/issues/522)). The slug was
   built by dropping every character outside `[a-z0-9]`, so a Chinese, Japanese,
   Korean, Cyrillic or Greek name was reduced to nothing at all. The album's link
   then pointed at `/`, clicking it went nowhere, and because no album lookup was
@@ -2226,7 +2226,7 @@ that already left your server cannot be recalled.
 ### Added
 
 - **The setup wizard seeds the home page with photographs**
-  ([#518](https://github.com/ralksta/immich-folio/issues/518)). It always wrote
+  ([#518](https://github.com/phareworks/immich-folio/issues/518)). It always wrote
   `hero: []`, so a finished portfolio opened with a title and a list of album
   names and no image — on the one page that most needs to show a photograph.
   The covers of the albums just chosen are used, up to five, changeable in the
@@ -2234,13 +2234,13 @@ that already left your server cannot be recalled.
   with an empty hero, as before.
 
 - **The album picker marks albums Immich does not consider shared**
-  ([#515](https://github.com/ralksta/immich-folio/issues/515)). Not a warning
+  ([#515](https://github.com/phareworks/immich-folio/issues/515)). Not a warning
   and not a barrier — publishing them has always worked, because Immich ignores
   the `?shared=true` the list is fetched with. It is there so nobody publishes a
   private album unaware. The same appears in the config doctor as a warning.
 
 - **`mode:` sets the colour mode visitors land on**
-  ([#512](https://github.com/ralksta/immich-folio/issues/512)). `dark` (the
+  ([#512](https://github.com/phareworks/immich-folio/issues/512)). `dark` (the
   existing default), `light`, or `auto` to follow the visitor's operating
   system — in `settings.yaml` or under Settings › Theme. It is rendered onto
   `<html>` server-side, so the first paint is already right. The admin panel's
@@ -2249,7 +2249,7 @@ that already left your server cannot be recalled.
   is still remembered on their device and still wins.
 
 - **`exif:` decides which EXIF groups a site publishes**
-  ([#506](https://github.com/ralksta/immich-folio/issues/506)). Four switches —
+  ([#506](https://github.com/phareworks/immich-folio/issues/506)). Four switches —
   `camera`, `settings`, `location`, `caption` — in `settings.yaml` or under
   Settings › Portfolio Features. They govern all three places the data appears
   (grid hover, lightbox panel, album header), so those cannot disagree. Grouped
@@ -2262,7 +2262,7 @@ that already left your server cannot be recalled.
   instead of opening an empty panel.
 
 - **The lightbox lists its keyboard shortcuts under `?` or `H`**
-  ([#501](https://github.com/ralksta/immich-folio/pull/501)). The viewer has
+  ([#501](https://github.com/phareworks/immich-folio/pull/501)). The viewer has
   always had keys — arrows, `i`, `Esc` — with nothing that wrote them down.
   There is deliberately no button and no first-run hint: a permanent control in
   the corner of a photograph costs every visitor something, and whoever tries
@@ -2270,7 +2270,7 @@ that already left your server cannot be recalled.
   panel before the viewer.
 
 - **`F` puts the lightbox into real fullscreen**
-  ([#474](https://github.com/ralksta/immich-folio/issues/474)). The viewer
+  ([#474](https://github.com/phareworks/immich-folio/issues/474)). The viewer
   covered the viewport but not the browser's own chrome, so every photo was
   shown inside a tab strip and a URL bar. `F` toggles it, the shortcut panel
   lists it, and `Esc` unwinds one layer at a time — shortcut panel, then
@@ -2280,7 +2280,7 @@ that already left your server cannot be recalled.
   advertise the key.
 
 - **The album covers on a subpage follow the grid setting**
-  ([#460](https://github.com/ralksta/immich-folio/pull/460)). They were tiled
+  ([#460](https://github.com/phareworks/immich-folio/pull/460)). They were tiled
   two-up by a hardcoded CSS rule, so the site-wide `grid.columns` only ever
   reached the photo grids inside an album and the covers stayed enormous on wide
   screens. A subpage can also override the count and the spacing on its own,
@@ -2299,7 +2299,7 @@ that already left your server cannot be recalled.
 ### Security
 
 - **The admin session token is bounded before it is parsed**
-  ([#505](https://github.com/ralksta/immich-folio/pull/505)). A cookie longer
+  ([#505](https://github.com/phareworks/immich-folio/pull/505)). A cookie longer
   than 512 characters is rejected outright. Reported as a memory-exhaustion DoS;
   the decode it named is only reached after the HMAC matches, which needs the
   signing key, so this is hygiene at the boundary rather than a fix for a
@@ -2308,7 +2308,7 @@ that already left your server cannot be recalled.
 ### Fixed
 
 - **The setup wizard runs on a container with no environment variables**
-  ([#519](https://github.com/ralksta/immich-folio/issues/519)). Its own API
+  ([#519](https://github.com/phareworks/immich-folio/issues/519)). Its own API
   answered 500, because rate limiting resolved the client IP through
   `getConfig()`, which resolves `AUTH_SECRET`, which throws in production when
   none is set — and the secret the wizard is meant to _generate_ therefore had
@@ -2317,14 +2317,14 @@ that already left your server cannot be recalled.
   straight from the environment now.
 
 - **A container with a broken `gallery.yaml` no longer restarts in a loop**
-  ([#519](https://github.com/ralksta/immich-folio/issues/519)). `/api/health` is
+  ([#519](https://github.com/phareworks/immich-folio/issues/519)). `/api/health` is
   the Dockerfile's health probe and reported 503 when the config could not be
   parsed. Restarting cannot fix a YAML typo, and the app is still serving the
   setup screen and `/admin`, which is where the fix happens. It answers 200 with
   `status: "setup"` instead. An unreachable Immich keeps its 503.
 
 - **An ID that is not a UUID is dropped instead of becoming the zero UUID**
-  ([#517](https://github.com/ralksta/immich-folio/issues/517)). `validateUuid()`
+  ([#517](https://github.com/phareworks/immich-folio/issues/517)). `validateUuid()`
   logged "(Ignored for build/setup)" and returned
   `00000000-0000-0000-0000-000000000000`, which then travelled on as a real
   asset ID and came back 400 from Immich — so a leftover placeholder turned the
@@ -2337,14 +2337,14 @@ that already left your server cannot be recalled.
   them with real album IDs.
 
 - **A malformed `gallery.yaml` shows the setup screen instead of a 500**
-  ([#516](https://github.com/ralksta/immich-folio/issues/516)). The site gate
+  ([#516](https://github.com/phareworks/immich-folio/issues/516)). The site gate
   resolves the password through `getConfig()`, which throws on a config it
   cannot parse — inside `proxy.ts`, before `app/layout.tsx` could fall back to
   `getConfigOrNull()`. One typo became a bare "Internal Server Error" on every
   route, with nothing naming the file.
 
 - **The About link no longer points at an empty page**
-  ([#518](https://github.com/ralksta/immich-folio/issues/518)). `about.enabled`
+  ([#518](https://github.com/phareworks/immich-folio/issues/518)). `about.enabled`
   defaults to on, but `content/about.md` does not exist until someone writes it,
   so a fresh install shipped a navigation entry leading nowhere. The link now
   needs the file as well.
@@ -2375,14 +2375,14 @@ that already left your server cannot be recalled.
   fails with "no such service".
 
 - **Long values in the lightbox info panel no longer run into their label**
-  ([#514](https://github.com/ralksta/immich-folio/issues/514)). The rows are
+  ([#514](https://github.com/phareworks/immich-folio/issues/514)). The rows are
   `space-between` with no gap, so a value that left no free space simply touched
   its label — `CAMERALEICA CAMERA AG LEICA Q3`. The rows carry a gap now, and
   the camera name drops a maker the model already spells out, so a Leica reads
   `LEICA Q3` and a Nikon `NIKON Z 6` instead of saying the brand twice.
 
 - **The lightbox info panel is readable in light mode**
-  ([#511](https://github.com/ralksta/immich-folio/issues/511)). The EXIF panel
+  ([#511](https://github.com/phareworks/immich-folio/issues/511)). The EXIF panel
   and the shortcut list paint their own dark surface but took their text and
   border colours from the site theme, so in light mode they rendered dark text
   on a dark panel. Both now carry their own light-on-dark colours, as the
@@ -2390,7 +2390,7 @@ that already left your server cannot be recalled.
   theme, because the overlay behind it does too.
 
 - **`grid.gap` reaches every theme**
-  ([#513](https://github.com/ralksta/immich-folio/issues/513)). `minimal`,
+  ([#513](https://github.com/phareworks/immich-folio/issues/513)). `minimal`,
   `editorial` and `monograph` hardcoded the column spacing on `.photo-grid`, so
   the Gap Spacing control did nothing in those presets — while the row spacing
   followed it, leaving columns and rows visibly out of step. Each preset now
@@ -2407,14 +2407,14 @@ that already left your server cannot be recalled.
   > 12px. Both were fixed later; see the entry under Unreleased.
 
 - **The Immich description can be switched off**
-  ([#506](https://github.com/ralksta/immich-folio/issues/506)). It was served
+  ([#506](https://github.com/phareworks/immich-folio/issues/506)). It was served
   regardless of `exifOnHover`, on the grounds that a caption is editorial rather
   than metadata — which made it the one field an operator could not hide, while
   Immich descriptions are exactly where people keep private notes and whatever a
   decade of cataloguing software left behind. It is now a group like any other.
 
 - **The album header no longer picks a camera at random**
-  ([#509](https://github.com/ralksta/immich-folio/issues/509)). The date and the
+  ([#509](https://github.com/phareworks/immich-folio/issues/509)). The date and the
   camera/lens line were read off the first asset that happened to carry EXIF, so
   an album shot on three bodies advertised whichever one sorted first — and
   changing the album's sort mode changed the claim. The line now appears only
@@ -2422,7 +2422,7 @@ that already left your server cannot be recalled.
   range when the photos do.
 
 - **The lightbox watermark honours the configured opacity**
-  ([#508](https://github.com/ralksta/immich-folio/issues/508)). The docs and the
+  ([#508](https://github.com/phareworks/immich-folio/issues/508)). The docs and the
   admin slider express it as a fraction (`opacity: 0.5`), but the lightbox
   divided by 100 anyway — so a configured `0.9` rendered as `0.009` and was
   invisible, and the workaround of writing `90` came back as "9000%" in the
@@ -2432,7 +2432,7 @@ that already left your server cannot be recalled.
   stopping at 80%.
 
 - **A deployment with credentials but no `gallery.yaml` no longer reports
-  "System Degraded"** ([#507](https://github.com/ralksta/immich-folio/issues/507)).
+  "System Degraded"** ([#507](https://github.com/phareworks/immich-folio/issues/507)).
   A missing `gallery.yaml` and missing Immich credentials were one and the same
   `needsSetup` flag, and the Immich client returned `null` on that flag before
   ever reaching the network. The admin panel showed the server as disconnected,
@@ -2464,7 +2464,7 @@ that already left your server cannot be recalled.
 
 ### Added
 
-- **Journal** ([#432](https://github.com/ralksta/immich-folio/pull/432)). A
+- **Journal** ([#432](https://github.com/phareworks/immich-folio/pull/432)). A
   section for photo essays and travel stories at `/journal`, with its own index,
   cover images, reading times and drafts. Entries are plain Markdown in
   `content/journal/`, written either by hand or in the new **Journal Studio** —
@@ -2474,19 +2474,19 @@ that already left your server cannot be recalled.
   entry exists; drafts stay visible to a logged-in admin only. Entries can carry
   their own password. See [docs/journal.md](docs/journal.md).
 - **About page editor and toggle**
-  ([#446](https://github.com/ralksta/immich-folio/pull/446)). Portrait, name,
+  ([#446](https://github.com/phareworks/immich-folio/pull/446)). Portrait, name,
   location, gear list and biography are edited under admin Settings › About,
   which writes `content/about.md`. `about.enabled: false` in `settings.yaml`
   takes the page offline without deleting it.
 - **Per-album photo order, independent of Immich**
-  ([#414](https://github.com/ralksta/immich-folio/pull/414)). A `sort` key per
+  ([#414](https://github.com/phareworks/immich-folio/pull/414)). A `sort` key per
   album — `immich`, `newest`, `oldest`, `filename` or `manual` — so a curated
   series can have a narrative order without changing the archive. `manual` is a
   pinned prefix: only the photos you place by hand are listed, everything else
   follows in the Immich order, and the admin panel has a drag & drop editor
   for it.
 - **Experimental portfolio features**
-  ([#431](https://github.com/ralksta/immich-folio/pull/431)). Marked
+  ([#431](https://github.com/phareworks/immich-folio/pull/431)). Marked
   experimental in the schema and the UI:
   - `justified` grid layout — every row fills the width at one shared height,
     aspect ratios intact
@@ -2498,7 +2498,7 @@ that already left your server cannot be recalled.
   - per-album `coverPosition` — the focal point for the cover crop
   - `navLinks` — external `http(s)` links appended to the header navigation
 - **First-run setup wizard at `/install`**
-  ([#419](https://github.com/ralksta/immich-folio/pull/419)). A fresh deployment
+  ([#419](https://github.com/phareworks/immich-folio/pull/419)). A fresh deployment
   can now be configured from the browser: connect to Immich, optionally pick
   albums, name the site. Credentials are verified against the Immich server
   before anything is written, so a typo cannot produce an "installed" site that
@@ -2509,7 +2509,7 @@ that already left your server cannot be recalled.
   environment variables continue to take precedence, so rotation still works by
   setting a variable. Configuring everything by hand remains fully supported.
 - **Custom favicon upload** in admin Settings › General
-  ([#422](https://github.com/ralksta/immich-folio/pull/422)). SVG, PNG, ICO or
+  ([#422](https://github.com/phareworks/immich-folio/pull/422)). SVG, PNG, ICO or
   JPEG, stored in the writable `content/` volume and served through
   `/api/favicon` with a policy that stops an uploaded SVG executing script. A
   Reset button restores the bundled default.
@@ -2538,34 +2538,34 @@ that already left your server cannot be recalled.
   drift apart again.
 
 - **Every admin area has its own URL**
-  ([#432](https://github.com/ralksta/immich-folio/pull/432)) — `/admin/pages`,
+  ([#432](https://github.com/phareworks/immich-folio/pull/432)) — `/admin/pages`,
   `/admin/journal`, `/admin/settings/<section>`, `/admin/analytics` — so a
   section can be bookmarked and the back button behaves. The auth gate and the
   panel chrome moved into the layout, and no longer re-run on every tab switch.
   A floating save bar keeps Save reachable without scrolling
-  ([#426](https://github.com/ralksta/immich-folio/pull/426)).
+  ([#426](https://github.com/phareworks/immich-folio/pull/426)).
 - **Design system gaps in the admin panel are closed**
-  ([#432](https://github.com/ralksta/immich-folio/pull/432)). Several classes
+  ([#432](https://github.com/phareworks/immich-folio/pull/432)). Several classes
   were referenced but never defined — every input used a class no stylesheet
   had, the Analytics bars had no fill, and all grid previews collapsed to the
   same height. The album sort dropdown is now a themed listbox rendered in a
   portal, so it no longer clips inside modals.
 - **The last emojis in the public frontend are SVG icons**
-  ([#445](https://github.com/ralksta/immich-folio/pull/445)), matching the admin
-  panel ([#415](https://github.com/ralksta/immich-folio/pull/415),
-  [#416](https://github.com/ralksta/immich-folio/pull/416),
-  [#418](https://github.com/ralksta/immich-folio/pull/418)).
+  ([#445](https://github.com/phareworks/immich-folio/pull/445)), matching the admin
+  panel ([#415](https://github.com/phareworks/immich-folio/pull/415),
+  [#416](https://github.com/phareworks/immich-folio/pull/416),
+  [#418](https://github.com/phareworks/immich-folio/pull/418)).
 - **The sample journal story ships as a template, not a live entry**
-  ([#443](https://github.com/ralksta/immich-folio/pull/443)). It is
+  ([#443](https://github.com/phareworks/immich-folio/pull/443)). It is
   `content/journal/sample-story.md.example`, so a fresh install does not publish
   someone else's story — and since the asset IDs in it belong to no server, the
   template ships without any.
 - **A gallery with no albums is now a valid, rendered state**
-  ([#421](https://github.com/ralksta/immich-folio/pull/421)) instead of an error
+  ([#421](https://github.com/phareworks/immich-folio/pull/421)) instead of an error
   — the setup wizard can finish without picking one, and albums can be added
   later in `/admin`.
 - **The Immich URL may end in `/api`** without breaking every request
-  ([#421](https://github.com/ralksta/immich-folio/pull/421)). The suffix was
+  ([#421](https://github.com/phareworks/immich-folio/pull/421)). The suffix was
   appended unconditionally, producing `.../api/api`.
 
 ### Documentation
@@ -2577,14 +2577,14 @@ that already left your server cannot be recalled.
   write into it, and `:ro` silently breaks all three.
 - **Contributors are credited in the README.**
 - **The documentation was brought back in line with `dev`**
-  ([#452](https://github.com/ralksta/immich-folio/pull/452),
-  [#453](https://github.com/ralksta/immich-folio/pull/453)). The README is
+  ([#452](https://github.com/phareworks/immich-folio/pull/452),
+  [#453](https://github.com/phareworks/immich-folio/pull/453)). The README is
   restructured and `studio-modern` is documented as the default preset, which it
   had already become in the code.
 - **The journal guide has screenshots**
-  ([#455](https://github.com/ralksta/immich-folio/pull/455),
-  [#456](https://github.com/ralksta/immich-folio/pull/456),
-  [#457](https://github.com/ralksta/immich-folio/pull/457)). The one guide
+  ([#455](https://github.com/phareworks/immich-folio/pull/455),
+  [#456](https://github.com/phareworks/immich-folio/pull/456),
+  [#457](https://github.com/phareworks/immich-folio/pull/457)). The one guide
   describing a visual editor had no picture of it. `scripts/screenshots.ts`
   gained a `journal` section that writes throwaway entries from real albums,
   shoots the index, a rendered entry, the entry list and the studio — including
@@ -2594,7 +2594,7 @@ that already left your server cannot be recalled.
 ### Fixed
 
 - **Client proofing ignored its own configuration**
-  ([#454](https://github.com/ralksta/immich-folio/pull/454)). The photo grid
+  ([#454](https://github.com/phareworks/immich-folio/pull/454)). The photo grid
   mounted the proofing provider unconditionally, so the favourite hearts, the
   selection bar and the export modal appeared on every album on every site.
   `proofing.enabled` in `settings.yaml`, a subpage's own `proofing:` flag and
@@ -2613,7 +2613,7 @@ that already left your server cannot be recalled.
   essays. Journal entries never show them.
 
 - **Journal photos did not render**
-  ([#432](https://github.com/ralksta/immich-folio/pull/432)). Photo blocks
+  ([#432](https://github.com/phareworks/immich-folio/pull/432)). Photo blocks
   resolved to nothing, headings sat further left than the body text, fullbleed
   photos bled only to the left, photo pairs forced both images to equal width
   regardless of their real shapes, the preview claimed 3:2 for every photo, and
@@ -2623,55 +2623,55 @@ that already left your server cannot be recalled.
 ### Security
 
 - **Journal author markdown is escaped, not filtered**
-  ([#432](https://github.com/ralksta/immich-folio/pull/432)). The previous pass
+  ([#432](https://github.com/phareworks/immich-folio/pull/432)). The previous pass
   stripped `<script>` tags, `on*="…"` handlers and the literal `javascript:` —
   a denylist, and trivially bypassable: an unquoted `onerror=`, single-quoted
   handlers, `<svg onload=…>` and `javasjavascript:cript:` (the replacement
   recombines) all reached `dangerouslySetInnerHTML`. With escaping there is
   nothing left to enumerate.
 - **Journal file paths are contained**
-  ([#432](https://github.com/ralksta/immich-folio/pull/432)), frontmatter
+  ([#432](https://github.com/phareworks/immich-folio/pull/432)), frontmatter
   escaping is fixed, and two regexes with polynomial backtracking were replaced
   by linear scans.
 - **The admin session signing key is derived with scrypt**
-  ([#432](https://github.com/ralksta/immich-folio/pull/432)) rather than a plain
+  ([#432](https://github.com/phareworks/immich-folio/pull/432)) rather than a plain
   digest, and the key cache is keyed on its inputs instead of on a digest of
   them.
 - **Asset tokens are length-capped before decoding**
-  ([#423](https://github.com/ralksta/immich-folio/pull/423)). `decodeAssetId()`
+  ([#423](https://github.com/phareworks/immich-folio/pull/423)). `decodeAssetId()`
   passed arbitrary-length URL input straight to `Buffer.from(…, 'base64url')`,
   so a huge crafted token could exhaust memory or throw `RangeError` despite the
   surrounding `try`/`catch`. A real v2 token is ~110 characters; anything over
   256 is now rejected outright.
 - **Next.js 16.3.0** — picks up the fix for CVE-2025-13465 in Next's vendored
-  lodash ([#402](https://github.com/ralksta/immich-folio/pull/402)).
+  lodash ([#402](https://github.com/phareworks/immich-folio/pull/402)).
 
 ### Internal
 
 Nothing user-facing; recorded so the next release notes are complete.
 
 - **CI annotates unformatted files in a PR without blocking it**
-  ([#424](https://github.com/ralksta/immich-folio/pull/424)). Prettier is
+  ([#424](https://github.com/phareworks/immich-folio/pull/424)). Prettier is
   configured as an eslint error but had never run in CI, so part of the tree
   predates it. Failing on that would make a PR red for merely touching an old
   file; reformatting the tree in one commit would bury every future diff in
   churn. The check runs over the files a PR changes and warns.
 
 - **Dependency PRs now target `dev`**, and CI runs on pull requests to `dev` as
-  well ([#411](https://github.com/ralksta/immich-folio/pull/411)). The workflow
+  well ([#411](https://github.com/phareworks/immich-folio/pull/411)). The workflow
   previously triggered on `main` only, so a PR against `dev` carried no checks
   at all. `CONTRIBUTING.md` and the PR template now state the target branch
-  ([#412](https://github.com/ralksta/immich-folio/pull/412)) — it was nowhere
+  ([#412](https://github.com/phareworks/immich-folio/pull/412)) — it was nowhere
   documented before.
 - **`scripts/screenshots.ts` type-checks against sharp 0.34 and 0.35**
-  ([#410](https://github.com/ralksta/immich-folio/pull/410)). sharp arrives
+  ([#410](https://github.com/phareworks/immich-folio/pull/410)). sharp arrives
   transitively through Next, and 0.35 moved from `export =` to ESM: the module
   namespace stopped being callable and the factory moved to `.default`. The
   Next bump above would otherwise have broken `npx tsc --noEmit`.
 - **Prettier was run across the tree**
-  ([#450](https://github.com/ralksta/immich-folio/pull/450)), and the eslint
+  ([#450](https://github.com/phareworks/immich-folio/pull/450)), and the eslint
   errors that pass uncovered were cleared
-  ([#451](https://github.com/ralksta/immich-folio/pull/451)). The formatting
+  ([#451](https://github.com/phareworks/immich-folio/pull/451)). The formatting
   churn is in one commit of its own, so it does not sit inside a feature diff.
 - Dev-dependency bumps: prettier 3.9.6, eslint 9.39.5, `@types/leaflet` 1.9.22,
   and `github/codeql-action` v4.
@@ -2702,7 +2702,7 @@ Nothing user-facing; recorded so the next release notes are complete.
 
 ### Changed
 
-- **Album sort order now mirrors the Immich timeline** ([#350](https://github.com/ralksta/immich-folio/issues/350)). Albums were
+- **Album sort order now mirrors the Immich timeline** ([#350](https://github.com/phareworks/immich-folio/issues/350)). Albums were
   sorted by `fileCreatedAt`, the capture instant in UTC. Immich sorts its
   timeline primarily by `localDateTime` — the capture time in the
   photographer's local zone — and uses `fileCreatedAt` only as a tie-breaker.
@@ -2716,7 +2716,7 @@ Nothing user-facing; recorded so the next release notes are complete.
 
 - **Cache staleness** — `?fresh=1` bypass, an admin diagnostic banner for albums
   Immich returns empty, and revalidation after admin saves.
-- **Admin status panel reported two faults that were not faults** ([#341](https://github.com/ralksta/immich-folio/issues/341)).
+- **Admin status panel reported two faults that were not faults** ([#341](https://github.com/phareworks/immich-folio/issues/341)).
   `settings.yaml` was treated as mandatory although `getConfig()` falls back to
   defaults without it, so anyone running with only a `gallery.yaml` saw a
   permanent "Config Integrity: Degraded". Only a file that exists and cannot be
@@ -2734,7 +2734,7 @@ Nothing user-facing; recorded so the next release notes are complete.
   leading `v`, so the job failed during action setup — before the image was
   built. No image was published for the first v0.10.0 attempt, and no scan had
   run since the step was introduced. The action is now pinned to a commit SHA
-  ([#409](https://github.com/ralksta/immich-folio/pull/409)).
+  ([#409](https://github.com/phareworks/immich-folio/pull/409)).
 - **Docs** — the "nature / travel journal" example in `docs/theming.md` used a
   preset named `botanica` that does not exist; copying it produced an
   `Unknown theme preset` error. It now uses `editorial`.

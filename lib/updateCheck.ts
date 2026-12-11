@@ -17,7 +17,7 @@ import pkg from '../package.json';
 /** The version this instance is running. */
 export const CURRENT_VERSION: string = pkg.version;
 
-const RELEASES_URL = 'https://api.github.com/repos/ralksta/immich-folio/releases/latest';
+const RELEASES_URL = 'https://api.github.com/repos/phareworks/immich-folio/releases/latest';
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 5000;
 
