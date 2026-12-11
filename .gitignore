@@ -99,4 +99,6 @@ content/favicon.svg
 # ── Internal Dev Docs ────────────────────────────────
 docs/dev/
 docs/ideas.md
+docs/showbook/.cache/
+docs/showbook/*.pdf
 /design_handoff_*/

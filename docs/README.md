@@ -17,6 +17,7 @@ a quick start. [Features](features.md) has the full feature list with screenshot
 | **[Journal Workflow Guide](journal-guide.md)** | Highlighting the five ways to craft a story: Lighttable Auto-Compose, Live Albums, Templates, Filmstrip DnD & Markdown |
 | **[Admin Panel](admin-panel.md)**              | The visual editor at `/admin` — pages, journal, settings, analytics, backups, security                                 |
 | **[Deployment](deployment.md)**                | First-run wizard, environment variables, Docker, health check, reverse proxy, behaviour during an Immich outage        |
+| **[Showbook (PDF)](../README.md#showbook)**    | 16-page 4:3 visual monograph in English, Deutsch, Français, Español, Italiano & Nederlands                             |
 
 Contributing? See [CONTRIBUTING.md](../CONTRIBUTING.md). Security policy:
 [SECURITY.md](../SECURITY.md). Release history: [CHANGELOG.md](../CHANGELOG.md).

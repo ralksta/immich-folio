@@ -18,7 +18,8 @@
     "audit:contrast": "node scripts/contrast-audit.mjs",
     "knip": "knip",
     "screenshots": "npx tsx scripts/screenshots.ts",
-    "screenshots:header": "npx tsx scripts/header.ts"
+    "screenshots:header": "npx tsx scripts/header.ts",
+    "showbook": "npx tsx scripts/showbook.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

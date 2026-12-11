@@ -38,6 +38,26 @@ A self-hosted portfolio powered by [Immich](https://immich.app). It acts as a **
 
 → **[All features, with screenshots](docs/features.md)**
 
+## Showbook
+
+Prefer a curated visual tour you can flip through offline? The **Immich Folio Showbook** is a 16-page, 4:3 digital monograph showcasing the gallery layouts, twelve theme presets, photo essays, client proofing, and admin studio — available as a ~2 MB PDF in all six supported languages.
+
+<p align="center">
+  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-en.pdf">
+    <img src="docs/assets/showbook-preview.png" width="100%" alt="Immich Folio Showbook — 16-page 4:3 digital monograph preview showing the cover, twelve theme presets, and fullscreen lightbox" />
+  </a>
+</p>
+
+<p align="center">
+  <strong>Download PDF:</strong>&nbsp;
+  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-en.pdf">English</a> ·
+  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-de.pdf">Deutsch</a> ·
+  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-fr.pdf">Français</a> ·
+  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-es.pdf">Español</a> ·
+  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-it.pdf">Italiano</a> ·
+  <a href="https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-nl.pdf">Nederlands</a>
+</p>
+
 ## Quick start
 
 You need an Immich server (3.0 or newer) and Node.js 20+, or just Docker. [Immich setup](docs/immich-setup.md) covers the API key and its permissions.
@@ -90,19 +110,20 @@ Run `docker compose up -d`, then open `http://localhost:7211/install`; the setup
 
 ## Documentation
 
-| Guide                                           | Covers                                                                                   |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [Immich setup](docs/immich-setup.md)            | Version, API key permissions, full-size images                                           |
-| [Deployment](docs/deployment.md)                | First-run wizard, environment variables, Docker, reverse proxy, CDN                      |
-| [Gallery structure](docs/gallery-config.md)     | `gallery.yaml`: hero, albums, subpages, per-album options, content pages                 |
-| [Site settings](docs/site-settings.md)          | `settings.yaml`: grid, language, navigation, watermark, SEO, footer, about               |
-| [Gallery features](docs/gallery-features.md)    | Passwords, proofing, photo zoom, original downloads                                      |
-| [Security](docs/security.md)                    | Rate limits, trusted proxies, token revocation                                           |
-| [Theming](docs/theming.md)                      | Presets, colours, fonts, hero styles                                                     |
-| [Journal & photo essays](docs/journal.md)       | File format, blocks, drafts, Journal Studio                                              |
-| [Journal workflow guide](docs/journal-guide.md) | Five ways to build a story: Lighttable, Filmstrip DnD, Smart albums, templates, Markdown |
-| [Admin panel](docs/admin-panel.md)              | Page builder, settings, analytics, backups                                               |
-| [Features](docs/features.md)                    | The full feature list with screenshots                                                   |
+| Guide                                                                                                           | Covers                                                                                   |
+| --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| [Immich setup](docs/immich-setup.md)                                                                            | Version, API key permissions, full-size images                                           |
+| [Deployment](docs/deployment.md)                                                                                | First-run wizard, environment variables, Docker, reverse proxy, CDN                      |
+| [Gallery structure](docs/gallery-config.md)                                                                     | `gallery.yaml`: hero, albums, subpages, per-album options, content pages                 |
+| [Site settings](docs/site-settings.md)                                                                          | `settings.yaml`: grid, language, navigation, watermark, SEO, footer, about               |
+| [Gallery features](docs/gallery-features.md)                                                                    | Passwords, proofing, photo zoom, original downloads                                      |
+| [Security](docs/security.md)                                                                                    | Rate limits, trusted proxies, token revocation                                           |
+| [Theming](docs/theming.md)                                                                                      | Presets, colours, fonts, hero styles                                                     |
+| [Journal & photo essays](docs/journal.md)                                                                       | File format, blocks, drafts, Journal Studio                                              |
+| [Journal workflow guide](docs/journal-guide.md)                                                                 | Five ways to build a story: Lighttable, Filmstrip DnD, Smart albums, templates, Markdown |
+| [Admin panel](docs/admin-panel.md)                                                                              | Page builder, settings, analytics, backups                                               |
+| [Features](docs/features.md)                                                                                    | The full feature list with screenshots                                                   |
+| [Showbook (PDF)](https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-en.pdf) | 16-page visual monograph in English, Deutsch, Français, Español, Italiano & Nederlands   |
 
 Release history is in the [CHANGELOG](CHANGELOG.md) and the [GitHub releases](https://github.com/ralksta/immich-folio/releases). Security fixes ship in normal releases, so running the latest release is the recommended baseline.
 

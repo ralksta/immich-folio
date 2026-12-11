@@ -1,6 +1,6 @@
 # Features
 
-Everything Immich Folio does, grouped by what you are doing. The [README](../README.md) has the short version; each feature links to its guide where there is one.
+Everything Immich Folio does, grouped by what you are doing. The [README](../README.md) has the short version, the [Showbook PDF](../README.md#showbook) offers a 16-page 4:3 visual tour in six languages ([English PDF](https://github.com/ralksta/immich-folio/releases/latest/download/immich-folio-showbook-en.pdf)), and each feature links to its guide where there is one.
 
 ## Gallery & Layout
 
