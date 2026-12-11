@@ -198,7 +198,7 @@ export const de: ShowbookCopy = {
     showcaseLabel: 'ABB. 02 — STUDIO MODERN · DARK MODE VS. LIGHT MODE',
     matrixTitle: 'ALLE 14 PRESETS & 3D-ALBUMCOVER-STILE',
     coverStylesCard: {
-      title: '6 AI-FREIE 3D-ALBUMCOVER-STILE',
+      title: '6 3D-ALBUMCOVER-STILE',
       subtitle: 'Global oder je Seite · Echte Album-Begleitfotos',
       items:
         'Acrylglas-Block · Acryl + Stapel · Archiv-Schuber · Passepartout-Fächer · Acryl-Durchblättern · Leuchttisch-Dias',

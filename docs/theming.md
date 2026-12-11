@@ -285,7 +285,7 @@ inline custom property and would no longer win.
 
 ## 3D Album Cover Styles
 
-Beyond classic flat album tiles (`default`), Immich Folio includes **six AI-free 3D album cover presentations** built purely with CSS 3D transforms and real companion photos from each Immich album (`theme.albumCardStyle` in `settings.yaml`, or `coverStyle` per subpage in `gallery.yaml`):
+Beyond classic flat album tiles (`default`), Immich Folio includes **six 3D album cover presentations** built purely with CSS 3D transforms and real companion photos from each Immich album (`theme.albumCardStyle` in `settings.yaml`, or `coverStyle` per subpage in `gallery.yaml`):
 
 | Style           | Presentation                                                                               | Extra album photos |
 | --------------- | ------------------------------------------------------------------------------------------ | ------------------ |

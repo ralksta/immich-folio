@@ -198,7 +198,7 @@ export const nl: ShowbookCopy = {
     showcaseLabel: 'AFB. 02 — STUDIO MODERN · DONKERE VS. LICHTE MODUS',
     matrixTitle: 'ALLE 14 INGEBOUWDE PRESETS & 3D-OMSLAGEN',
     coverStylesCard: {
-      title: '6 AI-VRIJE 3D-ALBUMOMSLAGEN',
+      title: '6 3D-ALBUMOMSLAGEN',
       subtitle: 'Globaal of per pagina · Echte albumfoto’s',
       items:
         'Acrylblok · Acryl + stapel · Archiefcassette · Passe-partoutwaaier · Bladeren door acryl · Lichtbak-dia’s',

@@ -24,7 +24,7 @@ A self-hosted portfolio powered by [Immich](https://immich.app). It acts as a **
 - **Albums as pages** — group Immich albums into subpages, standalone albums and a hero, all defined in `content/gallery.yaml` or built in the admin panel
 - **Grids and layouts** — masonry, uniform, showcase, filmstrip, editorial flow and justified rows, with six hero layouts and per-page overrides
 - **Fullscreen lightbox** — keyboard and swipe navigation, EXIF panel, and opt-in zoom to full resolution ([guide](docs/gallery-features.md#photo-zoom))
-- **Fourteen theme presets & 3D album covers** — each in dark and light (including _Atelier_ and _Darkroom_), plus six AI-free 3D album cover presentations (Acrylic Block, Acrylic + Stack, Archival Slipcase, Passepartout Fan, Acrylic Scrub, Light-Table Slides) configurable globally or per page ([guide](docs/theming.md))
+- **Fourteen theme presets & 3D album covers** — each in dark and light (including _Atelier_ and _Darkroom_), plus six 3D album cover presentations (Acrylic Block, Acrylic + Stack, Archival Slipcase, Passepartout Fan, Acrylic Scrub, Light-Table Slides) configurable globally or per page ([guide](docs/theming.md))
 - **Journal and photo essays** — long-form stories via Lighttable auto-compose, Filmstrip drag & drop, live albums, templates, or Markdown ([workflows](docs/journal-guide.md) · [syntax](docs/journal.md))
 - **Client work** — password-protected pages, proofing with favourites, private proofing links and originals as a ZIP
 - **Admin panel** — visual page builder, journal studio, settings editor, backups and diagnostics at `/admin` ([guide](docs/admin-panel.md))

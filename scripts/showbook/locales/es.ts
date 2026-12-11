@@ -198,7 +198,7 @@ export const es: ShowbookCopy = {
     showcaseLabel: 'FIG. 02 — STUDIO MODERN · MODO OSCURO VS. MODO CLARO',
     matrixTitle: 'LOS 14 TEMAS INTEGRADOS Y PORTADAS 3D',
     coverStylesCard: {
-      title: '6 PORTADAS DE ÁLBUM 3D SIN IA',
+      title: '6 PORTADAS DE ÁLBUM 3D',
       subtitle: 'Global o por página · Fotos reales del álbum',
       items:
         'Bloque acrílico · Acrílico + pila · Estuche de archivo · Abanico paspartú · Hojear en acrílico · Diapositivas 6×7',

@@ -198,7 +198,7 @@ export const en: ShowbookCopy = {
     showcaseLabel: 'FIG. 02 — STUDIO MODERN · DARK MODE VS. LIGHT MODE',
     matrixTitle: 'ALL 14 BUILT-IN PRESETS & 3D COVER STYLES',
     coverStylesCard: {
-      title: '6 AI-FREE 3D ALBUM COVER STYLES',
+      title: '6 3D ALBUM COVER STYLES',
       subtitle: 'Global or per-page · Real album companion photos',
       items:
         'Acrylic Block · Acrylic + Stack · Archival Slipcase · Passepartout Fan · Acrylic Scrub · Light-Table Slides',
